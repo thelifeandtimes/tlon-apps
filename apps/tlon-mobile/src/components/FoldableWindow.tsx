@@ -1,8 +1,11 @@
 import { verticalDivision } from '@tloncorp/app/features/passport/layout';
-import { WindowLayoutContext } from '@tloncorp/app/features/passport/windowLayout';
+import {
+  AndroidTextDensity,
+  WindowLayoutContext,
+} from '@tloncorp/app/features/passport/windowLayout';
 import { useVerticalBarEdgeIOS } from 'expo-status-bar';
 import { type PropsWithChildren, useMemo } from 'react';
-import { useWindowDimensions } from 'react-native';
+import { Platform, useWindowDimensions } from 'react-native';
 import {
   ReservedRegionsProvider,
   useReservedRegions,
@@ -10,7 +13,7 @@ import {
 
 function WindowMetrics({ children }: PropsWithChildren) {
   const regions = useReservedRegions();
-  const { width } = useWindowDimensions();
+  const { width, scale } = useWindowDimensions();
   const verticalBar = useVerticalBarEdgeIOS() !== null;
   const value = useMemo(
     () => ({ fold: verticalDivision(regions, width), verticalBar }),
@@ -19,7 +22,11 @@ function WindowMetrics({ children }: PropsWithChildren) {
 
   return (
     <WindowLayoutContext.Provider value={value}>
-      {children}
+      <AndroidTextDensity.Provider
+        value={Platform.OS === 'android' ? scale : undefined}
+      >
+        {children}
+      </AndroidTextDensity.Provider>
     </WindowLayoutContext.Provider>
   );
 }

@@ -13,6 +13,15 @@ export function useWindowLayout() {
   return useContext(WindowLayoutContext);
 }
 
+// Android can keep text spans sized in the previous display's pixels
+// after Fabric has resized their containers. Refresh only static text.
+// A separate context avoids waking every message on ordinary resizes.
+export const AndroidTextDensity = createContext<number | undefined>(undefined);
+
+export function useAndroidTextKey() {
+  return useContext(AndroidTextDensity);
+}
+
 // Native navigation owns a single full-width header above both pages.
 // Keep its title on the conversation's page in book posture.
 export const BookTitlePage = createContext<'left' | 'right'>('right');
