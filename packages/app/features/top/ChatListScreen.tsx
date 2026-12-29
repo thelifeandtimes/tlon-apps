@@ -1,4 +1,9 @@
-import { RouteProp, useIsFocused, useRoute } from '@react-navigation/native';
+import {
+  CommonActions,
+  RouteProp,
+  useIsFocused,
+  useRoute,
+} from '@react-navigation/native';
 import { FlashListRef } from '@shopify/flash-list';
 import { markInvitesRead, reportBackgroundFailure } from '@tloncorp/api';
 import { AnalyticsEvent, createDevLogger, trackEvent } from '@tloncorp/shared';
@@ -182,6 +187,37 @@ export function ChatListScreenView({
     waitElapsedForGroupId,
   });
 
+  const clearPreview = useCallback(() => {
+    setSelectedGroupId(null);
+    setInviteNotificationGroupId(null);
+    setWaitElapsedForGroupId(null);
+    if (!previewGroupId) return;
+    // The same ChatList can move between the tab and the sidebar. Consume
+    // the invite on its actual tab, or Back and folds would replay it.
+    const state = navigation.getState();
+    const tabs =
+      state.type === 'tab'
+        ? state
+        : state.routes.find((r) => r.name === 'MainTabs')?.state;
+    const target = tabs?.routes.find((r) => r.name === 'ChatList');
+    if (
+      tabs?.key &&
+      target?.key &&
+      target.params &&
+      'previewGroupId' in target.params &&
+      target.params.previewGroupId === previewGroupId
+    ) {
+      navigation.dispatch({
+        ...CommonActions.setParams({
+          previewGroupId: undefined,
+          previewGroupFromInviteNotification: undefined,
+        }),
+        target: tabs.key,
+        source: target.key,
+      });
+    }
+  }, [navigation, previewGroupId]);
+
   // Terminal: the bounded window elapsed for a notification invite and it never resolved to a real
   // invite. Close + log rather than degrade into generic group-preview actions.
   useEffect(() => {
@@ -189,11 +225,9 @@ export function ChatListScreenView({
       logger.trackEvent(AnalyticsEvent.ErrorPushNotifNavigate, {
         context: 'group invite preview never resolved',
       });
-      setSelectedGroupId(null);
-      setInviteNotificationGroupId(null);
-      setWaitElapsedForGroupId(null);
+      clearPreview();
     }
-  }, [groupInviteUnresolved]);
+  }, [groupInviteUnresolved, clearPreview]);
 
   const { subtitle: syncSubtitle, loadingSubtitle: syncLoadingSubtitle } =
     useSyncStatus();
@@ -288,13 +322,14 @@ export function ChatListScreenView({
     createChatSheetRef.current?.open();
   }, []);
 
-  const handleGroupPreviewSheetOpenChange = useCallback((open: boolean) => {
-    if (!open) {
-      setSelectedGroupId(null);
-      setInviteNotificationGroupId(null);
-      setWaitElapsedForGroupId(null);
-    }
-  }, []);
+  const handleGroupPreviewSheetOpenChange = useCallback(
+    (open: boolean) => {
+      if (!open) {
+        clearPreview();
+      }
+    },
+    [clearPreview]
+  );
 
   const isTlonEmployee = useMemo(() => {
     const allChats = [...resolvedChats.pinned, ...resolvedChats.unpinned];
@@ -338,11 +373,9 @@ export function ChatListScreenView({
   const handleGroupAction = useCallback(
     (action: GroupPreviewAction, group: db.Group) => {
       performGroupAction(action, group);
-      setSelectedGroupId(null);
-      setInviteNotificationGroupId(null);
-      setWaitElapsedForGroupId(null);
+      clearPreview();
     },
-    [performGroupAction]
+    [performGroupAction, clearPreview]
   );
 
   const visibleFilters = useVisibleChatListFilters(resolvedChats);
@@ -391,6 +424,7 @@ export function ChatListScreenView({
   return (
     <>
       <ChatOptionsProvider
+        useSheetOnWide={layout.mode !== 'off'}
         {...useChatSettingsNavigation()}
         onPressInvite={handlePressInvite}
       >

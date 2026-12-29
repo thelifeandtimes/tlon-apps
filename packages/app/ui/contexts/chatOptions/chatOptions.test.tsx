@@ -211,3 +211,15 @@ describe('Chat Options invite handoff', () => {
     expect(clear).toHaveBeenCalledWith(timer);
   });
 });
+
+it.each(['ios', 'android', 'web'])(
+  'keeps compact chat actions available on wide native %s',
+  (platform) => {
+    mocks.platform.OS = platform;
+    mocks.narrow = false;
+    const provider = renderProvider({ useSheetOnWide: true });
+    provider.open();
+    expect(provider.sheetCount()).toBe(platform === 'web' ? 0 : 1);
+    provider.unmount();
+  }
+);

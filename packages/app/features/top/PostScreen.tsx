@@ -23,6 +23,7 @@ import {
   useCurrentUserId,
 } from '../../ui';
 import { ThreadReader } from '../passport/ThreadReader';
+import { usePassportMode } from '../passport/usePassportLayout';
 import { useSplitEditor } from '../passport/splitContext';
 import { ThreadAttachments } from '../passport/ThreadAttachments';
 import { readerThreadPage } from '../passport/destinations';
@@ -53,9 +54,13 @@ export default function PostScreen(props: Props) {
     }
   }, [post, isLoading, postId, authorId, channelId]);
 
+  // A push or Activity event can enter a thread without going through
+  // a conversation page. Split reads its siblings by channel.
+  const split = usePassportMode() === 'passportSplit';
   const threadPage = isWeb
     ? undefined
-    : readerThreadPage(props.route.params.threadPage, postId);
+    : (readerThreadPage(props.route.params.threadPage, postId) ??
+      (split && post?.type === 'chat' ? [postId] : undefined));
   const content = post && (
     <PostScreenContent
       post={post}

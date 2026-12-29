@@ -24,6 +24,8 @@ export type { ChatOptionsContextValue };
 
 type ChatOptionsProviderProps = {
   children: ReactNode;
+  /** A narrow native pane can still need its sheet on a wide display. */
+  useSheetOnWide?: boolean;
   listChats?: db.GroupedChats;
   /** The parent already requests a sync for this workspace. */
   parentGroupId?: string;
@@ -56,6 +58,7 @@ type ChatOptionsProviderProps = {
 
 export const ChatOptionsProvider = ({
   children,
+  useSheetOnWide = false,
   listChats,
   parentGroupId,
   initialChat,
@@ -103,7 +106,8 @@ export const ChatOptionsProvider = ({
     id: string;
     type: 'group' | 'channel';
   } | null>(initialChat ?? null);
-  const isWindowNarrow = useIsWindowNarrow();
+  const usesSheet =
+    useIsWindowNarrow() || (useSheetOnWide && Platform.OS !== 'web');
 
   const openSheet = useCallback(
     (chatId: string, chatType: 'group' | 'channel') => {
@@ -172,13 +176,13 @@ export const ChatOptionsProvider = ({
   }, [chat, initialChat]);
 
   useEffect(() => {
-    if (!isWindowNarrow) {
+    if (!usesSheet) {
       cancelPendingInvite();
       sheetOpenRef.current = false;
       setSheetOpen(false);
       setSheetMountGeneration(null);
     }
-  }, [isWindowNarrow, cancelPendingInvite]);
+  }, [usesSheet, cancelPendingInvite]);
 
   const isChannel = chat?.type === 'channel';
   const isGroup = chat?.type === 'group';
@@ -194,7 +198,7 @@ export const ChatOptionsProvider = ({
   // Desktop menus have no roster header. The live list already has the
   // actions' fields, but includes unjoined channels that getGroup omits.
   const listGroup = useMemo(() => {
-    if (!listChats || !isGroup || isWindowNarrow) return;
+    if (!listChats || !isGroup || usesSheet) return;
     const matches = (item: db.Chat) =>
       item.type === 'group' && item.id === groupId;
     const item =
@@ -206,7 +210,7 @@ export const ChatOptionsProvider = ({
         (channel) => channel.currentUserIsMember
       ),
     };
-  }, [listChats, isGroup, isWindowNarrow, groupId]);
+  }, [listChats, isGroup, usesSheet, groupId]);
   const { data: fullGroup } = store.useGroup({
     id: listGroup ? undefined : groupId,
   });
@@ -358,7 +362,7 @@ export const ChatOptionsProvider = ({
         cancelPendingInvite();
         if (
           Platform.OS !== 'web' &&
-          isWindowNarrow &&
+          usesSheet &&
           sheetOpenRef.current &&
           sheetMountGeneration !== null
         ) {
@@ -382,7 +386,7 @@ export const ChatOptionsProvider = ({
     groupId,
     onPressInvite,
     cancelPendingInvite,
-    isWindowNarrow,
+    usesSheet,
     sheetMountGeneration,
   ]);
 
@@ -504,7 +508,7 @@ export const ChatOptionsProvider = ({
   return (
     <ChatOptionsContext.Provider value={contextValue}>
       {children}
-      {isWindowNarrow && (
+      {usesSheet && (
         <>
           {sheetMountGeneration !== null && (
             <ChatOptionsSheet
