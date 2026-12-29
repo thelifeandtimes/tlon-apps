@@ -16,7 +16,7 @@ import {
   withFadeInTop,
   isActivityBackTarget,
   isWorkspaceActivityBackTarget,
-  isPinnedTabHost,
+  isThreadTabHost,
   withFocusedTabParams,
 } from './routeHelpers';
 
@@ -557,10 +557,19 @@ describe('pinned tabs under the stack', () => {
   });
 
   test('knows a pinned tab underneath a thread', () => {
-    expect(isPinnedTabHost(withTab('PinnedTab2')[0])).toBe(true);
-    expect(isPinnedTabHost(withTab('Settings')[0])).toBe(false);
-    expect(isPinnedTabHost({ name: 'Channel' })).toBe(false);
-    expect(isPinnedTabHost(undefined)).toBe(false);
+    expect(isThreadTabHost(withTab('PinnedTab2')[0], '~nec')).toBe(true);
+    expect(isThreadTabHost(withTab('Settings')[0], '~nec')).toBe(false);
+    expect(isThreadTabHost({ name: 'Channel' }, '~nec')).toBe(false);
+    expect(isThreadTabHost(undefined, '~nec')).toBe(false);
+  });
+
+  test('returns to the focused bot tab only for its own threads', () => {
+    const tabs = withFocusedTabParams(withTab('BotChat')[0], {
+      channelId: '~nec',
+    });
+    expect(isThreadTabHost(tabs, '~nec')).toBe(true);
+    expect(isThreadTabHost(tabs, '~bud')).toBe(false);
+    expect(isThreadTabHost(withTab('BotChat')[0], '~nec')).toBe(false);
   });
 
   test('hands a selected post to the focused tab only', () => {
