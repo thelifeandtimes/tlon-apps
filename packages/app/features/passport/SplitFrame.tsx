@@ -40,6 +40,9 @@ const destinations = new Set<keyof RootStackParamList>([
   'GroupDM',
   'Post',
   'GroupChannels',
+  'UniversalSearch',
+  'ChannelSearch',
+  'WorkspaceActivity',
 ]);
 
 type Props = ComponentProps<typeof NavigationProvider> & {

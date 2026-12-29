@@ -118,6 +118,17 @@ it('resizes the same navigator across inbox, rail, cover, editor and book postur
   const inbox = () => renderer.root.findByType('SplitInbox' as never).props;
   expect(width).toBe(528);
   expect(compact).toBe(true);
+  const list = renderer.root.findByType('SplitInbox' as never);
+  for (const name of [
+    'Channel',
+    'UniversalSearch',
+    'ChannelSearch',
+    'WorkspaceActivity',
+  ]) {
+    act(() => renderer.update(view(name)));
+    expect(renderer.root.findByType('SplitInbox' as never)).toBe(list);
+    expect(width).toBe(528);
+  }
   act(() => renderer.update(view('Channel')));
   act(() => inbox().onToggle());
   expect(width).toBe(752);

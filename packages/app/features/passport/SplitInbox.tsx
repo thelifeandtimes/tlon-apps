@@ -47,7 +47,14 @@ export function SplitInbox({ route, width, collapsed, onToggle }: Props) {
     | undefined;
   const channelId = tabPin?.openChannelId ?? params?.channelId;
   const groupId = tabPin?.group?.id ?? params?.groupId;
-  const currentChannel = route.name === 'Post' ? undefined : channelId;
+  // Search and threads can name a channel as their scope. Tapping that
+  // channel in the inbox should still open the conversation.
+  const currentChannel =
+    route.name === 'Post' ||
+    route.name === 'UniversalSearch' ||
+    route.name === 'ChannelSearch'
+      ? undefined
+      : channelId;
   const select = useSplitShortcut(currentChannel);
 
   return (
