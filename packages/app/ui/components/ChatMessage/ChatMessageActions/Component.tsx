@@ -1,14 +1,13 @@
 import * as store from '@tloncorp/shared/store';
 import React, { useEffect, useState } from 'react';
-import { Dimensions, LayoutChangeEvent } from 'react-native';
+import { LayoutChangeEvent } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withDelay,
   withSpring,
 } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { View, YStack } from 'tamagui';
+import { ScrollView, View, YStack, isWeb } from 'tamagui';
 
 import { useCurrentUserId } from '../../../contexts/appDataContext';
 import { triggerHaptic } from '../../../utils';
@@ -17,6 +16,7 @@ import { EmojiToolbar } from './EmojiToolbar';
 import MessageActions from './MessageActions';
 import { MessageContainer } from './MessageContainer';
 import { ChatMessageActionsProps } from './types';
+import { useActionBounds } from './useActionBounds';
 
 interface LayoutStruct {
   x: number;
@@ -41,8 +41,7 @@ export function ChatMessageActions({
   const currentUserId = useCurrentUserId();
   const channel = store.useChannel({ id: post.channelId });
   const canWrite = useCanWrite(channel.data, currentUserId);
-  const insets = useSafeAreaInsets();
-  const PADDING_THRESHOLD = 40;
+  const { top, left, right, maxHeight } = useActionBounds();
 
   const [actionLayout, setActionLayout] = useState<LayoutStruct | null>(null);
   const [originalLayout, setOriginalLayout] = useState<LayoutStruct | null>(
@@ -56,32 +55,6 @@ export function ChatMessageActions({
   function handleLayout(event: LayoutChangeEvent) {
     const { height, width, x, y } = event.nativeEvent.layout;
     setActionLayout({ x, y, height, width });
-  }
-
-  function calcVerticalPosition(): number {
-    if (actionLayout && originalLayout) {
-      const originalCenterY = originalLayout.y + originalLayout.height / 2;
-      let newY = originalCenterY - actionLayout.height / 2;
-
-      // Ensure the entire actionLayout is within the safe screen bounds
-      if (
-        newY + actionLayout.height >
-        Dimensions.get('window').height - insets.bottom - PADDING_THRESHOLD
-      ) {
-        newY =
-          Dimensions.get('window').height -
-          insets.bottom -
-          actionLayout.height -
-          PADDING_THRESHOLD; // Adjust down if overflowing
-      }
-      if (newY < insets.top + PADDING_THRESHOLD) {
-        newY = insets.top + PADDING_THRESHOLD; // Adjust up if underflowing
-      }
-
-      return newY;
-    }
-
-    return 0;
   }
 
   useEffect(() => {
@@ -103,7 +76,12 @@ export function ChatMessageActions({
   useEffect(() => {
     // when we have both measurements, animate
     if (actionLayout && originalLayout) {
-      const verticalPosition = calcVerticalPosition();
+      const centered =
+        originalLayout.y + (originalLayout.height - actionLayout.height) / 2;
+      const verticalPosition = Math.max(
+        top,
+        Math.min(centered, top + maxHeight - actionLayout.height)
+      );
 
       const springConfig = {
         damping: 2000,
@@ -118,7 +96,16 @@ export function ChatMessageActions({
       scale.value = withDelay(200, withSpring(1, springConfig));
       opacity.value = withDelay(200, withSpring(1, springConfig));
     }
-  }, [actionLayout, originalLayout]);
+  }, [
+    actionLayout,
+    originalLayout,
+    top,
+    maxHeight,
+    translateX,
+    translateY,
+    scale,
+    opacity,
+  ]);
 
   const animatedStyles = useAnimatedStyle(
     () => ({
@@ -138,28 +125,37 @@ export function ChatMessageActions({
         width={width}
         height={height}
         onLayout={handleLayout}
-        paddingHorizontal="$xl"
+        paddingLeft={left}
+        paddingRight={right}
         pointerEvents="box-none"
       >
-        <YStack gap="$xs" pointerEvents="box-none">
-          {canWrite && (
-            <EmojiToolbar
+        <ScrollView
+          flexGrow={0}
+          maxHeight={maxHeight}
+          alignSelf="center"
+          width="100%"
+          maxWidth={isWeb ? undefined : 440}
+        >
+          <YStack gap="$xs" paddingHorizontal="$xl" pointerEvents="box-none">
+            {canWrite && (
+              <EmojiToolbar
+                post={post}
+                onDismiss={onDismiss}
+                openExternalSheet={onShowEmojiPicker}
+              />
+            )}
+            <MessageContainer post={post} />
+            <MessageActions
               post={post}
-              onDismiss={onDismiss}
-              openExternalSheet={onShowEmojiPicker}
+              postActionIds={postActionIds}
+              dismiss={onDismiss}
+              onReply={onReply}
+              onEdit={onEdit}
+              onViewReactions={onViewReactions}
+              onViewBotRun={onViewBotRun}
             />
-          )}
-          <MessageContainer post={post} />
-          <MessageActions
-            post={post}
-            postActionIds={postActionIds}
-            dismiss={onDismiss}
-            onReply={onReply}
-            onEdit={onEdit}
-            onViewReactions={onViewReactions}
-            onViewBotRun={onViewBotRun}
-          />
-        </YStack>
+          </YStack>
+        </ScrollView>
       </View>
     </Animated.View>
   );

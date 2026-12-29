@@ -953,6 +953,7 @@ const Scroller = forwardRef(
         {activeMessage !== null && !emojiPickerOpen && (
           <Modal
             visible={activeMessage !== null && !emojiPickerOpen}
+            onRequestClose={() => setActiveMessage(null)}
             onDismiss={
               isWindowNarrow ? () => setActiveMessage(null) : undefined
             }

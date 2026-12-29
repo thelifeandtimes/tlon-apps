@@ -1,6 +1,5 @@
 import { MotiView } from 'moti';
 import { useEffect } from 'react';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScrollView, View, YStack } from 'tamagui';
 
 import { triggerHaptic } from '../../../utils';
@@ -8,6 +7,7 @@ import { EmojiToolbar } from './EmojiToolbar';
 import MessageActions from './MessageActions';
 import { MessageContainer } from './MessageContainer';
 import { ChatMessageActionsProps } from './types';
+import { useActionBounds } from './useActionBounds';
 
 export function ChatMessageActions({
   post,
@@ -19,8 +19,7 @@ export function ChatMessageActions({
   onViewBotRun,
   onShowEmojiPicker,
 }: ChatMessageActionsProps) {
-  const insets = useSafeAreaInsets();
-  const PADDING_THRESHOLD = 40;
+  const bounds = useActionBounds();
 
   useEffect(() => {
     // on mount, give initial haptic feeedback
@@ -38,13 +37,20 @@ export function ChatMessageActions({
       <View
         flex={1}
         justifyContent="center"
-        paddingTop={insets.top + PADDING_THRESHOLD}
-        paddingBottom={insets.bottom + PADDING_THRESHOLD}
-        paddingHorizontal="$xl"
+        paddingTop={bounds.top}
+        paddingBottom={bounds.bottom}
+        paddingLeft={bounds.left}
+        paddingRight={bounds.right}
         pointerEvents="box-none"
       >
-        <ScrollView flexGrow={0} flexShrink={1}>
-          <YStack gap="$xs">
+        <ScrollView
+          flexGrow={0}
+          flexShrink={1}
+          alignSelf="center"
+          width="100%"
+          maxWidth={440}
+        >
+          <YStack gap="$xs" paddingHorizontal="$xl">
             <EmojiToolbar
               post={post}
               onDismiss={onDismiss}

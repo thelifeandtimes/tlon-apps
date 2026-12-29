@@ -1,7 +1,6 @@
-import { getSize } from '@tamagui/get-token';
 import * as db from '@tloncorp/shared/db';
 import { useIsWindowNarrow } from '@tloncorp/ui';
-import { Dimensions } from 'react-native';
+import { useWindowDimensions } from 'react-native';
 import { View } from 'tamagui';
 
 import AuthorRow from '../../AuthorRow';
@@ -14,22 +13,20 @@ const MAX_MESSAGE_TO_SCREEN_RATIO = 0.3;
 const MAX_MESSAGE_TO_SCREEN_RATIO_NOTE = 0.5;
 
 export function MessageContainer({ post }: { post: db.Post }) {
-  const screenHeight = Dimensions.get('window').height;
-  const screenWidth = Dimensions.get('window').width;
+  const { height: screenHeight } = useWindowDimensions();
   const isWindowNarrow = useIsWindowNarrow();
-  const width = isWindowNarrow ? screenWidth - getSize('$xl').val * 2 : 400;
 
   return (
     <View
+      width="100%"
+      maxWidth={isWindowNarrow ? undefined : 400}
       {...(post.type === 'note'
         ? {
             maxHeight: screenHeight * MAX_MESSAGE_TO_SCREEN_RATIO_NOTE,
-            width,
             backgroundColor: '$background',
           }
         : {
             maxHeight: screenHeight * MAX_MESSAGE_TO_SCREEN_RATIO,
-            maxWidth: width,
             backgroundColor: isWindowNarrow
               ? '$background'
               : '$secondaryBackground',
