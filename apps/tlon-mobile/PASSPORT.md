@@ -8,7 +8,7 @@ To install on Android, follow the [standalone preview instructions](MULTI_SHIP.m
 
 ## Inbox
 
-On the cover, pins form a compact grid so recent chats are still visible. Open a chat, tap the sidebar button, and search by name. Open the phone with the chat visible. The searchable chat list moves to the left. Pick a second conversation and use Back to check the route.
+On the cover, pins form a compact grid so recent chats are still visible. Open a chat, tap the sidebar button, and search by name. Unfold with the search still open. The same results appear on the left. Fold again and tap the sidebar button to resume the search. Pick a second conversation and use Back to check the route. Selecting a chat or dismissing the picker clears the filter.
 
 This favors people who recognize names, message previews and unread counts. It gives up some message width to keep the next destination visible. On Workspaces, pins take their own column only when there are other rows alongside them.
 

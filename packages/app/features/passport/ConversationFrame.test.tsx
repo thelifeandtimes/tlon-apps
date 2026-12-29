@@ -169,6 +169,42 @@ it('leaves space for search results above the cover keyboard', () => {
   expect(sheet().props.paddingBottom).toBe(0);
 });
 
+it('carries an Inbox filter across displays until the user dismisses or chooses a chat', () => {
+  const picker = () => renderer.root.findByType('ChatPane' as never).props;
+  act(() => panel.action?.onPress());
+  act(() => picker().onChangeQuery('studio'));
+  resize(280);
+  expect(picker().query).toBe('studio');
+  act(() => picker().onChangeQuery('garden'));
+  resize(0);
+  expect(panel.showSheet).toBe(false);
+  act(() => panel.action?.onPress());
+  expect(picker().query).toBe('garden');
+  act(() => renderer.root.findByType('Modal' as never).props.onRequestClose());
+  act(() => panel.action?.onPress());
+  expect(picker().query).toBe('');
+  act(() => picker().onChangeQuery('news'));
+  act(() => picker().onPick());
+  resize(280);
+  expect(picker().query).toBe('');
+  expect(mounted).toHaveBeenCalledTimes(1);
+});
+
+it('does not apply the Inbox search to a different layout', () => {
+  resize(280);
+  const picker = () => renderer.root.findByType('ChatPane' as never).props;
+  act(() => picker().onChangeQuery('studio'));
+  state.mode = 'passportDock';
+  resize(76);
+  expect(picker().query).toBe('');
+  state.height = 400;
+  resize(0);
+  act(() => panel.action?.onPress());
+  act(() => picker().onChangeQuery('garden'));
+  resize(76);
+  expect(picker().query).toBe('');
+});
+
 it('dismisses compact UI on loss of focus', () => {
   act(() => panel.action?.onPress());
   state.focused = false;

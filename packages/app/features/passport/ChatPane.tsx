@@ -2,7 +2,7 @@ import { useIsFocused } from '@react-navigation/native';
 import type * as db from '@tloncorp/shared/db';
 import * as store from '@tloncorp/shared/store';
 import { Icon, Pressable, Text } from '@tloncorp/ui';
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 import { FlatList, Keyboard, TextInput } from 'react-native';
 import { XStack, YStack, useTheme } from 'tamagui';
 
@@ -20,18 +20,21 @@ export const ChatPane = memo(function ChatPane({
   channel,
   presentation,
   bookPageWidth,
+  query = '',
+  onChangeQuery,
   onPick,
 }: {
   channel: db.Channel;
   bookPageWidth?: number;
   presentation: 'list' | 'picker' | 'rail' | 'strip';
+  query?: string;
+  onChangeQuery?: (value: string) => void;
   onPick: () => void;
 }) {
   const focused = useIsFocused();
   const { data } = store.useCurrentChats({ enabled: focused });
   const root = useRootNavigation();
   const pins = useShownTabBarPins();
-  const [query, setQuery] = useState('');
   const { disableNicknames } = useCalm();
   const theme = useTheme();
   const chats = useMemo(() => chatDestinations(data), [data]);
@@ -108,7 +111,7 @@ export const ChatPane = memo(function ChatPane({
               }}
               returnKeyType="search"
               value={query}
-              onChangeText={setQuery}
+              onChangeText={onChangeQuery}
             />
             {query.length > 0 && (
               <Pressable
@@ -118,7 +121,7 @@ export const ChatPane = memo(function ChatPane({
                 justifyContent="center"
                 accessibilityRole="button"
                 accessibilityLabel="Clear search"
-                onPress={() => setQuery('')}
+                onPress={() => onChangeQuery?.('')}
               >
                 <Icon type="Close" size="$m" color="$secondaryText" />
               </Pressable>

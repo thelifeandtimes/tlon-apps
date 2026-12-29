@@ -1,6 +1,6 @@
 import type * as db from '@tloncorp/shared/db';
 import { MODAL_ORIENTATIONS, Pressable, Text } from '@tloncorp/ui';
-import { type ReactNode, useCallback } from 'react';
+import { type ReactNode, useCallback, useState } from 'react';
 import { Keyboard, Modal, Platform, StyleSheet } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -68,6 +68,15 @@ export function ConversationFrame({
   const { mode, side, showSheet, closeSheet } = panel;
   const threads = mode === 'passportThreads';
   const dock = mode === 'passportDock' && !showSheet;
+  // Folding swaps the picker and list between different native parents.
+  // Keep the filter here, scoped to this chat and never persisted.
+  const [query, setQuery] = useState('');
+  if (query && mode !== 'passportInbox' && !showSheet) setQuery('');
+  const dismissPicker = useCallback(() => {
+    setQuery('');
+    closeSheet();
+  }, [closeSheet]);
+
   const openThread = useCallback(
     (post: db.Post) => {
       Keyboard.dismiss();
@@ -95,7 +104,9 @@ export function ConversationFrame({
       channel={channel}
       presentation={showSheet ? 'picker' : dock ? 'rail' : 'list'}
       bookPageWidth={panel.gap ? panel.side : undefined}
-      onPick={closeSheet}
+      query={query}
+      onChangeQuery={setQuery}
+      onPick={dismissPicker}
     />
   );
   return (
@@ -138,7 +149,7 @@ export function ConversationFrame({
           transparent
           visible
           animationType="fade"
-          onRequestClose={closeSheet}
+          onRequestClose={dismissPicker}
           statusBarTranslucent
         >
           <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
@@ -153,7 +164,7 @@ export function ConversationFrame({
               <Pressable
                 position="absolute"
                 inset={0}
-                onPress={closeSheet}
+                onPress={dismissPicker}
                 accessibilityLabel="Dismiss"
                 accessibilityRole="button"
               />
