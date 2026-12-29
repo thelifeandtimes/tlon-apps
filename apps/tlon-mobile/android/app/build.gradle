@@ -317,6 +317,7 @@ dependencies {
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
     implementation("androidx.security:security-crypto-ktx:1.1.0-alpha06")
     implementation("androidx.lifecycle:lifecycle-process:2.9.3")
+    implementation("androidx.window:window:1.5.1")
     implementation("com.android.volley:volley:1.2.1")
     implementation "com.google.firebase:firebase-messaging:24.0.1"
 
