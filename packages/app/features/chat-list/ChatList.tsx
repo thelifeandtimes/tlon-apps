@@ -51,7 +51,12 @@ export const ChatList = React.memo(function ChatListComponent({
   disableScrollAnchoring?: boolean;
   scrollerTestID?: string;
   scrollRef?: React.RefObject<FlashListRef<ChatListItemData> | null>;
-  pinnedLayout?: { mode: PassportMode; width: number; pane: number };
+  pinnedLayout?: {
+    mode: PassportMode;
+    width: number;
+    pane: number;
+    gap: number;
+  };
 }) {
   const bottomContentInset = useTopLevelTabBarContentInset();
   // The pinned section renders as the FlashList ListHeaderComponent (sortable),
@@ -168,7 +173,11 @@ export const ChatList = React.memo(function ChatListComponent({
     !!pinnedLayout?.pane &&
     pinned.length > 0 &&
     listItems.some((item) => !isSectionHeader(item));
-  const docked = split && pinnedLayout?.mode === 'passportDock' && !isSortMode;
+  const docked =
+    split &&
+    pinnedLayout?.mode === 'passportDock' &&
+    !pinnedLayout.gap &&
+    !isSortMode;
   const toggleSort = useCallback(() => setIsSortMode((v) => !v), []);
 
   const pinnedHeader = useMemo(() => {
@@ -268,13 +277,17 @@ export const ChatList = React.memo(function ChatListComponent({
   if (!pinnedLayout) return list;
   const trailing = pinnedLayout.mode === 'passportThreads';
   return (
-    <XStack flex={1} flexDirection={trailing ? 'row-reverse' : 'row'}>
+    <XStack
+      flex={1}
+      flexDirection={trailing ? 'row-reverse' : 'row'}
+      gap={split ? pinnedLayout.gap : 0}
+    >
       {split && (
         <View
           // A drag handle, timestamp and title need a wider row than a
           // shortcut. Give the sorting list up to half of the inner display.
           width={
-            isSortMode
+            isSortMode && !pinnedLayout.gap
               ? Math.min(360, pinnedLayout.width / 2)
               : pinnedLayout.pane
           }

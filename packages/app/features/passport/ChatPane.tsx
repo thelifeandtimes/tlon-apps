@@ -19,9 +19,11 @@ const keyForChat = (chat: db.Chat) => chat.id;
 export const ChatPane = memo(function ChatPane({
   channel,
   presentation,
+  bookPageWidth,
   onPick,
 }: {
   channel: db.Channel;
+  bookPageWidth?: number;
   presentation: 'list' | 'picker' | 'rail' | 'strip';
   onPick: () => void;
 }) {
@@ -52,6 +54,12 @@ export const ChatPane = memo(function ChatPane({
 
   const list = presentation === 'list' || presentation === 'picker';
   const horizontal = presentation === 'strip';
+  // In book posture the dock has a page of its own, enough for a grid
+  // of 60pt shortcuts with 8pt spacing and margins.
+  const columns =
+    presentation === 'rail' && bookPageWidth
+      ? Math.max(1, Math.floor((bookPageWidth - 8) / 68))
+      : 1;
   const renderItem = useCallback(
     ({ item }: { item: db.Chat }) => (
       <ChatShortcut
@@ -135,17 +143,19 @@ export const ChatPane = memo(function ChatPane({
         </XStack>
       )}
       <FlatList
-        key={presentation}
+        key={`${presentation}-${columns}`}
         data={list && isSearching ? results : chats}
         keyExtractor={keyForChat}
         horizontal={horizontal}
+        numColumns={columns}
+        columnWrapperStyle={columns > 1 ? { gap: 8 } : undefined}
         showsHorizontalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerStyle={{
           paddingHorizontal: 8,
-          alignItems: list ? 'stretch' : 'center',
-          gap: 2,
+          alignItems: list ? 'stretch' : columns > 1 ? 'flex-start' : 'center',
+          gap: columns > 1 ? 8 : 2,
         }}
         renderItem={renderItem}
         ListEmptyComponent={

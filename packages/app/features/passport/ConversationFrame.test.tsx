@@ -11,6 +11,7 @@ import { usePassportPanel } from './usePassportPanel';
 const state = vi.hoisted(() => ({
   mode: 'passportInbox' as PassportMode,
   pane: 0,
+  gap: 0,
   height: 660,
   keyboard: false,
   focused: true,
@@ -45,6 +46,8 @@ vi.mock('./usePassportLayout', () => ({
   usePassportLayout: () => ({
     mode: state.mode,
     pane: state.pane,
+    width: 800,
+    gap: state.gap,
     left: 32,
     right: 8,
   }),
@@ -99,6 +102,7 @@ beforeEach(() => {
   Object.assign(state, {
     mode: 'passportInbox',
     pane: 0,
+    gap: 0,
     height: 660,
     keyboard: false,
     focused: true,
@@ -134,6 +138,21 @@ it('hands off the picker to a pane and back without remounting the composer or r
   act(() => panel.action?.onPress());
   resize(0);
   expect(panel.showSheet).toBe(false);
+  expect(mounted).toHaveBeenCalledTimes(1);
+});
+
+it('uses both pages of a book and removes the hinge gap in focus mode', () => {
+  state.mode = 'passportDock';
+  state.gap = 16;
+  resize(392);
+  expect(panel.chatWidth).toBe(392);
+  expect(
+    renderer.root.findByType('ChatPane' as never).props.bookPageWidth
+  ).toBe(392);
+  expect(renderer.root.findByType('XStack' as never).props.gap).toBe(16);
+  act(() => panel.action?.onPress());
+  expect(panel.chatWidth).toBe(800);
+  expect(panel.gap).toBe(0);
   expect(mounted).toHaveBeenCalledTimes(1);
 });
 

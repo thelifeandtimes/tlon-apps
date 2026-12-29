@@ -18,7 +18,7 @@ export function usePassportPanel({
   threads: 'reply' | 'read' | 'none';
   threadOnly?: boolean;
 }) {
-  const { mode, pane, left, right, width } = usePassportLayout();
+  const { mode, pane, left, right, width, gap } = usePassportLayout();
   const { height } = useWindowDimensions();
   // The controller subscribes once with its initial selector. Read the
   // current mode outside it so a mounted chat can switch to Dock later.
@@ -84,7 +84,8 @@ export function usePassportPanel({
     mode,
     left,
     right,
-    chatWidth: width - (showSide ? pane : 0),
+    chatWidth: width - (showSide ? pane + gap : 0),
+    gap: showSide ? gap : 0,
     side: showSide ? pane : 0,
     showStrip,
     keyboardVisible,

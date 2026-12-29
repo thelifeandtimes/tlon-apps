@@ -26,9 +26,9 @@ export function PinnedShortcuts({
       <ChatShortcut key={chat.id} chat={chat} variant="dock" {...actions} />
     ));
     return inPane ? (
-      <View alignItems="center" gap="$s">
+      <XStack flexWrap="wrap" justifyContent="center" gap="$s">
         {avatars}
-      </View>
+      </XStack>
     ) : (
       <ScrollView
         horizontal

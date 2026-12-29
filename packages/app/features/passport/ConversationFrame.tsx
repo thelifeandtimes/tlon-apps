@@ -93,6 +93,7 @@ export function ConversationFrame({
     <ChatPane
       channel={channel}
       presentation={showSheet ? 'picker' : dock ? 'rail' : 'list'}
+      bookPageWidth={panel.gap ? panel.side : undefined}
       onPick={closeSheet}
     />
   );
@@ -103,6 +104,7 @@ export function ConversationFrame({
       paddingLeft={panel.left}
       paddingRight={panel.right}
       flexDirection={threads ? 'row-reverse' : 'row'}
+      gap={panel.gap}
     >
       {side > 0 && (
         <View
