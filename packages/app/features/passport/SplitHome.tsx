@@ -130,14 +130,32 @@ export const HomeRow = memo(function HomeRow({
       )}
       <YStack flex={1} minWidth={0} key={textKey} gap="$s">
         <XStack alignItems="center" gap="$s">
-          <Text
-            size="$label/l"
-            numberOfLines={1}
-            flex={1}
-            fontWeight={unread ? '600' : '400'}
-          >
-            {group && group !== title ? `${group} · ${title}` : title}
-          </Text>
+          <XStack flex={1} minWidth={0} alignItems="center">
+            {group && group !== title && (
+              <>
+                <Text
+                  size="$label/l"
+                  numberOfLines={1}
+                  maxWidth="50%"
+                  fontWeight={unread ? '600' : '400'}
+                >
+                  {group}
+                </Text>
+                <Text size="$label/l" color="$secondaryText">
+                  {' · '}
+                </Text>
+              </>
+            )}
+            <Text
+              size="$label/l"
+              numberOfLines={1}
+              minWidth={0}
+              flexShrink={1}
+              fontWeight={unread ? '600' : '400'}
+            >
+              {title}
+            </Text>
+          </XStack>
           <ListItem.Time time={channel.lastPostAt} />
         </XStack>
         <XStack alignItems="center" gap="$s">
