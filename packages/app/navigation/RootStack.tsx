@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Platform, StatusBar } from 'react-native';
 
 import { InviteUsersScreen } from '../features/InviteUsersScreen';
+import { SplitFrame } from '../features/passport/SplitFrame';
 import { BrowserCredentialHandoffProvider } from '../features/browser/BrowserCredentialHandoffProvider';
 import { BrowserWalletScreen } from '../features/browser/BrowserWalletScreen';
 import { ChannelMembersScreen } from '../features/channels/ChannelMembersScreen';
@@ -100,6 +101,21 @@ function RootStackContent() {
   return (
     <Root.Navigator
       initialRouteName="MainTabs"
+      layout={
+        Platform.OS === 'web'
+          ? undefined
+          : ({ children, state, descriptors }) => {
+              const route = state.routes[state.index];
+              return (
+                <SplitFrame
+                  route={route}
+                  navigation={descriptors[route.key].navigation}
+                >
+                  {children}
+                </SplitFrame>
+              );
+            }
+      }
       screenOptions={{
         ...nativeHeaderPresentationOptions,
         headerBackVisible: false,

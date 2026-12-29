@@ -92,3 +92,22 @@ it('ignores a late workspace lookup after leaving the original screen', async ()
   expect(navigation.navigate).not.toHaveBeenCalled();
   expect(navigation.dispatch).not.toHaveBeenCalled();
 });
+
+it('drops an older sidebar choice even if the newer tap stays in the current chat', async () => {
+  const { navigation, navigateToChannel } = setup('ChatList');
+  let selected = true;
+  const result = openChatShortcut(
+    group,
+    dm.id,
+    [],
+    {
+      navigation,
+      navigateToChannel,
+    } as unknown as Parameters<typeof openChatShortcut>[3],
+    () => selected
+  );
+  selected = false;
+  await result;
+  expect(navigation.navigate).not.toHaveBeenCalled();
+  expect(navigation.dispatch).not.toHaveBeenCalled();
+});

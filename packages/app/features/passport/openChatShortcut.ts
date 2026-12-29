@@ -18,7 +18,8 @@ export async function openChatShortcut(
   chat: db.Chat,
   currentChannelId: string,
   pins: string[],
-  { navigation, navigateToChannel }: Navigation
+  { navigation, navigateToChannel }: Navigation,
+  isCurrent: () => boolean = () => true
 ) {
   if (chat.id === currentChannelId) return;
   const state = navigation.getState();
@@ -36,6 +37,7 @@ export async function openChatShortcut(
   const source = state.routes[state.index];
   const active = live.routes[live.index];
   if (
+    !isCurrent() ||
     !navigation.isFocused() ||
     source.key !== active.key ||
     source.params !== active.params

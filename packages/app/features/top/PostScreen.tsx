@@ -1,3 +1,4 @@
+import { useIsFocused } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   AnalyticsEvent,
@@ -22,6 +23,7 @@ import {
   useCurrentUserId,
 } from '../../ui';
 import { ThreadReader } from '../passport/ThreadReader';
+import { useSplitEditor } from '../passport/splitContext';
 import { ThreadAttachments } from '../passport/ThreadAttachments';
 import { readerThreadPage } from '../passport/destinations';
 
@@ -106,6 +108,8 @@ function PostScreenContent({
         parentPostId: postId,
       }),
     });
+  const focused = useIsFocused();
+  useSplitEditor(focused && !!editingPost);
 
   const {
     navigateToImage,

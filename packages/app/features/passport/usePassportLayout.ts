@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useFeatureFlagStore } from '../../lib/featureFlags';
 import { paneGeometry, selectedLayout } from './layout';
+import { useSplitWidth } from './splitContext';
 import { useWindowLayout } from './windowLayout';
 
 export function usePassportLayout() {
@@ -12,10 +13,17 @@ export function usePassportLayout() {
     Platform.OS === 'web' ? 'off' : selectedLayout(flags)
   );
   const { fold } = useWindowLayout();
+  const splitWidth = useSplitWidth();
   return {
     mode,
     left,
     right,
-    ...paneGeometry(mode, width, fontScale, { left, right }, fold),
+    ...paneGeometry(
+      mode,
+      splitWidth ?? width,
+      fontScale,
+      { left, right },
+      fold
+    ),
   };
 }

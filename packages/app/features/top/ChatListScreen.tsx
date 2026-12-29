@@ -44,7 +44,10 @@ import WayfindingNotice from '../../ui/components/Wayfinding/Notices';
 import { identifyTlonEmployee } from '../../utils/posthog';
 import { ChatList, ChatListItemData } from '../chat-list/ChatList';
 import { ChatListFilterTabs } from '../chat-list/ChatListFilterTabs';
+import { InboxHeader } from '../passport/InboxHeader';
+import { useSplitWidth } from '../passport/splitContext';
 import { usePassportLayout } from '../passport/usePassportLayout';
+import { ActivityScreen } from './ActivityScreen';
 import { CreateChatSheet, CreateChatSheetMethods } from './CreateChatSheet';
 import {
   getGroupInviteSheetState,
@@ -62,6 +65,10 @@ export default function ChatListScreen() {
   const previewGroupId = route.params?.previewGroupId;
   const previewGroupFromInviteNotification =
     route.params?.previewGroupFromInviteNotification;
+  // The same list, including group invite handling, now lives in the
+  // navigator layout. Use its old slot for the no-selection view.
+  const splitWidth = useSplitWidth();
+  if (splitWidth !== null) return <ActivityScreen />;
   return (
     <ChatListScreenView
       previewGroupId={previewGroupId}
@@ -74,10 +81,17 @@ export function ChatListScreenView({
   previewGroupId,
   previewGroupFromInviteNotification,
   focusedChannelId,
+  sidebar,
 }: {
   previewGroupId?: string;
   previewGroupFromInviteNotification?: boolean;
   focusedChannelId?: string;
+  sidebar?: {
+    width: number;
+    groupId?: string;
+    onCollapse?: () => void;
+    select: (item: db.Chat) => void;
+  };
 }) {
   const { navigation, navigateToGroup, navigateToChannel } =
     useRootNavigation();
@@ -240,6 +254,7 @@ export function ChatListScreenView({
   }, [chats]);
 
   const createChatSheetRef = useRef<CreateChatSheetMethods | null>(null);
+  const selectInSidebar = sidebar?.select;
   const onPressChat = useCallback(
     async (item: db.Chat) => {
       if (item.type === 'group') {
@@ -250,17 +265,19 @@ export function ChatListScreenView({
             ...logic.getModelAnalytics({ group: item.group }),
             source: 'chat_list',
           });
-          navigateToGroup(item.group.id);
+          if (selectInSidebar) selectInSidebar(item);
+          else navigateToGroup(item.group.id);
         }
       } else {
         logger.trackEvent(AnalyticsEvent.ActionTappedChat, {
           ...logic.getModelAnalytics({ channel: item.channel }),
           source: 'chat_list',
         });
-        navigateToChannel(item.channel);
+        if (selectInSidebar) selectInSidebar(item);
+        else navigateToChannel(item.channel);
       }
     },
-    [navigateToGroup, navigateToChannel]
+    [navigateToGroup, navigateToChannel, selectInSidebar]
   );
 
   const handlePressAddChat = useCallback(() => {
@@ -337,12 +354,12 @@ export function ChatListScreenView({
   // screen installs the scroll-edge options. Install them here rather than
   // inheriting whichever tab was focused last: the clearance below is only
   // the right offset once the header actually floats.
-  useScreenScrollProps();
+  useScreenScrollProps({ enabled: !sidebar });
   // The native header floats over the screen on iOS 26, and this screen's
   // content starts at the top of that area. The filter tabs sit above the
   // list, so the clearance has to be layout on the column rather than a
   // scroll inset on the list — nothing here scrolls under the header.
-  const headerClearance = useFloatingHeaderHeight();
+  const headerClearance = useFloatingHeaderHeight(!sidebar);
   const handlePressFilter = useCallback(
     (filter: ChatListFilter) => {
       if (filter === listFilter) return;
@@ -359,6 +376,12 @@ export function ChatListScreenView({
   });
   const switcher = useShipSwitcher();
   const layout = usePassportLayout();
+  const selectedChatId =
+    sidebar && focusedChannelId
+      ? resolvedChats.pinned.some((chat) => chat.id === focusedChannelId)
+        ? focusedChannelId
+        : (sidebar.groupId ?? focusedChannelId)
+      : sidebar?.groupId;
   const handleChatListLoad = useCallback(() => {
     if (chats) {
       reportChatListFirstPaint();
@@ -373,55 +396,79 @@ export function ChatListScreenView({
       >
         <NavigationProvider focusedChannelId={focusedChannelId}>
           <View userSelect="none" flex={1} paddingTop={headerClearance}>
-            <ScreenHeader
-              title={
-                switcher?.multiple && switcher.ship
-                  ? switcher.ship
-                  : 'Workspaces'
-              }
-              onTitlePress={switcher?.open}
-              subtitle={syncSubtitle || switcher?.ship}
-              loadingSubtitle={loadingSubtitle}
-              showSubtitle={true}
-              rightActions={[
-                {
-                  id: 'search',
-                  testID: 'HomeSearchTrigger',
-                  icon: 'Search',
-                  label: 'Search',
-                  onPress: handleSearch,
-                },
-                {
-                  id: 'add-chat',
-                  icon: 'Add',
-                  label: 'Add a chat',
-                  onPress: handlePressAddChat,
-                  testID: 'CreateChatSheetTrigger',
-                  tint: showHomeAddTooltip ? '$positiveActionText' : undefined,
-                  backgroundTint: showHomeAddTooltip
-                    ? '$positiveBackground'
-                    : undefined,
-                },
-              ]}
-              placement="navigation"
-            />
+            {sidebar ? (
+              <InboxHeader
+                onCollapse={sidebar.onCollapse}
+                onSearch={handleSearch}
+                onAdd={handlePressAddChat}
+                status={loadingSubtitle || syncSubtitle}
+              />
+            ) : (
+              <ScreenHeader
+                title={
+                  switcher?.multiple && switcher.ship
+                    ? switcher.ship
+                    : 'Workspaces'
+                }
+                onTitlePress={switcher?.open}
+                subtitle={syncSubtitle || switcher?.ship}
+                loadingSubtitle={loadingSubtitle}
+                showSubtitle={true}
+                rightActions={[
+                  {
+                    id: 'search',
+                    testID: 'HomeSearchTrigger',
+                    icon: 'Search',
+                    label: 'Search',
+                    onPress: handleSearch,
+                  },
+                  {
+                    id: 'add-chat',
+                    icon: 'Add',
+                    label: 'Add a chat',
+                    onPress: handlePressAddChat,
+                    testID: 'CreateChatSheetTrigger',
+                    tint: showHomeAddTooltip
+                      ? '$positiveActionText'
+                      : undefined,
+                    backgroundTint: showHomeAddTooltip
+                      ? '$positiveBackground'
+                      : undefined,
+                  },
+                ]}
+                placement="navigation"
+              />
+            )}
             {/* Starts below the header on every platform, floating or not, so
                 the tooltip pinned to its top follows the header's height. */}
             <View
               flex={1}
-              paddingLeft={layout.left}
-              paddingRight={layout.right}
+              paddingLeft={sidebar ? 0 : layout.left}
+              paddingRight={sidebar ? 0 : layout.right}
             >
               {hasChats ? (
                 <>
                   <ChatListFilterTabs
                     adaptive={layout.mode !== 'off'}
+                    compact={!!sidebar}
                     filters={visibleFilters}
                     activeFilter={listFilter}
                     onPressFilter={handlePressFilter}
                   />
                   <ChatList
-                    pinnedLayout={layout.mode !== 'off' ? layout : undefined}
+                    pinnedLayout={
+                      sidebar
+                        ? {
+                            ...layout,
+                            width: sidebar.width,
+                            pane: 0,
+                            gap: 0,
+                            selectedChatId,
+                          }
+                        : layout.mode !== 'off'
+                          ? layout
+                          : undefined
+                    }
                     data={displayData}
                     allPinnedChats={resolvedChats.pinned}
                     onPressItem={onPressChat}

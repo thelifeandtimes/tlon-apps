@@ -42,6 +42,7 @@ import {
 } from '../../../features/passport/ConversationFrame';
 import { threadCandidateIds } from '../../../features/passport/destinations';
 import { usePassportPanel } from '../../../features/passport/usePassportPanel';
+import { useSplitEditor } from '../../../features/passport/splitContext';
 import { useBotSettingsDraftStore } from '../../../features/settings/bot/botSettingsDraftStore';
 import { useIsUserActive } from '../../../hooks/useUserActivity';
 import { useTopLevelTabBarClearance } from '../../../navigation/useTopLevelTabBarContentInset';
@@ -983,6 +984,9 @@ export function Channel({
     Platform.OS !== 'web' &&
     draftInputPresentationMode !== 'fullscreen';
   const botBaubleHeight = useBotBaubleHeaderHeight();
+  useSplitEditor(
+    inView && (!!editingPost || draftInputPresentationMode === 'fullscreen')
+  );
   const panel = usePassportPanel({
     enabled: isChatChannel && draftInputPresentationMode !== 'fullscreen',
     editing: !!editingPost,
