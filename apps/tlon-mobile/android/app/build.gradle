@@ -13,6 +13,20 @@ def projectRoot = rootDir.getAbsoluteFile().getParentFile().getAbsolutePath()
 // monorepo root; contains `packages/`, `apps/`, etc
 def workspaceRoot = "$projectRoot/../.."
 
+// React Native watches apps/tlon-mobile for bundle changes. Metro also
+// reads the workspace packages, so an incremental standalone APK could
+// otherwise ship the previous UI even after its version code changed.
+if (standaloneShipPreview) {
+    def workspaceSources = fileTree("$workspaceRoot/packages") {
+        include "app/**", "api/**", "editor/**", "shared/**", "ui/**"
+        exclude "**/node_modules/**", "**/build/**", "**/dist/**", "**/*.tsbuildinfo"
+    }
+    tasks.matching { it.name == "createBundlePreviewReleaseJsAndAssets" }.configureEach {
+        inputs.files(workspaceSources).withPropertyName("workspaceSources")
+                .withPathSensitivity(PathSensitivity.RELATIVE)
+    }
+}
+
 // Add tasks to bundle and copy `packages/scripts/` so that it can be accessed by
 // `TalkMessagingService` at runtime.
 afterEvaluate {
