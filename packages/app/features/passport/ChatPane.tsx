@@ -7,10 +7,12 @@ import { FlatList, Keyboard, TextInput } from 'react-native';
 import { XStack, YStack, useTheme } from 'tamagui';
 
 import { useChatSearch } from '../../hooks/useChatSearch';
+import { useShownTabBarPins } from '../../hooks/useTabBarPins';
 import { useRootNavigation } from '../../navigation/utils';
 import { useCalm } from '../../ui/contexts/appDataContext';
 import { ChatShortcut } from './ChatShortcut';
 import { chatDestinations, selectedChatId } from './destinations';
+import { openChatShortcut } from './openChatShortcut';
 
 const keyForChat = (chat: db.Chat) => chat.id;
 
@@ -25,7 +27,8 @@ export const ChatPane = memo(function ChatPane({
 }) {
   const focused = useIsFocused();
   const { data } = store.useCurrentChats({ enabled: focused });
-  const { navigateToChannel, navigateToGroup } = useRootNavigation();
+  const root = useRootNavigation();
+  const pins = useShownTabBarPins();
   const [query, setQuery] = useState('');
   const { disableNicknames } = useCalm();
   const theme = useTheme();
@@ -42,14 +45,9 @@ export const ChatPane = memo(function ChatPane({
     (chat: db.Chat) => {
       Keyboard.dismiss();
       onPick();
-      if (chat.id === channel.id) return;
-      if (chat.type === 'group') {
-        void navigateToGroup(chat.group.id);
-      } else {
-        navigateToChannel(chat.channel);
-      }
+      void openChatShortcut(chat, channel.id, pins, root);
     },
-    [channel.id, navigateToChannel, navigateToGroup, onPick]
+    [channel.id, root, pins, onPick]
   );
 
   const list = presentation === 'list' || presentation === 'picker';
