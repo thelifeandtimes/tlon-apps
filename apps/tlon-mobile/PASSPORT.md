@@ -4,7 +4,16 @@ Open **Settings → Experimental features → Foldable layout** in the native ap
 
 For the quickest comparison, pin a few chats in Workspaces and leave at least one unpinned. Pick a chat that already has replies. In a conversation the matching header button hides and restores the panel on a wide screen or brings up its compact control on the cover. The button can be hidden during an edit or if the chat does not permit that action.
 
-To install on Android, follow the [standalone preview instructions](MULTI_SHIP.md#android). Use the same signing key to upgrade in place. Uninstalling clears local profiles. The screenshots below use test conversations. The installable APK contains the regular app.
+The Android app appears as **Sato - Preview**. Use the same signing key to [build an in-place update](MULTI_SHIP.md#android). Uninstalling clears local profiles. The screenshots below use test conversations. The installable APK contains the regular app.
+
+On a Galaxy Z Fold, check **Settings → Display → Continue apps on cover screen** and allow **Sato - Preview** if you want to keep using it when you close the phone. [Samsung controls which apps stay open on the cover](https://www.samsung.com/us/support/answer/ANS10003219/).
+
+<details>
+<summary>Find the layout selector on the cover</summary>
+
+<img src="docs/passport/layout-choice.webp" alt="Experimental features with Standard, Inbox, Dock and Threads in one radio group" width="280">
+
+</details>
 
 ## Inbox
 
