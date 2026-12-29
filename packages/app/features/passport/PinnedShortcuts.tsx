@@ -53,7 +53,7 @@ export function PinnedShortcuts({
         )
       );
   return (
-    <XStack flexWrap="wrap">
+    <XStack flexWrap="wrap" alignItems="stretch">
       {pinned.map((chat) => (
         <View key={chat.id} width={`${100 / columns}%`} padding="$xs">
           <ChatShortcut

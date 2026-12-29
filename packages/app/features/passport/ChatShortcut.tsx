@@ -68,6 +68,7 @@ function Shortcut({
       onPress={() => onPress(chat)}
       onLongPress={onLongPress && (() => onLongPress(chat))}
       minHeight={variant === 'icon' ? 52 : 48}
+      flexGrow={card || compact ? 1 : 0}
       width={variant === 'icon' ? 52 : dock ? 60 : '100%'}
       alignItems="center"
       flexDirection={dock ? 'column' : 'row'}
@@ -77,13 +78,13 @@ function Shortcut({
       paddingHorizontal={dock ? 0 : '$m'}
       borderRadius="$l"
       borderWidth={dock ? 1 : 0}
-      borderColor={selected ? '$positiveActionText' : '$transparent'}
+      borderColor={selected ? '$positiveActionText' : 'transparent'}
       backgroundColor={
         selected
           ? '$positiveBackground'
           : card || compact
             ? '$secondaryBackground'
-            : '$transparent'
+            : 'transparent'
       }
       pressStyle={{ opacity: 0.65 }}
     >
