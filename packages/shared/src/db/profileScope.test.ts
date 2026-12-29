@@ -27,6 +27,7 @@ describe('native ship storage', () => {
     expect(next.databaseName).toBe('tlon-abc-123.sqlite');
     for (const key of [
       'draft-~zod',
+      'featureFlags',
       'nativeLocalCacheGeneration',
       'hostingToken',
       'nodeAccessCode',
