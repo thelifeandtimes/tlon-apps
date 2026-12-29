@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Keyboard, useWindowDimensions } from 'react-native';
 import { useKeyboardState } from 'react-native-keyboard-controller';
 
-import { passportFeatures } from './layout';
+import { type PassportMode, passportFeatures } from './layout';
 import { usePassportLayout } from './usePassportLayout';
 
 const panelIcons = {
@@ -25,8 +25,10 @@ export function usePassportPanel({
   const keyboardVisible = useKeyboardState(
     (state) => enabled && mode === 'passportDock' && state.isVisible
   );
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsedMode, setCollapsedMode] = useState<PassportMode | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const collapsed = collapsedMode === mode;
+  if (collapsedMode && !collapsed) setCollapsedMode(null);
 
   const active =
     enabled &&
@@ -47,15 +49,15 @@ export function usePassportPanel({
     if (wide || inline) {
       if (inline && keyboardVisible) {
         Keyboard.dismiss();
-        setCollapsed(false);
+        setCollapsedMode(null);
       } else {
-        setCollapsed((hidden) => !hidden);
+        setCollapsedMode((hidden) => (hidden === mode ? null : mode));
       }
     } else {
       Keyboard.dismiss();
       setSheetOpen(true);
     }
-  }, [wide, inline, keyboardVisible]);
+  }, [wide, inline, keyboardVisible, mode]);
 
   const visible = showSide || showStrip;
   const action = useMemo(

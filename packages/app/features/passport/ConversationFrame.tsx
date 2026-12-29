@@ -1,7 +1,7 @@
 import type * as db from '@tloncorp/shared/db';
 import { MODAL_ORIENTATIONS, Pressable, Text } from '@tloncorp/ui';
 import { type ReactNode, useCallback } from 'react';
-import { Keyboard, Modal, StyleSheet } from 'react-native';
+import { Keyboard, Modal, Platform, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View, XStack, YStack } from 'tamagui';
 
@@ -73,7 +73,9 @@ export function ConversationFrame({
     [onOpenPost, closeSheet]
   );
 
-  if (mode === 'off') return children;
+  // Keep the same native parent even in Standard. A pinned tab can have
+  // an unsaved edit when the user changes layouts from Settings.
+  if (Platform.OS === 'web') return children;
 
   const content = threads ? (
     <ThreadPane
@@ -93,6 +95,7 @@ export function ConversationFrame({
   return (
     <XStack
       flex={1}
+      backgroundColor="$background"
       paddingLeft={panel.left}
       paddingRight={panel.right}
       flexDirection={threads ? 'row-reverse' : 'row'}

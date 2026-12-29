@@ -17,6 +17,7 @@ const state = vi.hoisted(() => ({
   threads: 'reply' as 'reply' | 'read' | 'none',
 }));
 vi.mock('react-native', () => ({
+  Platform: { OS: 'android' },
   Keyboard: { dismiss: vi.fn() },
   useWindowDimensions: () => ({ height: state.height }),
   Modal: 'Modal',
@@ -42,8 +43,8 @@ vi.mock('./usePassportLayout', () => ({
   usePassportLayout: () => ({
     mode: state.mode,
     pane: state.pane,
-    left: 0,
-    right: 0,
+    left: 32,
+    right: 8,
   }),
 }));
 vi.mock('./ChatPane', () => ({ ChatPane: 'ChatPane' }));
@@ -173,10 +174,21 @@ it('closes the thread picker when the channel is no longer readable', () => {
   expect(panel.side).toBe(0);
 });
 
-it('keeps the original header and content when disabled', () => {
+it('keeps edits and side clearance across Standard and a newly selected layout', () => {
+  resize(272);
+  act(() => panel.action?.onPress());
+  expect(panel.side).toBe(0);
   state.mode = 'off';
   resize(0);
   expect(panel.action).toBeUndefined();
   expect(panel.side).toBe(0);
   expect(panel.showStrip).toBe(false);
+  expect(renderer.root.findByType('XStack' as never).props).toMatchObject({
+    paddingLeft: 32,
+    paddingRight: 8,
+  });
+  state.mode = 'passportThreads';
+  resize(272);
+  expect(panel.side).toBe(272);
+  expect(mounted).toHaveBeenCalledTimes(1);
 });

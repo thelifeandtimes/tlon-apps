@@ -321,7 +321,7 @@ function PostScreenViewContent({
     setEditingPost?.(focusedPost ?? undefined);
   }, [focusedPost, setEditingPost]);
 
-  const { bottom } = useSafeAreaInsets();
+  const { bottom, left, right } = useSafeAreaInsets();
 
   const isEditingParent = useMemo(() => {
     return editingPost != null && editingPost.id === focusedPost?.id;
@@ -430,7 +430,7 @@ function PostScreenViewContent({
               dropEnabled={!!isEditingParent && channel.type === 'gallery'}
               onAssetsDropped={attachAssets}
             >
-              <View flex={1}>
+              <View flex={1} paddingLeft={left} paddingRight={right}>
                 <YStack flex={1} backgroundColor={'$background'}>
                   <ConnectedHeader
                     channel={channel}
