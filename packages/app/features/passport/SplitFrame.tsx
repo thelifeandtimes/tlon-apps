@@ -3,6 +3,7 @@ import {
   type NavigationState,
   type PartialState,
 } from '@react-navigation/native';
+import { CompactLayoutContext } from '@tloncorp/ui';
 import { type ComponentProps, type ReactNode, useMemo, useState } from 'react';
 import {
   SafeAreaFrameContext,
@@ -72,28 +73,32 @@ export function SplitFrame({ route, navigation, children }: Props) {
   );
 
   return (
-    <XStack flex={1} backgroundColor="$background" gap={spacing}>
-      {visible && (
-        <NavigationProvider navigation={navigation} route={route}>
-          <SplitInbox
-            route={route}
-            width={inboxWidth}
-            collapsed={rail}
-            onToggle={divider ? undefined : () => setCollapsed(!collapsed)}
-          />
-        </NavigationProvider>
-      )}
-      <View flex={1} minWidth={0} overflow="hidden">
-        <SplitEditorContext.Provider value={enabled ? setEditing : null}>
-          <SplitWidthContext.Provider value={mainWidth}>
-            <SafeAreaFrameContext.Provider value={mainFrame}>
-              <SafeAreaInsetsContext.Provider value={mainInsets}>
-                {children}
-              </SafeAreaInsetsContext.Provider>
-            </SafeAreaFrameContext.Provider>
-          </SplitWidthContext.Provider>
-        </SplitEditorContext.Provider>
-      </View>
-    </XStack>
+    // Native controls still need sheets when the whole window exceeds
+    // the desktop breakpoint, including while the inbox is collapsed.
+    <CompactLayoutContext.Provider value={mode !== 'off'}>
+      <XStack flex={1} backgroundColor="$background" gap={spacing}>
+        {visible && (
+          <NavigationProvider navigation={navigation} route={route}>
+            <SplitInbox
+              route={route}
+              width={inboxWidth}
+              collapsed={rail}
+              onToggle={divider ? undefined : () => setCollapsed(!collapsed)}
+            />
+          </NavigationProvider>
+        )}
+        <View flex={1} minWidth={0} overflow="hidden">
+          <SplitEditorContext.Provider value={enabled ? setEditing : null}>
+            <SplitWidthContext.Provider value={mainWidth}>
+              <SafeAreaFrameContext.Provider value={mainFrame}>
+                <SafeAreaInsetsContext.Provider value={mainInsets}>
+                  {children}
+                </SafeAreaInsetsContext.Provider>
+              </SafeAreaFrameContext.Provider>
+            </SplitWidthContext.Provider>
+          </SplitEditorContext.Provider>
+        </View>
+      </XStack>
+    </CompactLayoutContext.Provider>
   );
 }

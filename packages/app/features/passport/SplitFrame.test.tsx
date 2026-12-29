@@ -1,4 +1,5 @@
-import React, { useEffect } from 'react';
+import { CompactLayoutContext } from '@tloncorp/ui';
+import React, { useContext, useEffect } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { expect, it, vi } from 'vitest';
 
@@ -21,6 +22,9 @@ vi.mock('./windowLayout', () => ({
   }),
 }));
 vi.mock('./SplitInbox', () => ({ SplitInbox: 'SplitInbox' }));
+vi.mock('@tloncorp/ui', async () => ({
+  CompactLayoutContext: (await import('react')).createContext(false),
+}));
 vi.mock('@react-navigation/native', () => ({
   NavigationProvider: 'NavigationProvider',
 }));
@@ -40,8 +44,10 @@ setupReactTestEnvironment();
 it('resizes the same navigator across inbox, rail, cover, editor and book postures', () => {
   const mounted = vi.fn();
   let width: number | null = null;
+  let compact = false;
   function Navigator({ editing }: { editing: boolean }) {
     width = useSplitWidth();
+    compact = useContext(CompactLayoutContext);
     useSplitEditor(editing);
     useEffect(() => {
       mounted();
@@ -59,9 +65,11 @@ it('resizes the same navigator across inbox, rail, cover, editor and book postur
   });
   const inbox = () => renderer.root.findByType('SplitInbox' as never).props;
   expect(width).toBe(528);
+  expect(compact).toBe(true);
   act(() => renderer.update(view('Channel')));
   act(() => inbox().onToggle());
   expect(width).toBe(752);
+  expect(compact).toBe(true);
   act(() => renderer.update(view('Channel', true)));
   expect(width).toBeNull();
   layout.pane = 0;
@@ -77,6 +85,7 @@ it('resizes the same navigator across inbox, rail, cover, editor and book postur
   layout.mode = 'off';
   act(() => renderer.update(view('MainTabs')));
   expect(width).toBeNull();
+  expect(compact).toBe(false);
   expect(mounted).toHaveBeenCalledTimes(1);
   act(() => renderer.unmount());
 });

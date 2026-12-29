@@ -424,7 +424,6 @@ export function ChatListScreenView({
   return (
     <>
       <ChatOptionsProvider
-        useSheetOnWide={layout.mode !== 'off'}
         {...useChatSettingsNavigation()}
         onPressInvite={handlePressInvite}
       >

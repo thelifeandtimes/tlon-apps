@@ -41,7 +41,10 @@ export * from './components/View';
 export * from './contexts/ActionSheetContext';
 export * from './contexts/globalSearch';
 export { useCopy } from './hooks/useCopy';
-export { default as useIsWindowNarrow } from './hooks/useIsWindowNarrow';
+export {
+  CompactLayoutContext,
+  default as useIsWindowNarrow,
+} from './hooks/useIsWindowNarrow';
 export * from './components/Toast';
 export * from './components/ZStack';
 export * from './utils';
