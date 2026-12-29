@@ -257,8 +257,9 @@ android {
             applicationId "io.tlon.groups.preview"
             if (standaloneShipPreview) {
                 manifestPlaceholders["expoUpdatesEnabled"] = "false"
-                versionCode defaultConfig.versionCode + 2
-                versionNameSuffix "-multiship.3"
+                // Keep existing profiles on upgrade from the multi-ship APK.
+                versionCode defaultConfig.versionCode + 3
+                versionNameSuffix "-passport.1"
             }
         }
     }
