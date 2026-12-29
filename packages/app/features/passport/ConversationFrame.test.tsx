@@ -1,0 +1,154 @@
+import type * as db from '@tloncorp/shared/db';
+import React, { useEffect } from 'react';
+import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+
+import { setupReactTestEnvironment } from '../../test/sheetTestUtils';
+import { ConversationFrame } from './ConversationFrame';
+import type { PassportMode } from './layout';
+import { usePassportPanel } from './usePassportPanel';
+
+const state = vi.hoisted(() => ({
+  mode: 'passportInbox' as PassportMode,
+  pane: 0,
+  height: 660,
+  keyboard: false,
+  focused: true,
+}));
+vi.mock('react-native', () => ({
+  Keyboard: { dismiss: vi.fn() },
+  useWindowDimensions: () => ({ height: state.height }),
+  Modal: 'Modal',
+  StyleSheet: { hairlineWidth: 1 },
+}));
+vi.mock('react-native-keyboard-controller', () => ({
+  useKeyboardState: () => state.keyboard,
+}));
+vi.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 32, left: 0, right: 0, bottom: 20 }),
+}));
+vi.mock('tamagui', () => ({
+  View: 'View',
+  XStack: 'XStack',
+  YStack: 'YStack',
+}));
+vi.mock('@tloncorp/ui', () => ({ Pressable: 'Pressable', Text: 'Text' }));
+vi.mock('./usePassportLayout', () => ({
+  usePassportLayout: () => ({
+    mode: state.mode,
+    pane: state.pane,
+    left: 0,
+    right: 0,
+  }),
+}));
+vi.mock('./ChatPane', () => ({ ChatPane: 'ChatPane' }));
+vi.mock('./ThreadPane', () => ({ ThreadPane: 'ThreadPane' }));
+
+setupReactTestEnvironment();
+
+const mounted = vi.fn();
+function Composer() {
+  useEffect(() => {
+    mounted();
+  }, []);
+  return null;
+}
+
+const open = vi.fn();
+let panel: ReturnType<typeof usePassportPanel>;
+function TestChat() {
+  const current = usePassportPanel(true, state.focused);
+  useEffect(() => {
+    panel = current;
+  }, [current]);
+  return (
+    <ConversationFrame
+      panel={current}
+      channel={{ id: '~nec' } as db.Channel}
+      posts={null}
+      onOpenPost={open}
+      topInset={60}
+      bottomInset={32}
+    >
+      <Composer />
+    </ConversationFrame>
+  );
+}
+
+let renderer: ReactTestRenderer;
+function resize(pane: number) {
+  state.pane = pane;
+  act(() => renderer.update(<TestChat />));
+}
+
+beforeEach(() => {
+  Object.assign(state, {
+    mode: 'passportInbox',
+    pane: 0,
+    height: 660,
+    keyboard: false,
+    focused: true,
+  });
+  act(() => {
+    renderer = create(<TestChat />);
+  });
+});
+afterEach(() => {
+  act(() => renderer.unmount());
+  vi.clearAllMocks();
+});
+
+it('hands off the picker to a pane and back without remounting the composer or reviving the sheet', () => {
+  act(() => panel.action?.onPress());
+  expect(
+    renderer.root.findAllByProps({ testID: 'PassportSheet' })
+  ).toHaveLength(1);
+  resize(284);
+  expect(
+    renderer.root.findAllByProps({ testID: 'PassportSheet' })
+  ).toHaveLength(0);
+  expect(
+    renderer.root.findByProps({ testID: 'PassportSide' }).props.width
+  ).toBe(284);
+  act(() => panel.action?.onPress());
+  expect(panel.side).toBe(0);
+  act(() => panel.action?.onPress());
+  resize(0);
+  expect(panel.showSheet).toBe(false);
+  expect(mounted).toHaveBeenCalledTimes(1);
+});
+
+it('dismisses compact UI on loss of focus', () => {
+  act(() => panel.action?.onPress());
+  state.focused = false;
+  resize(0);
+  state.focused = true;
+  resize(0);
+  expect(panel.showSheet).toBe(false);
+});
+
+it('yields the dock to the keyboard and uses a sheet on a very short cover', () => {
+  state.mode = 'passportDock';
+  resize(0);
+  expect(panel.showStrip).toBe(true);
+  state.keyboard = true;
+  resize(0);
+  expect(panel.showStrip).toBe(false);
+  state.keyboard = false;
+  state.height = 400;
+  resize(0);
+  expect(panel.showStrip).toBe(false);
+  act(() => panel.action?.onPress());
+  expect(panel.showSheet).toBe(true);
+  resize(76);
+  expect(panel.side).toBe(76);
+  expect(mounted).toHaveBeenCalledTimes(1);
+});
+
+it('keeps the original header and content when disabled', () => {
+  state.mode = 'off';
+  resize(0);
+  expect(panel.action).toBeUndefined();
+  expect(panel.side).toBe(0);
+  expect(panel.showStrip).toBe(false);
+});

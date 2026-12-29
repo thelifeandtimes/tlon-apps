@@ -35,6 +35,12 @@ import {
   useTheme,
 } from 'tamagui';
 
+import {
+  ConversationFrame,
+  CoverDock,
+  DOCK_HEIGHT,
+} from '../../../features/passport/ConversationFrame';
+import { usePassportPanel } from '../../../features/passport/usePassportPanel';
 import { useBotSettingsDraftStore } from '../../../features/settings/bot/botSettingsDraftStore';
 import { useIsUserActive } from '../../../hooks/useUserActivity';
 import { useTopLevelTabBarClearance } from '../../../navigation/useTopLevelTabBarContentInset';
@@ -966,7 +972,7 @@ export function Channel({
   const shouldRenderPinnedPostBanner =
     shouldShowPinnedPostBanner && !!pinnedPost && !isPinnedPostBannerDismissed;
   const usesFloatingPinnedPostBanner = isChatChannel && supportsLiquidGlass();
-  const floatingBannersHeight =
+  const pinnedClearance =
     usesFloatingPinnedPostBanner && shouldRenderPinnedPostBanner
       ? floatingPinnedPostBannerClearance
       : 0;
@@ -976,9 +982,17 @@ export function Channel({
     Platform.OS !== 'web' &&
     draftInputPresentationMode !== 'fullscreen';
   const botBaubleHeight = useBotBaubleHeaderHeight();
+  const panel = usePassportPanel(
+    isChatChannel && draftInputPresentationMode !== 'fullscreen',
+    inView
+  );
+  const dockFloats = usesBotBauble || usesFloatingPinnedPostBanner;
+  const floatingBannersHeight =
+    pinnedClearance + (dockFloats && panel.showStrip ? DOCK_HEIGHT : 0);
   // The same actions the navigation header shows for this conversation.
   const botBaubleActions = useMemo<BotBaubleAction[]>(
     () => [
+      ...(panel.action ? [panel.action] : []),
       {
         id: 'channel-search',
         icon: 'Search',
@@ -1015,6 +1029,7 @@ export function Channel({
       goToContextLensRuns,
       goToScheduledTasks,
       goToSearch,
+      panel.action,
       toggleContextLens,
     ]
   );
@@ -1064,7 +1079,7 @@ export function Channel({
     [contentInsets, sharedTopInset, shouldRenderJoinRequestNotice]
   );
 
-  return (
+  const conversation = (
     <ScrollContextProvider>
       <GroupsProvider groups={groups}>
         <ChannelProvider value={channelProviderValue}>
@@ -1106,6 +1121,7 @@ export function Channel({
                           />
                         ) : (
                           <ChannelHeader
+                            leadingAction={panel.action}
                             channel={channel}
                             botRestarting={botRestarting}
                             group={group}
@@ -1169,6 +1185,14 @@ export function Channel({
                                 store.dismissPinnedPostBanner(pinnedPostId);
                               }
                             }}
+                          />
+                        )}
+                        {panel.showStrip && (
+                          <CoverDock
+                            channel={channel}
+                            top={floatingHeaderHeight + pinnedClearance}
+                            floating={dockFloats}
+                            onPick={panel.closeSheet}
                           />
                         )}
                         <View flex={1}>
@@ -1355,5 +1379,18 @@ export function Channel({
         </ChannelProvider>
       </GroupsProvider>
     </ScrollContextProvider>
+  );
+  return (
+    <ConversationFrame
+      panel={panel}
+      channel={channel}
+      hostUserId={group?.hostUserId}
+      posts={posts}
+      onOpenPost={goToPost}
+      topInset={floatingHeaderHeight}
+      bottomInset={isTopLevelTab ? tabBarClearance : 0}
+    >
+      {conversation}
+    </ConversationFrame>
   );
 }

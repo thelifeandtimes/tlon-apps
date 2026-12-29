@@ -1,0 +1,186 @@
+import type * as db from '@tloncorp/shared/db';
+import { Pressable, Text } from '@tloncorp/ui';
+import { type ReactNode, useCallback } from 'react';
+import { Keyboard, Modal, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { View, XStack, YStack } from 'tamagui';
+
+import { ChatPane } from './ChatPane';
+import { ThreadPane } from './ThreadPane';
+import type { PassportPanel } from './usePassportPanel';
+
+export const DOCK_HEIGHT = 56;
+
+export function CoverDock({
+  channel,
+  top,
+  floating,
+  onPick,
+}: {
+  channel: db.Channel;
+  top: number;
+  floating: boolean;
+  onPick: () => void;
+}) {
+  return (
+    <View
+      height={DOCK_HEIGHT}
+      backgroundColor="$background"
+      borderBottomWidth={StyleSheet.hairlineWidth}
+      borderColor="$border"
+      {...(floating
+        ? ({ position: 'absolute', left: 0, right: 0, top, zIndex: 2 } as const)
+        : {})}
+    >
+      <ChatPane channel={channel} presentation="strip" onPick={onPick} />
+    </View>
+  );
+}
+
+type Props = {
+  panel: PassportPanel;
+  channel: db.Channel;
+  hostUserId?: string | null;
+  posts: db.Post[] | null;
+  onOpenPost: (post: db.Post) => void;
+  topInset: number;
+  bottomInset: number;
+  children: ReactNode;
+};
+
+/** The navigator, message list, composer and their providers stay in place.
+ * Only their sibling is added, hidden or moved to a compact sheet. */
+export function ConversationFrame({
+  panel,
+  channel,
+  hostUserId,
+  posts,
+  onOpenPost,
+  topInset,
+  bottomInset,
+  children,
+}: Props) {
+  const insets = useSafeAreaInsets();
+  const { mode, side, showSheet, closeSheet } = panel;
+  const threads = mode === 'passportThreads';
+  const dock = mode === 'passportDock' && !showSheet;
+  const openThread = useCallback(
+    (post: db.Post) => {
+      Keyboard.dismiss();
+      closeSheet();
+      onOpenPost(post);
+    },
+    [onOpenPost, closeSheet]
+  );
+
+  if (mode === 'off') return children;
+
+  const content = threads ? (
+    <ThreadPane
+      posts={posts}
+      channelId={channel.id}
+      hostUserId={hostUserId}
+      onPress={openThread}
+    />
+  ) : (
+    <ChatPane
+      channel={channel}
+      presentation={dock ? 'rail' : 'list'}
+      onPick={closeSheet}
+    />
+  );
+  return (
+    <XStack
+      flex={1}
+      paddingLeft={panel.left}
+      paddingRight={panel.right}
+      flexDirection={threads ? 'row-reverse' : 'row'}
+    >
+      {side > 0 && (
+        <View
+          testID="PassportSide"
+          width={side}
+          paddingTop={topInset}
+          paddingBottom={Math.max(insets.bottom, bottomInset)}
+          backgroundColor="$background"
+          borderColor="$border"
+          borderLeftWidth={threads ? StyleSheet.hairlineWidth : 0}
+          borderRightWidth={threads ? 0 : StyleSheet.hairlineWidth}
+        >
+          {content}
+        </View>
+      )}
+      <View flex={1} minWidth={0}>
+        {children}
+      </View>
+      {showSheet && (
+        <Modal
+          transparent
+          visible
+          animationType="fade"
+          onRequestClose={closeSheet}
+          statusBarTranslucent
+        >
+          <YStack
+            flex={1}
+            justifyContent="flex-end"
+            backgroundColor="$mediaScrim"
+            paddingTop={insets.top + 12}
+            paddingLeft={insets.left}
+            paddingRight={insets.right}
+          >
+            <Pressable
+              position="absolute"
+              inset={0}
+              onPress={closeSheet}
+              accessibilityLabel="Dismiss"
+              accessibilityRole="button"
+            />
+            <YStack
+              accessibilityViewIsModal
+              testID="PassportSheet"
+              alignSelf="center"
+              width="100%"
+              maxWidth={520}
+              height="86%"
+              backgroundColor="$background"
+              borderTopLeftRadius="$2xl"
+              borderTopRightRadius="$2xl"
+              paddingHorizontal="$m"
+              paddingBottom={insets.bottom}
+            >
+              <XStack
+                alignItems="center"
+                justifyContent="space-between"
+                paddingLeft="$m"
+                paddingTop="$s"
+              >
+                <Text
+                  accessibilityRole="header"
+                  size="$label/l"
+                  fontWeight="600"
+                  flex={1}
+                  numberOfLines={1}
+                >
+                  {threads ? 'Threads' : 'Switch chats'}
+                </Text>
+                <Pressable
+                  minHeight={48}
+                  justifyContent="center"
+                  paddingHorizontal="$m"
+                  accessibilityRole="button"
+                  onPress={closeSheet}
+                >
+                  <Text size="$label/l" color="$positiveActionText">
+                    Done
+                  </Text>
+                </Pressable>
+              </XStack>
+              {content}
+            </YStack>
+          </YStack>
+        </Modal>
+      )}
+    </XStack>
+  );
+}

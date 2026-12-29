@@ -177,6 +177,7 @@ export function channelHeaderMode(channel: db.Channel): NativeHeaderMode {
 const hiddenHeaderOptions = { headerShown: false };
 
 export function ChannelHeader({
+  leadingAction,
   title,
   titleIcon,
   description,
@@ -202,6 +203,7 @@ export function ChannelHeader({
   preferProvidedTitle = false,
   post,
 }: {
+  leadingAction?: ScreenHeaderAction;
   title: string;
   titleIcon?: React.ReactNode;
   description: string;
@@ -460,6 +462,7 @@ export function ChannelHeader({
   }, [channel.type, goToProfile, goToChatDetails]);
 
   const headerProps = {
+    leftActions: leadingAction ? [leadingAction] : undefined,
     title: headerTitle,
     titleIcon: hideIdentity ? null : avatarElement || titleIcon,
     // Only flag a host that can't be reached; a healthy one needs no marker.

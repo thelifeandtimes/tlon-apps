@@ -1,0 +1,75 @@
+import { useCallback, useMemo, useState } from 'react';
+import { Keyboard, useWindowDimensions } from 'react-native';
+import { useKeyboardState } from 'react-native-keyboard-controller';
+
+import { passportFeatures } from './layout';
+import { usePassportLayout } from './usePassportLayout';
+
+const panelIcons = {
+  passportInbox: 'LeftSidebar',
+  passportDock: 'Pin',
+  passportThreads: 'Reply',
+} as const;
+
+export function usePassportPanel(enabled: boolean, inView: boolean) {
+  const { mode, pane, left, right } = usePassportLayout();
+  const { height } = useWindowDimensions();
+  const keyboardVisible = useKeyboardState((state) => state.isVisible);
+  const [collapsed, setCollapsed] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  const active = enabled && mode !== 'off';
+  const wide = active && pane > 0;
+  const inline = active && mode === 'passportDock' && !wide && height >= 500;
+  const showSide = wide && !collapsed;
+  const showStrip = inline && !collapsed && !keyboardVisible;
+
+  // Dismiss a transient sheet when a fold, navigation or fullscreen editor
+  // takes its place. It must not reappear on the next trip to the cover.
+  const canShowSheet = active && inView && !wide && !inline;
+  if (sheetOpen && !canShowSheet) setSheetOpen(false);
+
+  const closeSheet = useCallback(() => setSheetOpen(false), []);
+  const toggle = useCallback(() => {
+    if (wide || inline) {
+      if (inline && keyboardVisible) {
+        Keyboard.dismiss();
+        setCollapsed(false);
+      } else {
+        setCollapsed((hidden) => !hidden);
+      }
+    } else {
+      Keyboard.dismiss();
+      setSheetOpen(true);
+    }
+  }, [wide, inline, keyboardVisible]);
+
+  const visible = showSide || showStrip;
+  const action = useMemo(
+    () =>
+      active
+        ? {
+            id: 'passport',
+            icon: panelIcons[mode],
+            label: `${visible ? 'Hide' : 'Show'} ${passportFeatures[mode].label}`,
+            onPress: toggle,
+            testID: 'PassportToggle',
+            tint: visible ? '$positiveActionText' : undefined,
+          }
+        : undefined,
+    [active, mode, toggle, visible]
+  );
+
+  return {
+    action,
+    mode,
+    left,
+    right,
+    side: showSide ? pane : 0,
+    showStrip,
+    showSheet: canShowSheet && sheetOpen,
+    closeSheet,
+  };
+}
+
+export type PassportPanel = ReturnType<typeof usePassportPanel>;
