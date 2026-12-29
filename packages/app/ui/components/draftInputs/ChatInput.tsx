@@ -43,10 +43,9 @@ export function ChatInput({
   const sender = switcher?.multiple ? switcher.ship : undefined;
 
   return (
-    // ConversationComposerPlacement owns the native bottom safe-area inset.
-    <SafeAreaView
-      edges={isWeb ? ['right', 'left', 'bottom'] : ['right', 'left']}
-    >
+    // The native conversation already clears the side bars. Its composer
+    // placement also owns the bottom inset, including the keyboard lift.
+    <SafeAreaView edges={isWeb ? ['right', 'left', 'bottom'] : []}>
       <BareChatInput
         ref={draftInputRef}
         placeholder={sender ? `Message as ${sender}` : undefined}

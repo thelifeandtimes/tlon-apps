@@ -8,6 +8,7 @@ import {
   useState,
 } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { isWeb } from 'tamagui';
 
 import { useRegisterChannelHeaderItem } from '../Channel/ChannelHeader';
 import type { ScreenHeaderAction } from '../ScreenHeader';
@@ -92,7 +93,7 @@ export function NotebookInput({
         // We don't want to add padding insets when showing the FAB, since that
         // would add blank space below the scroll.
         // (We set layout `bottom` on the FAB below instead.)
-        showBigInput ? ['right', 'left', 'bottom'] : []
+        showBigInput ? (isWeb ? ['right', 'left', 'bottom'] : ['bottom']) : []
       }
     >
       <DraftInputConnectedBigInput

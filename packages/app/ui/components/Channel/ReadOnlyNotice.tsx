@@ -12,7 +12,9 @@ const logger = createDevLogger('ReadOnlyNotice', false);
 
 export function ReadOnlyNotice({
   type,
+  insetSides = true,
 }: {
+  insetSides?: boolean;
   type:
     | 'read-only'
     | 'dm-mismatch'
@@ -61,7 +63,7 @@ export function ReadOnlyNotice({
     );
 
   return (
-    <SafeAreaView edges={['right', 'left', 'bottom']}>
+    <SafeAreaView edges={insetSides ? ['right', 'left', 'bottom'] : ['bottom']}>
       <YStack
         padding="$l"
         alignItems="center"

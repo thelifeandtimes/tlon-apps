@@ -1324,7 +1324,10 @@ export function Channel({
                               </AnimatePresence>
 
                               {readOnlyNoticeType ? (
-                                <ReadOnlyNotice type={readOnlyNoticeType} />
+                                <ReadOnlyNotice
+                                  type={readOnlyNoticeType}
+                                  insetSides={Platform.OS === 'web'}
+                                />
                               ) : draftInputType && !preparingEdit ? (
                                 contentMaxWidth ? (
                                   <View
