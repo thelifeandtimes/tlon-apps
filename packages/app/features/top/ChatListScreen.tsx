@@ -44,6 +44,7 @@ import WayfindingNotice from '../../ui/components/Wayfinding/Notices';
 import { identifyTlonEmployee } from '../../utils/posthog';
 import { ChatList, ChatListItemData } from '../chat-list/ChatList';
 import { ChatListFilterTabs } from '../chat-list/ChatListFilterTabs';
+import { usePassportLayout } from '../passport/usePassportLayout';
 import { CreateChatSheet, CreateChatSheetMethods } from './CreateChatSheet';
 import {
   getGroupInviteSheetState,
@@ -357,6 +358,7 @@ export function ChatListScreenView({
     listFilter,
   });
   const switcher = useShipSwitcher();
+  const layout = usePassportLayout();
   const handleChatListLoad = useCallback(() => {
     if (chats) {
       reportChatListFirstPaint();
@@ -405,15 +407,21 @@ export function ChatListScreenView({
             />
             {/* Starts below the header on every platform, floating or not, so
                 the tooltip pinned to its top follows the header's height. */}
-            <View flex={1}>
+            <View
+              flex={1}
+              paddingLeft={layout.left}
+              paddingRight={layout.right}
+            >
               {hasChats ? (
                 <>
                   <ChatListFilterTabs
+                    adaptive={layout.mode !== 'off'}
                     filters={visibleFilters}
                     activeFilter={listFilter}
                     onPressFilter={handlePressFilter}
                   />
                   <ChatList
+                    pinnedLayout={layout.mode !== 'off' ? layout : undefined}
                     data={displayData}
                     allPinnedChats={resolvedChats.pinned}
                     onPressItem={onPressChat}

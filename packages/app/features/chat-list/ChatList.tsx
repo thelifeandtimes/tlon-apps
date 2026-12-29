@@ -1,9 +1,10 @@
 import { FlashList, FlashListRef, ListRenderItem } from '@shopify/flash-list';
 import * as db from '@tloncorp/shared/db';
-import { Pressable, Text } from '@tloncorp/ui';
+import { Icon, Pressable, Text } from '@tloncorp/ui';
 import { isEqual } from 'lodash';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { getTokenValue } from 'tamagui';
+import { ScrollView, StyleSheet } from 'react-native';
+import { View, XStack, getTokenValue } from 'tamagui';
 
 import { SectionedChatData } from '../../hooks/useFilteredChats';
 import { usePinnedChatOrdering } from '../../hooks/usePinnedChatOrdering';
@@ -15,6 +16,8 @@ import {
   SectionListHeader,
   useChatOptions,
 } from '../../ui';
+import { PinnedShortcuts } from '../passport/PinnedShortcuts';
+import type { PassportMode } from '../passport/layout';
 import {
   ChatListItemData,
   PINNED_SECTION_TITLE,
@@ -37,6 +40,7 @@ export const ChatList = React.memo(function ChatListComponent({
   disableScrollAnchoring,
   scrollerTestID,
   scrollRef,
+  pinnedLayout,
 }: {
   data: SectionedChatData;
   // Full unfiltered pinned set (for filtered-tab full-order reconstruction). If
@@ -47,6 +51,7 @@ export const ChatList = React.memo(function ChatListComponent({
   disableScrollAnchoring?: boolean;
   scrollerTestID?: string;
   scrollRef?: React.RefObject<FlashListRef<ChatListItemData> | null>;
+  pinnedLayout?: { mode: PassportMode; width: number; pane: number };
 }) {
   const bottomContentInset = useTopLevelTabBarContentInset();
   // The pinned section renders as the FlashList ListHeaderComponent (sortable),
@@ -157,34 +162,67 @@ export const ChatList = React.memo(function ChatListComponent({
     [renderChat]
   );
 
-  // The pinned section header + rows, rendered above the virtualized list.
+  // Move pins out of the scrolling header only if there is a second list
+  // to read alongside them. Keep the main FlashList mounted across resizes.
+  const split =
+    !!pinnedLayout?.pane &&
+    pinned.length > 0 &&
+    listItems.some((item) => !isSectionHeader(item));
+  const docked = split && pinnedLayout?.mode === 'passportDock' && !isSortMode;
+  const toggleSort = useCallback(() => setIsSortMode((v) => !v), []);
+
   const pinnedHeader = useMemo(() => {
     if (pinned.length === 0) {
       return null;
     }
     return (
       <>
-        <SectionListHeader
-          flexDirection="row"
-          justifyContent="space-between"
-          alignItems="center"
-        >
-          <SectionListHeader.Text>
-            {PINNED_SECTION_TITLE}
-          </SectionListHeader.Text>
+        {docked ? (
           <Pressable
-            onPress={() => setIsSortMode((v) => !v)}
             testID="PinnedSortToggle"
+            accessibilityRole="button"
+            accessibilityLabel="Sort pinned chats"
+            onPress={toggleSort}
+            alignItems="center"
+            justifyContent="center"
+            minHeight={48}
           >
-            <Text size="$label/s" color="$positiveActionText">
-              {isSortMode ? 'Done' : 'Sort'}
-            </Text>
+            <Icon type="Sorter" color="$secondaryText" size="$m" />
           </Pressable>
-        </SectionListHeader>
+        ) : (
+          <SectionListHeader
+            flexDirection="row"
+            justifyContent="space-between"
+            alignItems="center"
+          >
+            <SectionListHeader.Text>
+              {PINNED_SECTION_TITLE}
+            </SectionListHeader.Text>
+            <Pressable
+              onPress={toggleSort}
+              accessibilityRole="button"
+              hitSlop={10}
+              testID="PinnedSortToggle"
+            >
+              <Text size="$label/s" color="$positiveActionText">
+                {isSortMode ? 'Done' : 'Sort'}
+              </Text>
+            </Pressable>
+          </SectionListHeader>
+        )}
         {isSortMode ? (
           <SortablePinnedChats
             items={sortableItems}
             onReorder={handleReorder}
+          />
+        ) : pinnedLayout && onPressItem ? (
+          <PinnedShortcuts
+            mode={pinnedLayout.mode}
+            width={pinnedLayout.width}
+            inPane={split}
+            pinned={pinned}
+            onPress={onPressItem}
+            onLongPress={handleLongPress}
           />
         ) : (
           pinned.map((chat) => (
@@ -195,11 +233,23 @@ export const ChatList = React.memo(function ChatListComponent({
         )}
       </>
     );
-  }, [pinned, isSortMode, sortableItems, handleReorder, renderChat]);
+  }, [
+    pinned,
+    docked,
+    toggleSort,
+    isSortMode,
+    sortableItems,
+    handleReorder,
+    pinnedLayout,
+    onPressItem,
+    split,
+    handleLongPress,
+    renderChat,
+  ]);
 
   useRenderCount('ChatList');
 
-  return (
+  const list = (
     <FlashList
       ref={scrollRef}
       data={listItems}
@@ -207,12 +257,39 @@ export const ChatList = React.memo(function ChatListComponent({
       keyExtractor={getChatKey}
       renderItem={renderItem}
       getItemType={getItemType}
-      ListHeaderComponent={pinnedHeader}
+      ListHeaderComponent={split ? null : pinnedHeader}
       onLoad={onLoad ? () => onLoad() : undefined}
       testID={scrollerTestID}
       maintainVisibleContentPosition={
         flashListProps.maintainVisibleContentPosition
       }
     />
+  );
+  if (!pinnedLayout) return list;
+  const trailing = pinnedLayout.mode === 'passportThreads';
+  return (
+    <XStack flex={1} flexDirection={trailing ? 'row-reverse' : 'row'}>
+      {split && (
+        <View
+          width={docked ? pinnedLayout.pane : Math.max(240, pinnedLayout.pane)}
+          borderColor="$border"
+          borderLeftWidth={trailing ? StyleSheet.hairlineWidth : 0}
+          borderRightWidth={trailing ? 0 : StyleSheet.hairlineWidth}
+        >
+          <ScrollView
+            testID="PassportPins"
+            contentContainerStyle={{
+              paddingHorizontal: docked ? 0 : 8,
+              paddingBottom: bottomContentInset,
+            }}
+          >
+            {pinnedHeader}
+          </ScrollView>
+        </View>
+      )}
+      <View flex={1} minWidth={0}>
+        {list}
+      </View>
+    </XStack>
   );
 }, isEqual);
