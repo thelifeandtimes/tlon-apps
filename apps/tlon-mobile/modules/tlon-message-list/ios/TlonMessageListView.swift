@@ -418,9 +418,13 @@ final class TlonMessageListView: ExpoView, UICollectionViewDataSource, UICollect
 
     // MARK: - Layout
 
+    private var imageViewport: CGSize {
+        CGSize(width: bounds.width, height: window?.bounds.height ?? bounds.height)
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
-        guard collectionView.frame != bounds else { return }
+        guard collectionView.frame != bounds || measurer.windowSize != imageViewport else { return }
         update(reason: "resize") {
             collectionView.frame = bounds
         }
@@ -452,8 +456,11 @@ final class TlonMessageListView: ExpoView, UICollectionViewDataSource, UICollect
         guard bounds.width > 0 else { return }
 
         let width = bounds.width
-        measurer.windowSize = window?.bounds.size ?? UIScreen.main.bounds.size
-        if width != measuredWidth || layouts.count != rows.count || rowsChange {
+        // The image height cap can change without the column getting wider.
+        // Remeasure in the same anchored update that moves the list.
+        let viewportChanged = measurer.windowSize != imageViewport
+        measurer.windowSize = imageViewport
+        if width != measuredWidth || viewportChanged || layouts.count != rows.count || rowsChange {
             let restyled = width != measuredWidth
             measuredWidth = width
             indexByKey = Dictionary(uniqueKeysWithValues: rows.enumerated().map { ($1.key, $0) })
