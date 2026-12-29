@@ -60,6 +60,14 @@ The same reply stays unsent in all three frames. The keyboard can dismiss during
 | --- | --- | --- |
 | <img src="docs/passport/book-reply.webp" alt="Reply and keyboard on the left page with the discussion list to the right" width="330"> | <img src="docs/passport/cover-reply.webp" alt="The same unsent text on the compact display" width="170"> | <img src="docs/passport/open-reply.webp" alt="The draft and discussion list after reopening" width="330"> |
 
+### iPhone rotation
+
+These are iPhone 16e simulator screenshots. With Dock selected, rotate the chat from portrait to landscape. Check that the channel name stays readable between the buttons and that the shortcuts move from the top to the left. The lower landscape frame uses Threads with a 12-point center division supplied by the test fixture. It shows how the title and discussion list fit on opposite pages.
+
+| Portrait, 390 × 844 | Landscape, 844 × 390 |
+| --- | --- |
+| <img src="docs/passport/ios-dock-portrait.webp" alt="Dark theme and the compact Dock below the full chat title" width="200"> | <img src="docs/passport/ios-dock-landscape.webp" alt="Dock aligned along the left safe edge after rotation" width="440"><br><img src="docs/passport/ios-simulated-fold.webp" alt="Conversation and its title on the left, discussion list on the right of a simulated fold" width="440"> |
+
 ## Device review
 
 1. Start on Standard. Repeat the three flows above with the keyboard open, with large text, and in both rotation directions. Check the caret, the last message, Back and the sending identity. Try a partial fold as well as a fully open display.
@@ -71,6 +79,8 @@ The same reply stays unsent in all three frames. The keyboard can dismiss during
 
 Android instrumentation ran against an isolated build with local test data. The three layout comparisons use [Galaxy Z Fold8 display sizes](https://www.samsung.com/uk/support/mobile-devices/what-is-the-difference-between-the-galaxy-z-fold-models/) of 1248 × 1972 and 2448 × 1848 pixels at a test density of 450 dpi. The draft sequence uses a second configuration at 880 × 1392 and 1728 × 1304 with a separating fold.
 
-Additional cases covered a short landscape window, larger text, pinned tabs, message actions, galleries, notebook editing, light and dark themes, and switching between discussions. A separate run covered the unseeded sign-in screens.
+Additional cases covered a short landscape window, larger text, pinned tabs, message actions, galleries, notebook editing, light and dark themes, and switching between discussions. A separate run covered the unseeded sign-in screens. A density-change test resized the chat with the keyboard open, moved an Inbox filter from the cover to the inner display, and checked the draft and Send button after reopening.
+
+On iOS, the 16e simulator ran all three layouts in portrait and landscape. The test also opened the ship tray, gallery and notebook editor. For the book layout, the test injected a fold into the same context used for native window measurements.
 
 Physical hardware, Samsung's display handoff policy, signed iPhone installs, live ship logins, network delivery and push notifications still need a device pass. The layout control does not change the [multi-ship notification policy](MULTI_SHIP.md#notification-delivery).
