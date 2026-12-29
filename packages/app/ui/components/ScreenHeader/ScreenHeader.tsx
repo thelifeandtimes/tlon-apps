@@ -39,6 +39,7 @@ import {
   withStaticProperties,
 } from 'tamagui';
 
+import { useWindowLayout } from '../../../features/passport/windowLayout';
 import { LongPressDisclosure } from '../LongPressDisclosure';
 import type { ScreenHeaderAction } from './actions';
 import {
@@ -123,6 +124,7 @@ export const ScreenHeaderComponent = ({
   const navigation = useContext(NavigationContext);
   const { top, left: leftInset, right: rightInset } = useSafeAreaInsets();
   const { width: screenWidth } = useSafeAreaFrame();
+  const { verticalBar } = useWindowLayout();
   const { fontScale } = useWindowDimensions();
   const isNativeNavigationHeader =
     placement === 'navigation' &&
@@ -220,6 +222,7 @@ export const ScreenHeaderComponent = ({
   const titleMaxWidth = isNativeNavigationHeader
     ? getNativeTitleMaxWidth({
         width: screenWidth - leftInset - rightInset,
+        verticalBar,
         fontScale,
         platform: Platform.OS,
         left: navigationLeftActions,

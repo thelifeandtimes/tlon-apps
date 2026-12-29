@@ -11,15 +11,22 @@ export function getNativeTitleMaxWidth({
   width,
   fontScale,
   platform,
+  verticalBar = false,
   left,
   right,
 }: {
   width: number;
   fontScale: number;
   platform: string;
+  verticalBar?: boolean;
   left: ScreenHeaderAction[];
   right: ScreenHeaderAction[];
 }) {
+  // On Duo, UIKit moves both groups of buttons onto the vertical bar.
+  // Its width has already been subtracted with the horizontal safe area.
+  if (platform === 'ios' && verticalBar) {
+    return Math.max(0, width - 2 * edgeMargin);
+  }
   // UIKit owns the iOS controls, so their widths are not in the React layout.
   // Android draws the smaller React buttons inside its toolbar.
   const iconWidth = platform === 'ios' ? 44 : 32;

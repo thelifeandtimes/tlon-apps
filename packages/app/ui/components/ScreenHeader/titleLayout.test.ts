@@ -26,6 +26,23 @@ const clock: ScreenHeaderAction = {
 };
 
 describe('native header title space', () => {
+  it.each([466, 678])(
+    'clears the vertical iOS bar just once at %i points',
+    (width) => {
+      const safeWidth = width - 84;
+      expect(
+        getNativeTitleMaxWidth({
+          width: safeWidth,
+          fontScale: 1,
+          platform: 'ios',
+          verticalBar: true,
+          left: [back, clock],
+          right: [search, menu],
+        })
+      ).toBe(safeWidth - 32);
+    }
+  );
+
   it.each([320, 375, 393, 402, 430])(
     'keeps the whole title clear of two right actions at %i points',
     (width) => {
