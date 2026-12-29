@@ -108,7 +108,15 @@ The same reply stays unsent in all three frames. The keyboard can dismiss during
 
 ### iPhone rotation
 
-These are iPhone 16e simulator screenshots. With Dock selected, rotate the chat from portrait to landscape. Check that the channel name stays readable between the buttons and that the shortcuts move from the top to the left. The lower landscape frame uses Threads with a 12-point center division supplied by the test fixture. It shows how the title and discussion list fit on opposite pages.
+On the iPhone 16e simulator, the same native text field kept “I can bring coffee.” throughout seven Split view checks. The editor and Send button stayed inside the safe area and above the keyboard when it was visible. The test covered both landscape directions, returning to portrait, changing themes and placing a 12-point simulated gap between the panes.
+
+| Split view with Activity | Split view with an unsent message |
+| --- | --- |
+| <img src="docs/passport/ios-split-activity.webp" alt="iPhone landscape with the inbox beside Activity" width="420"> | <img src="docs/passport/ios-split-chat.webp" alt="Same landscape window with Field notes and an unsent draft" width="420"> |
+
+These frames predate the final header adjustment. In light mode, messages could show through the title when the strip was visible. The iOS header now requests the theme background and uses the space between the back button and the two right actions. On a new iOS build, scroll long messages behind the title and check that **Field notes** fits in portrait and stays legible in both themes. Also repeat the channel swipes, drawer paging and in-progress form checks on iOS. The latest iOS JavaScript bundle compiled with Hermes and the title sizing tests passed. The simulator run covered an earlier revision.
+
+With Dock selected, rotate the chat from portrait to landscape. Check that the channel name stays readable between the buttons and that the shortcuts move from the top to the left. The lower landscape frame uses Threads with a 12-point center division supplied by the test fixture. It shows how the title and discussion list fit on opposite pages.
 
 | Portrait, 390 × 844 | Landscape, 844 × 390 |
 | --- | --- |
@@ -129,6 +137,6 @@ Additional cases covered a short landscape window, larger text, pinned tabs, mes
 
 Split view checks included the transition from 599 to 600 dp, a 2000 × 1510 window at 385 dpi, 130% and 170% system text, and a simulated separating fold. The Activity badge stayed visible during the preview and cleared on opening Activity. The thread checks covered an older page, hidden messages, new activity without a reply and an offline retry. The Android tests also checked swipes on the channel strip and in the chat, long presses, and preserving a workspace name and contact search across display changes.
 
-On iOS, the 16e simulator ran Inbox, Dock and Threads in portrait and landscape. The test also opened the ship tray, gallery and notebook editor. For the book layout, the test injected a fold into the same context used for native window measurements.
+On iOS, the 16e simulator ran Split view, Inbox, Dock and Threads in portrait and landscape. Tests also opened the ship tray, gallery and notebook editor. For the book layout, the test injected a fold into the same context used for native window measurements.
 
 Physical hardware, Samsung's display handoff policy, signed iPhone installs, live ship logins, network delivery and push notifications still need a device pass. The layout control does not change the [multi-ship notification policy](MULTI_SHIP.md#notification-delivery).
