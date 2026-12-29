@@ -408,6 +408,20 @@ export function withFadeInTop<R extends StackRouteLike>(
 /** The tab bar's pinned tabs, in order. */
 export const PINNED_TABS = ['PinnedTab1', 'PinnedTab2', 'PinnedTab3'] as const;
 
+/** A workspace pin owns only its entry channel. Its siblings may have
+ * tabs of their own, and each tab keeps its own draft mounted. */
+export function tabForChannel(
+  pins: readonly string[],
+  channelId: string,
+  groupId?: string | null,
+  entryChannelId?: string
+) {
+  const slot = pins.findIndex(
+    (id) => id === channelId || (id === groupId && entryChannelId === channelId)
+  );
+  return slot < 0 ? undefined : PINNED_TABS[slot];
+}
+
 type TabRouteLike = {
   name: string;
   state?: {

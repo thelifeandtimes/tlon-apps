@@ -12,6 +12,7 @@ import {
   getDesktopWorkspaceActivityRoute,
   focusedTabPin,
   getProjectChannelStack,
+  tabForChannel,
   tabShowsWorkspace,
   withFadeInTop,
   isActivityBackTarget,
@@ -19,6 +20,16 @@ import {
   isThreadTabHost,
   withFocusedTabParams,
 } from './routeHelpers';
+
+test('all Split selectors agree about pinned main and sibling channels', () => {
+  const pins = ['~zod/group', 'chat/~zod/plans'];
+  const tab = (id: string) =>
+    tabForChannel(pins, id, '~zod/group', 'chat/~zod/main');
+  expect(tab('chat/~zod/main')).toBe('PinnedTab1');
+  expect(tab('chat/~zod/plans')).toBe('PinnedTab2');
+  expect(tab('chat/~zod/other')).toBeUndefined();
+  expect(tabForChannel(['~nec'], '~nec')).toBe('PinnedTab1');
+});
 
 describe('getDesktopGroupEntryRoute', () => {
   const groupId = '~zod/project';

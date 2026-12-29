@@ -5,6 +5,7 @@ import {
   PINNED_TABS,
   focusedTabPin,
   isThreadTabHost,
+  tabForChannel,
 } from '../../navigation/routeHelpers';
 import {
   getMainGroupRoute,
@@ -64,10 +65,10 @@ export async function openChatShortcut(
   // Native tabs keep their composers mounted even when another tab is
   // showing. Use that tab for a match, including a group's main chat.
   if (split && channelId) {
-    const slot = pins.findIndex(
-      (id) => id === channelId || (id === groupId && mainId === channelId)
-    );
-    const tab = channelId === split.botId ? 'BotChat' : PINNED_TABS[slot];
+    const tab =
+      channelId === split.botId
+        ? 'BotChat'
+        : tabForChannel(pins, channelId, groupId, mainId);
     if (tab) {
       split.openTab(tab);
       return;

@@ -9,6 +9,9 @@ import { useChatSettingsNavigation } from '../../hooks/useChatSettingsNavigation
 import { useCurrentUserId } from '../../hooks/useCurrentUser';
 import { useGroupContext } from '../../hooks/useGroupContext';
 import { useProjectMainChat } from '../../hooks/useProjectWorkspace';
+import { useShownTabBarPins } from '../../hooks/useTabBarPins';
+import { tabForChannel } from '../../navigation/routeHelpers';
+import { getTopLevelTabRoute } from '../../navigation/topLevelTabs';
 import type { RootStackParamList } from '../../navigation/types';
 import { useOpenUniversalSearch } from '../../navigation/utils';
 import { ChatOptionsProvider, useIsAdmin } from '../../ui';
@@ -17,6 +20,7 @@ import {
   type ProjectPanelProps,
 } from '../../ui/components/ProjectPanel';
 import { useShipConnectionStatus } from './useShipConnectionStatus';
+import { usePassportMode } from '../passport/usePassportLayout';
 
 /**
  * A workspace's channels and where each thing in them leads, for the page and
@@ -45,6 +49,8 @@ export function ProjectPanelContent({
   const currentUserId = useCurrentUserId();
   const { group } = useGroupContext({ groupId });
   const mainChat = useProjectMainChat(group);
+  const split = usePassportMode() === 'passportSplit';
+  const pins = useShownTabBarPins();
   const { data: unjoinedChannels } = store.useUnjoinedGroupChannels(groupId);
   const isAdmin = useIsAdmin(groupId, currentUserId);
   const hostStatus = useShipConnectionStatus(group?.hostUserId ?? '', {
@@ -63,10 +69,35 @@ export function ProjectPanelContent({
         onBack();
         return;
       }
+      // A pick from Channels and library should find the same composer
+      // as a tap on a header shortcut or on the inbox.
+      if (split && pins.length) {
+        const tab = tabForChannel(
+          pins,
+          channel.id,
+          groupId,
+          logic.getGroupEntryChannel(group)?.id
+        );
+        if (tab) {
+          onBack();
+          const { name, params } = getTopLevelTabRoute(tab);
+          navigation.navigate(name, params, { pop: true });
+          return;
+        }
+      }
       if (Platform.OS === 'ios') void store.prefetchChannel(channel.id);
       onSelectChannel(channel);
     },
-    [channelId, onBack, onSelectChannel]
+    [
+      channelId,
+      onBack,
+      onSelectChannel,
+      split,
+      pins,
+      groupId,
+      group,
+      navigation,
+    ]
   );
 
   const handlePressChatDetails = useCallback(
