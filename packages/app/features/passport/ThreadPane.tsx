@@ -1,4 +1,6 @@
+import { useIsFocused } from '@react-navigation/native';
 import type * as db from '@tloncorp/shared/db';
+import { usePostsByIds } from '@tloncorp/shared/store';
 import { Icon, Pressable, Text } from '@tloncorp/ui';
 import { memo, useMemo } from 'react';
 import { SectionList } from 'react-native';
@@ -11,7 +13,7 @@ import {
   useContactIndex,
   useCurrentUserId,
 } from '../../ui/contexts/appDataContext';
-import { threadDestinations } from './destinations';
+import { threadCandidateIds, threadDestinations } from './destinations';
 
 type Props = {
   canReply: boolean;
@@ -30,9 +32,15 @@ export const ThreadPane = memo(function ThreadPane({
 }: Props) {
   const currentUser = useCurrentUserId();
   const contacts = useContactIndex();
+  const focused = useIsFocused();
+  const ids = useMemo(
+    () => (focused ? threadCandidateIds(posts, channelId) : []),
+    [posts, channelId, focused]
+  );
+  const { data: currentPosts } = usePostsByIds(ids);
   const sections = useMemo(() => {
     const { active, recent } = threadDestinations(
-      posts,
+      currentPosts ?? null,
       channelId,
       currentUser,
       { contacts, canReply, hostUserId }
@@ -41,7 +49,7 @@ export const ThreadPane = memo(function ThreadPane({
       { title: 'Active threads', data: active },
       { title: 'Start a thread', data: recent },
     ].filter(({ data }) => data.length);
-  }, [canReply, channelId, contacts, currentUser, hostUserId, posts]);
+  }, [canReply, channelId, contacts, currentUser, hostUserId, currentPosts]);
 
   return (
     <SectionList
@@ -64,12 +72,14 @@ export const ThreadPane = memo(function ThreadPane({
       )}
       renderItem={({ item }) => <ThreadRow post={item} onPress={onPress} />}
       ListEmptyComponent={
-        <YStack padding="$l" gap="$m">
-          <Text size="$label/l">No discussions yet</Text>
-          <Text size="$label/m" color="$secondaryText">
-            Messages and their replies will appear here as you read.
-          </Text>
-        </YStack>
+        currentPosts && (
+          <YStack padding="$l" gap="$m">
+            <Text size="$label/l">No discussions yet</Text>
+            <Text size="$label/m" color="$secondaryText">
+              Messages and their replies will appear here as you read.
+            </Text>
+          </YStack>
+        )
       }
     />
   );

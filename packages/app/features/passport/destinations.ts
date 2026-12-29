@@ -18,8 +18,26 @@ export function selectedChatId(chats: db.Chat[], channel: db.Channel) {
     : channel.groupId;
 }
 
-// Derive the index from the loaded conversation, without opening other
-// threads, marking them read, or starting a second paging subscription.
+// The page supplies IDs, never preview text. Only per-post queries are
+// refreshed when a message is edited, hidden, or gets another reply. Bound
+// the number of watchers even if the reader has paged back a long way.
+export function threadCandidateIds(posts: db.Post[] | null, channelId: string) {
+  const ids = new Set<string>();
+  for (const post of posts ?? []) {
+    if (
+      post.channelId === channelId &&
+      post.type === 'chat' &&
+      !post.parentId &&
+      !post.isSequenceStub &&
+      (!post.deliveryStatus || post.deliveryStatus === 'sent')
+    ) {
+      ids.add(post.id);
+      if (ids.size === 32) break;
+    }
+  }
+  return Array.from(ids);
+}
+
 export function threadDestinations(
   posts: db.Post[] | null,
   channelId: string,

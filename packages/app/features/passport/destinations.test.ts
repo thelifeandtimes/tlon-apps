@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   chatDestinations,
   selectedChatId,
+  threadCandidateIds,
   threadDestinations,
 } from './destinations';
 
@@ -60,6 +61,23 @@ describe('threads alongside the conversation', () => {
     ];
     expect(index(posts)).toEqual({ active: [active], recent: [recent] });
     expect(index(posts, false)).toEqual({ active: [active], recent: [] });
+  });
+
+  it('watches at most 32 distinct roots in this channel, regardless of paging', () => {
+    const posts = Array.from({ length: 1000 }, (_, i) =>
+      post({ id: String(i) })
+    );
+    const ids = threadCandidateIds(
+      [
+        post({ id: 'wrong', channelId: 'other' }),
+        post({ id: 'reply', parentId: '1' }),
+        post({ id: 'local', deliveryStatus: 'pending' }),
+        posts[0],
+        ...posts,
+      ],
+      channel.id
+    );
+    expect(ids).toEqual(posts.slice(0, 32).map((p) => p.id));
   });
 
   it('orders threads by last activity and offers a bounded set of new topics', () => {
