@@ -33,6 +33,7 @@ export function ProjectPanelContent({
   navigation,
   onBack,
   onSelectChannel,
+  sidebar,
   ownsHeader,
   topInset,
   bottomInset,
@@ -45,7 +46,10 @@ export function ProjectPanelContent({
   navigation: Pick<NativeStackNavigationProp<RootStackParamList>, 'navigate'>;
   onBack: () => void;
   onSelectChannel: (channel: db.Channel) => void;
-} & Pick<ProjectPanelProps, 'ownsHeader' | 'topInset' | 'bottomInset'>) {
+} & Pick<
+  ProjectPanelProps,
+  'sidebar' | 'ownsHeader' | 'topInset' | 'bottomInset'
+>) {
   const currentUserId = useCurrentUserId();
   const { group } = useGroupContext({ groupId });
   const mainChat = useProjectMainChat(group);
@@ -195,6 +199,7 @@ export function ProjectPanelContent({
     >
       <ProjectPanel
         onPressBack={onBack}
+        sidebar={sidebar}
         ownsHeader={ownsHeader}
         topInset={topInset}
         bottomInset={bottomInset}

@@ -10,7 +10,7 @@ import {
 import { Fragment, type ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ScrollView, View, YStack } from 'tamagui';
+import { ScrollView, View, XStack, YStack } from 'tamagui';
 
 import { useProjectChannelMenu } from '../../hooks/useProjectChannelMenu';
 import { getChannelTypeIcon, useChannelTitle, useGroupTitle } from '../utils';
@@ -18,6 +18,7 @@ import { Badge } from './Badge';
 import { GroupAvatar } from './GroupAvatar';
 import { HoldMenu } from './HoldMenu';
 import { ListItem } from './ListItem';
+import { PanelIconButton } from './PanelIconButton';
 import { ScreenHeader, ScreenHeaderPausedProvider } from './ScreenHeader';
 import SystemNotices from './SystemNotices';
 
@@ -26,6 +27,8 @@ const ROW_EDGE = 10;
 
 export interface ProjectPanelProps {
   onPressBack: () => void;
+  /** The narrow right-hand panel in Split view. */
+  sidebar?: boolean;
   /**
    * Whether the panel has the screen's native header now. A panel over a chat
    * takes it only while it is open.
@@ -54,6 +57,7 @@ export interface ProjectPanelProps {
 
 export function ProjectPanel({
   onPressBack,
+  sidebar = false,
   ownsHeader = true,
   topInset = 0,
   bottomInset = 0,
@@ -97,19 +101,74 @@ export function ProjectPanel({
           testID="ProjectPanelInfo"
           onTitlePress={onPressInfo}
           backAction={onPressBack}
-          rightActions={[
-            {
-              id: 'edit-channels',
-              icon: 'EditList',
-              label: 'Edit channels',
-              onPress: onPressEditChannels,
-              testID: 'ProjectPanelEditChannels',
-              visible: canEditChannels,
-            },
-          ]}
+          allowTitleShift={sidebar}
+          backgroundColor={sidebar ? '$background' : undefined}
+          rightActions={
+            sidebar
+              ? [
+                  {
+                    id: 'workspace-search',
+                    icon: 'Search',
+                    label: 'Search workspace',
+                    onPress: onPressSearch,
+                    testID: 'ProjectPanelSearch',
+                    visible: !!onPressSearch,
+                  },
+                  {
+                    id: 'workspace-activity',
+                    icon: 'Notifications',
+                    label: 'Workspace activity',
+                    onPress: onPressActivity,
+                    testID: 'ProjectPanelActivity',
+                    visible: !!onPressActivity,
+                  },
+                ]
+              : [
+                  {
+                    id: 'edit-channels',
+                    icon: 'EditList',
+                    label: 'Edit channels',
+                    onPress: onPressEditChannels,
+                    testID: 'ProjectPanelEditChannels',
+                    visible: canEditChannels,
+                  },
+                ]
+          }
           placement="navigation"
         />
       </ScreenHeaderPausedProvider>
+      {sidebar && (
+        <XStack
+          alignItems="center"
+          paddingLeft={PANEL_EDGE}
+          paddingRight={insets.right + 4}
+          borderBottomWidth={StyleSheet.hairlineWidth}
+          borderColor="$border"
+        >
+          <Text
+            accessibilityRole="header"
+            flex={1}
+            size="$label/l"
+            fontWeight="600"
+          >
+            Channels
+          </Text>
+          {canEditChannels && (
+            <PanelIconButton
+              label="Edit channels"
+              icon="EditList"
+              testID="ProjectPanelEditChannels"
+              onPress={onPressEditChannels}
+            />
+          )}
+          <PanelIconButton
+            label="Close channels"
+            icon="Close"
+            testID="CloseChannelSidebar"
+            onPress={onPressBack}
+          />
+        </XStack>
+      )}
       {group.joinStatus === 'joining' ? (
         <YStack flex={1} justifyContent="center" alignItems="center">
           <LoadingSpinner />
@@ -120,7 +179,7 @@ export function ProjectPanel({
           contentContainerStyle={{
             flexGrow: 1,
             paddingTop: 8,
-            paddingLeft: insets.left,
+            paddingLeft: sidebar ? 0 : insets.left,
             paddingRight: insets.right,
             paddingBottom: Math.max(insets.bottom, bottomInset) + 8,
           }}
@@ -129,8 +188,10 @@ export function ProjectPanel({
             group={group}
             onViewRequests={onPressJoinRequests}
           />
-          {onPressSearch ? <PanelSearchRow onPress={onPressSearch} /> : null}
-          {onPressActivity ? (
+          {!sidebar && onPressSearch ? (
+            <PanelSearchRow onPress={onPressSearch} />
+          ) : null}
+          {!sidebar && onPressActivity ? (
             <View marginHorizontal={ROW_EDGE}>
               <PanelRow
                 icon="Notifications"

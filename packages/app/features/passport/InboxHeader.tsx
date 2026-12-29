@@ -1,35 +1,9 @@
-import { Icon, type IconType, Pressable, Text } from '@tloncorp/ui';
+import { Icon, Pressable, Text } from '@tloncorp/ui';
 import { XStack, YStack } from 'tamagui';
 
 import { useShipSwitcher } from '../../contexts/shipSwitcher';
+import { PanelIconButton } from '../../ui/components/PanelIconButton';
 import { useAndroidTextKey } from './windowLayout';
-
-function HeaderButton({
-  testID,
-  label,
-  icon,
-  onPress,
-}: {
-  testID: string;
-  label: string;
-  icon: IconType;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      width={44}
-      minHeight={48}
-      alignItems="center"
-      justifyContent="center"
-    >
-      <Icon type={icon} size="$l" color="$primaryText" />
-    </Pressable>
-  );
-}
 
 export function InboxHeader({
   onCollapse,
@@ -52,7 +26,7 @@ export function InboxHeader({
       paddingRight="$xs"
     >
       {onCollapse && (
-        <HeaderButton
+        <PanelIconButton
           testID="CollapseInbox"
           label="Hide inbox"
           icon="PanelLeft"
@@ -90,13 +64,13 @@ export function InboxHeader({
           ) : null}
         </YStack>
       </Pressable>
-      <HeaderButton
+      <PanelIconButton
         testID="HomeSearchTrigger"
         label="Search"
         icon="Search"
         onPress={onSearch}
       />
-      <HeaderButton
+      <PanelIconButton
         testID="CreateChatSheetTrigger"
         label="Add a chat"
         icon="Add"

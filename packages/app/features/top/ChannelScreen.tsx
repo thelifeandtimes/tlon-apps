@@ -1054,6 +1054,7 @@ export default function ChannelScreen(props: Props) {
           navigation={navigation}
           onBack={closeProjectPanel}
           onSelectChannel={handleSelectPanelChannel}
+          sidebar={split}
           ownsHeader={projectPanelOpen}
           topInset={panelTopInset}
           bottomInset={panelBottomInset}
@@ -1065,6 +1066,7 @@ export default function ChannelScreen(props: Props) {
     <NativeHeaderHostProvider value={nativeHeaderHost}>
       {usesProjectPanelDrawer && usesRootStack ? (
         <ProjectPanelDrawer
+          sidebar={split}
           enabled={!!project?.panel}
           open={projectPanelOpen}
           onOpenChange={handlePanelOpenChange}
