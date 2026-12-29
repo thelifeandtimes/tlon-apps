@@ -1,10 +1,17 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as db from '@tloncorp/shared/db';
 import { useCallback, useMemo } from 'react';
+import { Platform } from 'react-native';
 
 import * as featureFlags from '../../lib/featureFlags';
 import type { RootStackParamList } from '../../navigation/types';
 import { FeatureFlagScreenView } from '../../ui';
+import type { SettingsSectionModel } from '../../ui/components/SettingsList';
+import {
+  passportFeatures,
+  passportModes,
+  selectedLayout,
+} from '../passport/layout';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'FeatureFlags'>;
 
@@ -14,6 +21,35 @@ export function FeatureFlagScreen({ navigation }: Props) {
   }, [navigation]);
 
   const { flags, setEnabled } = featureFlags.useFeatureFlagStore();
+
+  const layout = selectedLayout(flags);
+  const layoutSection = useMemo<SettingsSectionModel | undefined>(() => {
+    if (Platform.OS === 'web') return;
+    return {
+      key: 'passport-layout',
+      title: 'Foldable layout',
+      footer:
+        'Applies to this ship on this device. Open or fold the phone to change views.',
+      rows: [
+        {
+          key: 'off',
+          title: 'Standard',
+          subtitle: 'Use the original single-column layout.',
+          selected: layout === 'off',
+          testID: 'Layout-off',
+          onPress: () => featureFlags.setPassportLayout('off'),
+        },
+        ...passportModes.map((mode) => ({
+          key: mode,
+          title: passportFeatures[mode].label,
+          subtitle: passportFeatures[mode].description,
+          selected: layout === mode,
+          testID: `Layout-${mode}`,
+          onPress: () => featureFlags.setPassportLayout(mode),
+        })),
+      ],
+    };
+  }, [layout]);
 
   const handleFeatureFlagToggled = useCallback(
     (name: string, enabled: boolean) => {
@@ -50,7 +86,8 @@ export function FeatureFlagScreen({ navigation }: Props) {
   const features = useMemo(
     () => [
       ...Object.entries(featureFlags.featureMeta)
-        .filter(([_name, meta]) => {
+        .filter(([name, meta]) => {
+          if (name in passportFeatures) return false;
           if (meta.onlyTlon) {
             return isTlonEmployee;
           }
@@ -68,6 +105,7 @@ export function FeatureFlagScreen({ navigation }: Props) {
 
   return (
     <FeatureFlagScreenView
+      layoutSection={layoutSection}
       features={features}
       textSettings={textSettings}
       onBackPressed={handleGoBackPressed}

@@ -1,0 +1,68 @@
+/** Keep the experiment in the same per-ship store as other experimental features. */
+export const passportFeatures = {
+  passportInbox: {
+    label: 'Inbox',
+    description:
+      'Keep a list of chats on the left. On the cover, tap the sidebar button to switch chats.',
+    default: false,
+    onlyTlon: false,
+  },
+  passportDock: {
+    label: 'Dock',
+    description:
+      'Jump between chats by avatar. Pinned chats run down the side or across the cover.',
+    default: false,
+    onlyTlon: false,
+  },
+  passportThreads: {
+    label: 'Threads',
+    description:
+      'Browse discussions beside the chat. On the cover, open them with the replies button.',
+    default: false,
+    onlyTlon: false,
+  },
+} as const;
+
+export type PassportMode = keyof typeof passportFeatures | 'off';
+export const passportModes = Object.keys(
+  passportFeatures
+) as (keyof typeof passportFeatures)[];
+
+type LayoutFlags = Partial<Record<keyof typeof passportFeatures, boolean>>;
+
+export function selectedLayout(flags: LayoutFlags): PassportMode {
+  return passportModes.find((key) => flags[key] === true) ?? 'off';
+}
+
+// Change all three flags in one write, even after a damaged/old preference.
+export function layoutFlags(mode: PassportMode) {
+  return {
+    passportInbox: mode === 'passportInbox',
+    passportDock: mode === 'passportDock',
+    passportThreads: mode === 'passportThreads',
+  };
+}
+
+/**
+ * Widths are logical units inside the window's side insets. Reserve a phone's
+ * worth of space for the conversation. Height is deliberately absent: an IME
+ * resize must not tear down the pane or turn it into a modal.
+ */
+export function paneWidth(
+  mode: PassportMode,
+  width: number,
+  fontScale: number
+) {
+  if (mode === 'off' || width < 600) return 0;
+  const scale = Math.max(1, fontScale);
+  const minimumChat = Math.max(360, Math.round(300 * scale));
+  if (mode === 'passportDock') {
+    return width >= minimumChat + 76 ? 76 : 0;
+  }
+  const minimumList = Math.max(240, Math.round(200 * scale));
+  if (width < minimumChat + minimumList) return 0;
+  return Math.min(
+    width - minimumChat,
+    Math.max(minimumList, Math.min(340, Math.round(width * 0.35)))
+  );
+}

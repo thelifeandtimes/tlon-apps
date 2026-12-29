@@ -4,8 +4,15 @@ import { useMutableCallback } from '@tloncorp/shared/logic';
 import { mapValues } from 'lodash';
 import create from 'zustand';
 
+import {
+  type PassportMode,
+  layoutFlags,
+  passportFeatures,
+} from '../features/passport/layout';
+
 // Add new feature flags here:
 export const featureMeta = {
+  ...passportFeatures,
   markdownNotebooks: {
     default: false,
     label: 'Markdown notebooks',
@@ -44,6 +51,12 @@ export const useFeatureFlagStore = create<FeatureStateStore>((set) => ({
 
 export function setEnabled(name: FeatureName, enabled: boolean) {
   useFeatureFlagStore.getState().setEnabled(name, enabled);
+}
+
+export function setPassportLayout(mode: PassportMode) {
+  useFeatureFlagStore.setState(({ flags }) => ({
+    flags: { ...flags, ...layoutFlags(mode) },
+  }));
 }
 
 /**  Prefer `useFeatureFlag` in React for reactivity. */
