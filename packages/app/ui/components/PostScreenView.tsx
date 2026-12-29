@@ -248,7 +248,10 @@ function PostScreenViewContent({
   goToContextLensRun?: (params: { botShip: string; lensId: string }) => void;
   selectedPostId?: string | null;
 } & ChannelContext) {
-  const isWindowNarrow = utils.useIsWindowNarrow() || Platform.OS !== 'web';
+  const isWindowNarrow = utils.useIsWindowNarrow();
+  // A wide gallery can show a single post, even on a native stack where
+  // Context Lens still opens its own screen.
+  const inlineContextLens = Platform.OS === 'web' && !isWindowNarrow;
   const currentUserId = useCurrentUserId();
   const currentUserIsAdmin = utils.useIsAdmin(group?.id ?? '', currentUserId);
   const [groupPreview, setGroupPreview] = useState<db.Group | null>(null);
@@ -437,7 +440,7 @@ function PostScreenViewContent({
                     goToEdit={handleEditPress}
                     onToggleContextLens={
                       contextLensAvailable
-                        ? isWindowNarrow && goToContextLensRuns
+                        ? !inlineContextLens && goToContextLensRuns
                           ? goToContextLensRuns
                           : toggleContextLens
                         : undefined
@@ -489,11 +492,11 @@ function PostScreenViewContent({
                                   ? inspectContextLensPost
                                   : undefined,
                               openContextLensForPost:
-                                contextLensAvailable && !isWindowNarrow
+                                contextLensAvailable && inlineContextLens
                                   ? openContextLensForPost
                                   : undefined,
                               onGoToBotRun:
-                                contextLensAvailable && isWindowNarrow
+                                contextLensAvailable && !inlineContextLens
                                   ? goToContextLensRun
                                   : undefined,
                               negotiationMatch,
@@ -525,7 +528,7 @@ function PostScreenViewContent({
                     </YStack>
                     {contextLensAvailable &&
                       contextLensOpen &&
-                      !isWindowNarrow && (
+                      inlineContextLens && (
                         <ContextLensPanel
                           events={contextLensStream.events}
                           streamStatus={contextLensStream.status}
