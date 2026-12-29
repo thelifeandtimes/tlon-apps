@@ -33,6 +33,17 @@
         "scheme": "Landscape-preview"
       }
     },
+    "duo-simulator": {
+      "extends": "preview",
+      "channel": "duo-simulator",
+      "withoutCredentials": true,
+      "autoIncrement": false,
+      "ios": {
+        "image": "sdk-58",
+        "simulator": true,
+        "scheme": "Landscape-preview"
+      }
+    },
     "production": {
       "extends": "base",
       "channel": "production",
