@@ -18,6 +18,8 @@ export function selectedChatId(chats: db.Chat[], channel: db.Channel) {
     : channel.groupId;
 }
 
+const THREAD_PAGE_LIMIT = 32;
+
 // The page supplies IDs, never preview text. Only per-post queries are
 // refreshed when a message is edited, hidden, or gets another reply. Bound
 // the number of watchers even if the reader has paged back a long way.
@@ -32,10 +34,24 @@ export function threadCandidateIds(posts: db.Post[] | null, channelId: string) {
       (!post.deliveryStatus || post.deliveryStatus === 'sent')
     ) {
       ids.add(post.id);
-      if (ids.size === 32) break;
+      if (ids.size === THREAD_PAGE_LIMIT) break;
     }
   }
   return Array.from(ids);
+}
+
+/** A restored route or a deep link need not have a valid local page. */
+export function readerThreadPage(
+  value: unknown,
+  postId: string
+): string[] | undefined {
+  return Array.isArray(value) &&
+    value.length <= THREAD_PAGE_LIMIT &&
+    value.includes(postId) &&
+    value.every((id) => typeof id === 'string' && id.length > 0) &&
+    new Set(value).size === value.length
+    ? value
+    : undefined;
 }
 
 export function threadDestinations(

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   chatDestinations,
+  readerThreadPage,
   selectedChatId,
   threadCandidateIds,
   threadDestinations,
@@ -36,6 +37,21 @@ describe('chat shortcuts', () => {
 });
 
 describe('threads alongside the conversation', () => {
+  it('only restores a bounded thread index that contains the open post', () => {
+    const ids = ['first', 'second'];
+    expect(readerThreadPage(ids, 'second')).toBe(ids);
+    for (const value of [
+      null,
+      'first',
+      ['other'],
+      ['first', 4],
+      ['first', 'first'],
+      ['first', ...Array.from({ length: 32 }, (_, i) => String(i))],
+    ]) {
+      expect(readerThreadPage(value, 'first')).toBeUndefined();
+    }
+  });
+
   const post = (overrides: Partial<db.Post> = {}) =>
     ({
       type: 'chat',
