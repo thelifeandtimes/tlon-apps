@@ -10,6 +10,8 @@ import {
 } from '@tloncorp/shared';
 import { noteSearchQueryIsCurrent } from '@tloncorp/shared/logic';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SizableText, XStack, YStack } from 'tamagui';
 
 import type { RootStackParamList } from '../../navigation/types';
@@ -33,6 +35,7 @@ export function NotesSearchScreen(props: Props) {
   const { notes, loading, errored, hasMore, loadMore, searchComplete } =
     useNotesSearch(notebookFlag, query);
   const isWindowNarrow = useIsWindowNarrow();
+  const { left, right } = useSafeAreaInsets();
 
   const search = useMemo(
     () => ({ loading, errored, hasMore, loadMore, searchComplete }),
@@ -86,12 +89,18 @@ export function NotesSearchScreen(props: Props) {
     <YStack flex={1} backgroundColor="$background">
       <ScreenHeader
         title="Search notes"
-        useHorizontalTitleLayout={!isWindowNarrow}
+        useHorizontalTitleLayout={Platform.OS === 'web' && !isWindowNarrow}
         backAction={props.navigation.goBack}
         borderBottom
       />
       {searchSupported ? (
-        <View paddingTop="$2xl" flex={1} minHeight={0}>
+        <View
+          paddingTop="$2xl"
+          paddingLeft={left}
+          paddingRight={right}
+          flex={1}
+          minHeight={0}
+        >
           <XStack marginHorizontal="$m">
             <SearchBar
               onChangeQuery={setQuery}

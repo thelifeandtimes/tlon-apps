@@ -120,6 +120,8 @@ export function ProjectPanel({
           contentContainerStyle={{
             flexGrow: 1,
             paddingTop: 8,
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
             paddingBottom: Math.max(insets.bottom, bottomInset) + 8,
           }}
         >

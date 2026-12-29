@@ -8,6 +8,7 @@ import {
 } from '@tloncorp/shared';
 import type * as db from '@tloncorp/shared/db';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useProjectMainChat } from '../../hooks/useProjectWorkspace';
 import type { RootStackParamList } from '../../navigation/types';
@@ -129,6 +130,7 @@ export default function ChannelSearchScreen(props: Props) {
   );
 
   const isWindowNarrow = useIsWindowNarrow();
+  const { left, right } = useSafeAreaInsets();
 
   if (!canSearch) {
     return (
@@ -149,11 +151,11 @@ export default function ChannelSearchScreen(props: Props) {
     <YStack flex={1} backgroundColor="$background">
       <ScreenHeader
         title={`Search ${title ?? ''}`}
-        useHorizontalTitleLayout={!isWindowNarrow}
+        useHorizontalTitleLayout={!usesRootStack && !isWindowNarrow}
         backAction={props.navigation.goBack}
         borderBottom
       />
-      <View paddingTop="$2xl" flex={1}>
+      <View paddingTop="$2xl" paddingLeft={left} paddingRight={right} flex={1}>
         <XStack marginHorizontal="$m">
           <SearchBar
             onChangeQuery={commitQuery}

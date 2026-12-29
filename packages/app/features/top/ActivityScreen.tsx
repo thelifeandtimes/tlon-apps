@@ -3,6 +3,7 @@ import * as db from '@tloncorp/shared/db';
 import * as store from '@tloncorp/shared/store';
 import { useCallback, useMemo } from 'react';
 import { FlatList } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from 'tamagui';
 
 import { useGroupActions } from '../../hooks/useGroupActions';
@@ -27,6 +28,7 @@ export function ActivityScreen() {
   // layout on this column rather than a scroll inset on the list.
   useScreenScrollProps();
   const headerClearance = useFloatingHeaderHeight();
+  const { left, right } = useSafeAreaInsets();
 
   const allFetcher = store.useInfiniteBucketedActivity('all');
   const mentionsFetcher = store.useInfiniteBucketedActivity('mentions');
@@ -105,6 +107,8 @@ export function ActivityScreen() {
       backgroundColor={theme.background?.val}
       flex={1}
       paddingTop={headerClearance}
+      paddingLeft={left}
+      paddingRight={right}
     >
       <View flex={1} width="100%" maxWidth={600} marginHorizontal="auto">
         <ActivityScreenView

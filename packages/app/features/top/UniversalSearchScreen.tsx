@@ -33,7 +33,8 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
-import { useTheme, XStack, YStack } from 'tamagui';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { getTokenValue, useTheme, XStack, YStack } from 'tamagui';
 
 import { canOpenHomeMatch } from '../../hooks/chatListFilters';
 import { useChatSearch } from '../../hooks/useChatSearch';
@@ -401,6 +402,8 @@ function UniversalSearchView({
   const { navigation, navigateToGroup, navigateToChannel } =
     useRootNavigation();
   const mobile = useUsesRootStack();
+  const { left, right } = useSafeAreaInsets();
+  const gutter = getTokenValue('$l', 'space');
   const user = useCurrentUserId();
   const [input, setInput] = useState(params?.initialQuery ?? '');
   const [filters, setFilters] = useState<SearchFilters>({
@@ -553,9 +556,10 @@ function UniversalSearchView({
       <YStack
         width="100%"
         flex={1}
-        maxWidth={800}
+        maxWidth={800 + left + right}
         alignSelf="center"
-        paddingHorizontal="$l"
+        paddingLeft={gutter + left}
+        paddingRight={gutter + right}
         paddingTop="$l"
         gap="$m"
       >
