@@ -35,7 +35,11 @@ export const ThreadPane = memo(function ThreadPane({
   const currentUser = useCurrentUserId();
   const contacts = useContactIndex();
   const focused = useIsFocused();
-  const { data: currentPosts } = usePostsByIds(focused ? postIds : []);
+  const {
+    data: currentPosts,
+    isPending,
+    isError,
+  } = usePostsByIds(focused ? postIds : [], { partial: true });
   const sections = useMemo(() => {
     const { active, recent } = threadDestinations(
       currentPosts ?? null,
@@ -77,7 +81,13 @@ export const ThreadPane = memo(function ThreadPane({
         />
       )}
       ListEmptyComponent={
-        currentPosts && (
+        isPending || isError ? (
+          <Text color="$secondaryText" size="$label/m" padding="$l">
+            {isPending
+              ? 'Loading discussions…'
+              : 'Couldn’t load discussions. Reopen Threads to try again.'}
+          </Text>
+        ) : (
           <YStack padding="$l" gap="$m">
             <Text size="$label/l">No discussions yet</Text>
             <Text size="$label/m" color="$secondaryText">

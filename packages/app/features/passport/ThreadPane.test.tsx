@@ -8,6 +8,8 @@ import { ThreadPane } from './ThreadPane';
 
 const state = vi.hoisted(() => ({
   focused: true,
+  pending: false,
+  error: false,
   rows: [] as db.Post[],
   read: vi.fn(),
 }));
@@ -16,9 +18,13 @@ vi.mock('@react-navigation/native', () => ({
   useIsFocused: () => state.focused,
 }));
 vi.mock('@tloncorp/shared/store', () => ({
-  usePostsByIds: (ids: string[]) => {
-    state.read(ids);
-    return { data: state.rows.filter((row) => ids.includes(row.id)) };
+  usePostsByIds: (ids: string[], options: { partial: boolean }) => {
+    state.read(ids, options);
+    return {
+      data: state.rows.filter((row) => ids.includes(row.id)),
+      isPending: state.pending,
+      isError: state.error,
+    };
   },
 }));
 vi.mock('react-native', () => ({ SectionList: 'SectionList' }));
@@ -61,15 +67,40 @@ it('follows replies, edits and hides without copying stale text from a loaded pa
   act(() => {
     renderer = create(view());
   });
+  expect(state.read).toHaveBeenLastCalledWith(page, { partial: true });
   expect(sections()).toEqual([{ title: 'Start a thread', data: [original] }]);
+  state.pending = true;
+  act(() =>
+    renderer.update(
+      <ThreadPane
+        channelId="~mar"
+        postIds={['new', ...page]}
+        canReply
+        onPress={vi.fn()}
+      />
+    )
+  );
+  expect(sections()).toEqual([{ title: 'Start a thread', data: [original] }]);
+  state.pending = false;
   state.rows = [{ ...original, replyCount: 2, textContent: 'edited' }];
   act(() => renderer.update(view()));
   expect(sections()).toEqual([{ title: 'Active threads', data: state.rows }]);
   state.rows = [];
   act(() => renderer.update(view()));
   expect(sections()).toEqual([]);
+  const empty = () =>
+    renderer.root.findByType('SectionList' as never).props.ListEmptyComponent;
+  state.pending = true;
+  act(() => renderer.update(view()));
+  expect(empty().props.children).toBe('Loading discussions…');
+  state.pending = false;
+  state.error = true;
+  act(() => renderer.update(view()));
+  expect(empty().props.children).toContain('Couldn’t load');
+  state.error = false;
   state.focused = false;
   act(() => renderer.update(view()));
-  expect(state.read).toHaveBeenLastCalledWith([]);
+  expect(state.read).toHaveBeenLastCalledWith([], { partial: true });
   act(() => renderer.unmount());
+  state.focused = true;
 });

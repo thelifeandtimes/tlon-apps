@@ -728,8 +728,10 @@ export const useWorkspaceItemActivity = (groupId?: string | null) => {
  * Posts by id, without deleted or hidden ones, in the order asked for. Each
  * refreshes only when it changes, through the per-post invalidation that
  * ['post', id] keys get, so a message elsewhere doesn't reload them all.
+ * Lists can show available rows while a newly arrived ID is being read.
+ * Summaries still wait for the full set before counting or describing it.
  */
-export const usePostsByIds = (postIds: string[]) =>
+export const usePostsByIds = (postIds: string[], { partial = false } = {}) =>
   useQueries({
     queries: postIds.map((id) => ({
       queryKey: ['post', id, 'byId'],
@@ -738,18 +740,30 @@ export const usePostsByIds = (postIds: string[]) =>
       queryFn: async () =>
         (await db.getPostsByIds({ postIds: [id] }))[0] ?? null,
     })),
-    combine: combinePostsByIds,
+    combine: partial ? combineAvailablePosts : combinePostsByIds,
   });
 
 type PostById = Awaited<ReturnType<typeof db.getPostsByIds>>[number];
 
 /** Declared once, so useQueries can keep its result between renders. */
-function combinePostsByIds(results: UseQueryResult<PostById | null>[]) {
+function combinePostsByIds(
+  results: UseQueryResult<PostById | null>[],
+  partial = false
+) {
+  const ready = partial || results.every((result) => result.isSuccess);
   return {
-    data: results.every((result) => result.isSuccess)
-      ? results.flatMap((result) => (result.data ? [result.data] : []))
+    data: ready
+      ? results.flatMap((result) =>
+          result.isSuccess && result.data ? [result.data] : []
+        )
       : undefined,
+    isPending: results.some((result) => result.isPending),
+    isError: results.some((result) => result.isError),
   };
+}
+
+function combineAvailablePosts(results: UseQueryResult<PostById | null>[]) {
+  return combinePostsByIds(results, true);
 }
 
 /** A workspace's channel and thread unread rows. */
