@@ -46,6 +46,7 @@ function Tab({
       onPress={() => onPress(tab)}
       minWidth={44}
       minHeight={48}
+      maxHeight={56}
       flexGrow={1}
       alignItems="center"
       justifyContent="center"
@@ -120,7 +121,8 @@ export function SplitTabs({
       if (tab === 'ChatList') onShowInbox?.();
       if (activeTab === tab) return;
       trackTopLevelTabSelection(tab);
-      navigation.navigate({ ...getTopLevelTabRoute(tab), pop: true });
+      const { name, params } = getTopLevelTabRoute(tab);
+      navigation.navigate(name, params, { pop: true });
     },
     [activeTab, navigation, onShowInbox]
   );
@@ -129,7 +131,7 @@ export function SplitTabs({
     <View
       testID="SplitTabs"
       flex={collapsed ? 1 : undefined}
-      borderTopWidth={StyleSheet.hairlineWidth}
+      borderTopWidth={collapsed ? 0 : StyleSheet.hairlineWidth}
       borderColor="$border"
     >
       <ScrollView
@@ -138,7 +140,7 @@ export function SplitTabs({
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           flexGrow: 1,
-          justifyContent: 'flex-end',
+          justifyContent: collapsed ? 'flex-end' : 'flex-start',
           paddingVertical: 4,
         }}
       >

@@ -20,8 +20,10 @@ export function useSplitShortcut(currentChannel?: string) {
       void openChatShortcut(chat, currentChannel ?? '', pins, root, {
         botId,
         isCurrent: () => selection.current === request,
-        openTab: (tab) =>
-          root.navigation.navigate({ ...getTopLevelTabRoute(tab), pop: true }),
+        openTab: (tab) => {
+          const { name, params } = getTopLevelTabRoute(tab);
+          root.navigation.navigate(name, params, { pop: true });
+        },
       });
     },
     [botId, currentChannel, pins, root]

@@ -20,7 +20,7 @@ export type ChatActions = {
 
 type Props = ChatActions & {
   chat: db.Chat;
-  variant: 'dock' | 'icon' | 'compact' | 'row' | 'card';
+  variant: 'dock' | 'tile' | 'icon' | 'compact' | 'row' | 'card';
   selected?: boolean;
 };
 
@@ -57,7 +57,7 @@ function Shortcut({
     : (group?.lastPost ?? channel?.lastPost);
   const count = preview?.unreadCount ?? chat.unreadCount;
   const notify = preview?.notify ?? (group ?? channel)?.unread?.notify;
-  const dock = variant === 'dock' || variant === 'icon';
+  const dock = variant === 'dock' || variant === 'tile' || variant === 'icon';
   const card = variant === 'card';
   const compact = variant === 'compact';
   const size = dock ? '$4xl' : compact ? '$2xl' : '$3xl';
@@ -78,7 +78,7 @@ function Shortcut({
       onLongPress={onLongPress && (() => onLongPress(chat))}
       minHeight={variant === 'icon' ? 52 : 48}
       flexGrow={card || compact ? 1 : 0}
-      width={variant === 'icon' ? 52 : dock ? 60 : '100%'}
+      width={variant === 'icon' ? 52 : variant === 'dock' ? 60 : '100%'}
       alignItems="center"
       flexDirection={dock ? 'column' : 'row'}
       justifyContent={dock ? 'center' : 'flex-start'}
@@ -102,7 +102,7 @@ function Shortcut({
           <ListItem.GroupIcon
             model={group}
             size={size}
-            membersLayout={dock ? 'compact' : 'default'}
+            membersLayout={dock || variant === 'row' ? 'compact' : 'default'}
           />
         ) : channel ? (
           <ListItem.ChannelIcon model={channel} size={size} />
@@ -122,7 +122,7 @@ function Shortcut({
           flex={dock ? undefined : 1}
           maxWidth="100%"
           minWidth={0}
-          gap="$xs"
+          gap={variant === 'row' ? 6 : '$xs'}
         >
           <XStack
             alignItems="center"

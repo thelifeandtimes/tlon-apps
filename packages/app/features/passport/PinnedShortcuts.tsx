@@ -33,10 +33,10 @@ export function PinnedShortcuts({
     return (
       <XStack flexWrap="wrap" testID="SplitPins">
         {pinned.map((chat) => (
-          <View key={chat.id} width={`${100 / columns}%`} alignItems="center">
+          <View key={chat.id} width={`${100 / columns}%`} paddingHorizontal={2}>
             <ChatShortcut
               chat={chat}
-              variant="dock"
+              variant="tile"
               selected={selectedChatId === chat.id}
               {...actions}
             />

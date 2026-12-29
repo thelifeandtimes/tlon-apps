@@ -40,6 +40,7 @@ export function ChatListFilterTabs({
               accessibilityState={{ selected }}
               onPress={() => onPressFilter(filter)}
               minHeight={44}
+              minWidth={44}
               flexGrow={1}
               alignItems="center"
               justifyContent="center"
