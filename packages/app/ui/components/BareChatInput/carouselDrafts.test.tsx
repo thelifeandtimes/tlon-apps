@@ -552,11 +552,11 @@ const mediaAttachments: Attachment[] = [
   { type: 'voicememo', localUri: 'file:///draft.m4a', size: 123, duration: 2 },
 ];
 
-function postScreen() {
+function postScreen(currentChannel = channel) {
   return (
     <AttachmentProvider canUpload uploadAsset={uploadAsset}>
       <PostScreenView
-        channel={channel}
+        channel={currentChannel}
         parentPost={posts[0]}
         group={null}
         negotiationMatch
@@ -568,6 +568,18 @@ function postScreen() {
     </AttachmentProvider>
   );
 }
+
+test('a thread in a pending DM cannot offer a reply before acceptance', async () => {
+  await act(async () => {
+    renderer = create(
+      postScreen({ ...channel, type: 'dm', isDmInvite: true }),
+      {
+        createNodeMock: () => mocks.input,
+      }
+    );
+  });
+  expect(renderer.root.findAllByType(BareChatInput)).toHaveLength(0);
+});
 
 test('cancelling a notebook parent edit clears only the edit draft', async () => {
   const replyDraft = {
@@ -665,6 +677,43 @@ test.each(mediaAttachments)(
     );
   }
 );
+
+test('unfolding after a swipe keeps the visible reply target and restores it when folded', async () => {
+  await act(async () => {
+    renderer = create(postScreen(), { createNodeMock: () => mocks.input });
+  });
+  const carousel = () =>
+    renderer.root.findByType('Carousel' as React.ElementType);
+  await act(async () => carousel().props.onVisibleIndexChange(1));
+  await act(async () => {
+    attachmentState(1).addAttachment(reference);
+  });
+  await act(async () => {
+    mocks.isWindowNarrow = false;
+    renderer.update(postScreen());
+  });
+  expect(attachmentState(0).attachments).toEqual([reference]);
+  await act(async () => {
+    mocks.isWindowNarrow = true;
+    renderer.update(postScreen());
+  });
+  expect(carousel().props.initialVisibleIndex).toBe(1);
+  await act(async () => {
+    mocks.isWindowNarrow = false;
+    renderer.update(postScreen());
+  });
+  await act(async () => {
+    composer(0).props.onPressSend();
+    await vi.advanceTimersByTimeAsync(250);
+  });
+  expect(mocks.finalizeAndSendPost).toHaveBeenCalledWith(
+    expect.objectContaining({
+      replyToPostId: 'second',
+      attachments: [reference],
+    }),
+    expect.anything()
+  );
+});
 
 test('a file dropped in the wide layout is retained in the carousel', async () => {
   mocks.isWindowNarrow = false;
