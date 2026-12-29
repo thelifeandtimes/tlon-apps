@@ -148,6 +148,22 @@ index cbe9b978ced6972a51bc5235b47a58dd55836351..846cbb4c0cd8c9802428d4750bcd3a47
              badge.text = badgeValue
          }
  
+diff --git a/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/TabsContainer.kt b/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/TabsContainer.kt
+index b72e709dfdca8f55db49356daa4306a4f4608601..9e6bf751e428d43c4242ddea810e956c0ff8f2df 100644
+--- a/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/TabsContainer.kt
++++ b/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/TabsContainer.kt
+@@ -613,5 +613,10 @@
+             .let {
+                 it.detach(currSelectedFragment)
+-                it.attach(nextSelectedFragment)
++                // A tab inserted after the initial transaction has never been added.
++                if (nextSelectedFragment.isDetached) {
++                    it.attach(nextSelectedFragment)
++                } else {
++                    it.add(contentView.id, nextSelectedFragment)
++                }
+             }.commitNowAllowingStateLoss()
+     }
 diff --git a/ios/RNSScreenStackHeaderConfig.mm b/ios/RNSScreenStackHeaderConfig.mm
 index e217b2411d20c85db3ec84bb87765c1e9407fd3b..47187290eab95136df04fb618e5b29e177e2bece 100644
 --- a/ios/RNSScreenStackHeaderConfig.mm
