@@ -39,7 +39,10 @@ import {
   withStaticProperties,
 } from 'tamagui';
 
-import { useWindowLayout } from '../../../features/passport/windowLayout';
+import {
+  BookTitlePage,
+  useWindowLayout,
+} from '../../../features/passport/windowLayout';
 import { LongPressDisclosure } from '../LongPressDisclosure';
 import type { ScreenHeaderAction } from './actions';
 import {
@@ -51,7 +54,7 @@ import {
   ScreenHeaderItemElements,
 } from './primitives';
 import { useNativeHeader } from './useNativeHeader';
-import { getNativeTitleMaxWidth } from './titleLayout';
+import { bookTitleSlot, getNativeTitleMaxWidth } from './titleLayout';
 
 interface SharedScreenHeaderProps {
   title?: string | ReactNode;
@@ -124,7 +127,8 @@ export const ScreenHeaderComponent = ({
   const navigation = useContext(NavigationContext);
   const { top, left: leftInset, right: rightInset } = useSafeAreaInsets();
   const { width: screenWidth } = useSafeAreaFrame();
-  const { verticalBar } = useWindowLayout();
+  const { verticalBar, fold } = useWindowLayout();
+  const page = useContext(BookTitlePage);
   const { fontScale } = useWindowDimensions();
   const isNativeNavigationHeader =
     placement === 'navigation' &&
@@ -219,10 +223,15 @@ export const ScreenHeaderComponent = ({
       : []),
     ...(leftActions ?? []),
   ];
-  const titleMaxWidth = isNativeNavigationHeader
+  const division =
+    isNativeNavigationHeader && fold && Math.abs(fold.width - screenWidth) <= 1
+      ? fold
+      : null;
+  const availableWidth = isNativeNavigationHeader
     ? getNativeTitleMaxWidth({
         width: screenWidth - leftInset - rightInset,
         verticalBar,
+        requireCentered: !!division,
         fontScale,
         platform: Platform.OS,
         left: navigationLeftActions,
@@ -231,7 +240,21 @@ export const ScreenHeaderComponent = ({
     : useHorizontalTitleLayout
       ? horizontalTitleMaxWidth
       : centeredTitleMaxWidth;
-  const loadingTextMaxWidth = useHorizontalTitleLayout ? 360 : 240;
+  const slot =
+    division && availableWidth
+      ? bookTitleSlot(
+          division,
+          page,
+          availableWidth,
+          (screenWidth + leftInset - rightInset) / 2
+        )
+      : null;
+  const titleMaxWidth = slot?.width ?? availableWidth;
+  const loadingTextMaxWidth = slot
+    ? Math.min(240, slot.width)
+    : useHorizontalTitleLayout
+      ? 360
+      : 240;
 
   // Fallback for non-string titles: swap to loading subtitle while loading.
   const displayTitle =
@@ -362,6 +385,7 @@ export const ScreenHeaderComponent = ({
   // Ordinary subtitles belong to the content/desktop layout. Native custom
   // titles are reserved for elements the native string title cannot express.
   const usesCustomNativeTitle =
+    slot != null ||
     typeof title !== 'string' ||
     animateTitleChanges ||
     titleIcon != null ||
@@ -371,7 +395,19 @@ export const ScreenHeaderComponent = ({
   const shouldUseNativeHeader = useNativeHeader({
     enabled: placement === 'navigation' && !forceInline,
     title: typeof title === 'string' ? title : '',
-    titleElement: interactiveTitleContent,
+    titleElement: slot ? (
+      <View
+        width={availableWidth}
+        paddingLeft={slot.paddingLeft}
+        paddingRight={slot.paddingRight}
+        alignItems="center"
+        pointerEvents="box-none"
+      >
+        {interactiveTitleContent}
+      </View>
+    ) : (
+      interactiveTitleContent
+    ),
     usesCustomTitle: usesCustomNativeTitle,
     backgroundColor,
     left: navigationLeftActions,

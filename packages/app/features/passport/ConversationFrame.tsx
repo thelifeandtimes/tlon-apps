@@ -9,6 +9,7 @@ import { View, XStack, YStack } from 'tamagui';
 import { ChatPane } from './ChatPane';
 import { ThreadPane } from './ThreadPane';
 import type { PassportPanel } from './usePassportPanel';
+import { BookTitlePage } from './windowLayout';
 
 export const DOCK_HEIGHT = 56;
 
@@ -127,7 +128,9 @@ export function ConversationFrame({
         </View>
       )}
       <View flex={1} minWidth={0}>
-        {children}
+        <BookTitlePage.Provider value={threads ? 'left' : 'right'}>
+          {children}
+        </BookTitlePage.Provider>
       </View>
       {showSheet && (
         <Modal

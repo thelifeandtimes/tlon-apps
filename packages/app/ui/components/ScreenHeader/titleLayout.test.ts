@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ScreenHeaderAction } from './actions';
-import { getNativeTitleMaxWidth } from './titleLayout';
+import { bookTitleSlot, getNativeTitleMaxWidth } from './titleLayout';
 
 const back: ScreenHeaderAction = {
   id: 'back',
@@ -26,6 +26,29 @@ const clock: ScreenHeaderAction = {
 };
 
 describe('native header title space', () => {
+  it('fits a title and its tap target beside an off-center hinge', () => {
+    const fold = { left: 410, right: 430, width: 872 };
+    const center = 426;
+    const available = getNativeTitleMaxWidth({
+      width: 820,
+      platform: 'android',
+      fontScale: 1,
+      left: [],
+      right: [menu, search],
+      requireCentered: true,
+    });
+    const start = center - available / 2;
+    const end = center + available / 2;
+    const reader = bookTitleSlot(fold, 'left', available, center)!;
+    const chat = bookTitleSlot(fold, 'right', available, center)!;
+    expect(start + reader.width).toBe(fold.left - 12);
+    expect(end - reader.paddingRight).toBe(fold.left - 12);
+    expect(end - chat.width).toBe(fold.right + 12);
+    expect(start + chat.paddingLeft).toBe(fold.right + 12);
+    expect(end).toBeLessThanOrEqual(836 - 104);
+    expect(bookTitleSlot(fold, 'right', 100, center)).toBeNull();
+  });
+
   it.each([466, 678])(
     'clears the vertical iOS bar just once at %i points',
     (width) => {

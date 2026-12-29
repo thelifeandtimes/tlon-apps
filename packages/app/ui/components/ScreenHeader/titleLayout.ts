@@ -1,3 +1,4 @@
+import type { BookFold } from '../../../features/passport/layout';
 import { type ScreenHeaderAction, visibleScreenHeaderActions } from './actions';
 
 const edgeMargin = 16;
@@ -12,6 +13,7 @@ export function getNativeTitleMaxWidth({
   fontScale,
   platform,
   verticalBar = false,
+  requireCentered = false,
   left,
   right,
 }: {
@@ -19,6 +21,7 @@ export function getNativeTitleMaxWidth({
   fontScale: number;
   platform: string;
   verticalBar?: boolean;
+  requireCentered?: boolean;
   left: ScreenHeaderAction[];
   right: ScreenHeaderAction[];
 }) {
@@ -53,17 +56,36 @@ export function getNativeTitleMaxWidth({
   // leading edge and the Android toolbar slides it toward the free side. With
   // no leading buttons, as on a tab root, a centered cap would only clip a
   // title that has the room to run up to the trailing buttons.
-  if (!visibleScreenHeaderActions(left).length) {
+  if (!requireCentered && !visibleScreenHeaderActions(left).length) {
     return Math.max(0, width - edgeMargin - sideWidth(right));
   }
 
   const leftWidth = sideWidth(left);
   const rightWidth = sideWidth(right);
   const centered = Math.max(0, width - 2 * Math.max(leftWidth, rightWidth));
+  if (requireCentered) return centered;
   // With leading buttons a centered title is worth some clipping, but not
   // most of the title: three trailing buttons on a phone leave a centered
   // slot of a few points. Once centering would cost more than half the room
   // between the two sides, the title takes that room instead.
   const between = Math.max(0, width - leftWidth - rightWidth);
   return centered < between / 2 ? between : centered;
+}
+
+/** Keep the title's native container centered, then reserve its far half
+ * plus the bend. A translation alone would leave the tap target behind. */
+export function bookTitleSlot(
+  fold: BookFold,
+  page: 'left' | 'right',
+  available: number,
+  center: number
+) {
+  const clearance = page === 'left' ? center - fold.left : fold.right - center;
+  const space = Math.ceil(available / 2 + clearance + gap);
+  if (space <= 0 || available - space < 80) return null;
+  return {
+    width: available - space,
+    paddingLeft: page === 'right' ? space : 0,
+    paddingRight: page === 'left' ? space : 0,
+  };
 }
