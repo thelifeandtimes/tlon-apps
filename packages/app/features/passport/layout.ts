@@ -2,22 +2,25 @@
 export const passportFeatures = {
   passportInbox: {
     label: 'Inbox',
+    icon: 'PanelLeft',
     description:
-      'Keep a list of chats on the left. On the cover, tap the sidebar button to switch chats.',
+      'Search chats on the left. On the cover, tap the sidebar button.',
     default: false,
     onlyTlon: false,
   },
   passportDock: {
     label: 'Dock',
+    icon: 'Pin',
     description:
-      'Jump between chats by avatar. Pinned chats run down the side or across the cover.',
+      'Jump between chats by avatar. The dock moves across the top on the cover.',
     default: false,
     onlyTlon: false,
   },
   passportThreads: {
     label: 'Threads',
+    icon: 'Reply',
     description:
-      'Browse discussions beside the chat. On the cover, open them with the replies button.',
+      'Browse threads on the right. On the cover, tap the reply arrow.',
     default: false,
     onlyTlon: false,
   },

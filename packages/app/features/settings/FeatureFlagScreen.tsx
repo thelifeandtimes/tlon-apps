@@ -29,11 +29,12 @@ export function FeatureFlagScreen({ navigation }: Props) {
       key: 'passport-layout',
       title: 'Foldable layout',
       footer:
-        'Applies to this ship on this device. Open or fold the phone to change views.',
+        'Saved for this ship on this device. Tap the matching button in a chat to show or hide the panel.',
       rows: [
         {
           key: 'off',
           title: 'Standard',
+          leading: { kind: 'icon', icon: 'Messages' },
           subtitle: 'Use the original single-column layout.',
           selected: layout === 'off',
           testID: 'Layout-off',
@@ -42,6 +43,7 @@ export function FeatureFlagScreen({ navigation }: Props) {
         ...passportModes.map((mode) => ({
           key: mode,
           title: passportFeatures[mode].label,
+          leading: { kind: 'icon' as const, icon: passportFeatures[mode].icon },
           subtitle: passportFeatures[mode].description,
           selected: layout === mode,
           testID: `Layout-${mode}`,

@@ -5,12 +5,6 @@ import { useKeyboardState } from 'react-native-keyboard-controller';
 import { type PassportMode, passportFeatures } from './layout';
 import { usePassportLayout } from './usePassportLayout';
 
-const panelIcons = {
-  passportInbox: 'LeftSidebar',
-  passportDock: 'Pin',
-  passportThreads: 'Reply',
-} as const;
-
 export function usePassportPanel({
   enabled,
   inView,
@@ -65,7 +59,7 @@ export function usePassportPanel({
       active
         ? {
             id: 'passport',
-            icon: panelIcons[mode],
+            icon: passportFeatures[mode].icon,
             label: `${visible ? 'Hide' : 'Show'} ${passportFeatures[mode].label}`,
             onPress: toggle,
             testID: 'PassportToggle',
