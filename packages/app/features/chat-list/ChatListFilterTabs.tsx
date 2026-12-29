@@ -44,7 +44,7 @@ export function ChatListFilterTabs({
               flexGrow={1}
               alignItems="center"
               justifyContent="center"
-              paddingHorizontal={compact ? '$s' : '$l'}
+              paddingHorizontal={compact ? '$xs' : '$l'}
               paddingVertical="$s"
               borderBottomWidth={1}
               borderColor={selected ? '$primaryText' : '$border'}
