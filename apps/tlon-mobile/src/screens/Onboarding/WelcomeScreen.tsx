@@ -9,6 +9,7 @@ import {
   BrushFlower,
   Button,
   LineSheet,
+  ONBOARDING_MAX_WIDTH,
   OnboardingButton,
   OnboardingInviteBlock,
   Pressable,
@@ -38,7 +39,7 @@ const TAGLINE_HEIGHT = 28;
 type Props = NativeStackScreenProps<OnboardingStackParamList, 'Welcome'>;
 export const WelcomeScreen = ({ navigation }: Props) => {
   const lureMeta = useLureMetadata();
-  const { bottom } = useSafeAreaInsets();
+  const { top, bottom, left, right } = useSafeAreaInsets();
   const isFocused = useIsFocused();
   const [screenHeight, setScreenHeight] = useState(0);
   const [actionsHeight, setActionsHeight] = useState(0);
@@ -51,21 +52,22 @@ export const WelcomeScreen = ({ navigation }: Props) => {
   useCheckAppInstalled();
   useKeepLoadingFlower();
 
-  // The flower stays where launch left it, unless an invite on a small phone
-  // needs the room.
-  const taglineBottom =
-    screenHeight / 2 -
-    SATO_FLOWER_RISE +
-    SATO_FLOWER_SIZE / 2 +
-    TAGLINE_GAP +
-    TAGLINE_HEIGHT;
-  const lift =
-    screenHeight === 0
-      ? 0
-      : Math.max(
-          0,
-          taglineBottom + TAGLINE_GAP - (screenHeight - actionsHeight)
-        );
+  // Keep launch's flower in place when possible. A short landscape cover
+  // can fit only the mark between the status bar and the login actions.
+  const room = screenHeight - top - actionsHeight;
+  const showTagline =
+    !screenHeight ||
+    room >= SATO_FLOWER_SIZE + 2 * TAGLINE_GAP + TAGLINE_HEIGHT;
+  const showMark = !screenHeight || room >= SATO_FLOWER_SIZE;
+  const flowerTop = screenHeight / 2 - SATO_FLOWER_RISE - SATO_FLOWER_SIZE / 2;
+  const lastTop =
+    screenHeight -
+    actionsHeight -
+    SATO_FLOWER_SIZE -
+    (showTagline ? 2 * TAGLINE_GAP + TAGLINE_HEIGHT : 0);
+  const shift = screenHeight
+    ? Math.max(top, Math.min(flowerTop, lastTop)) - flowerTop
+    : 0;
 
   const handlePressSignup = useCallback(
     (method?: 'email' | 'phone') => {
@@ -112,43 +114,54 @@ export const WelcomeScreen = ({ navigation }: Props) => {
       justifyContent="flex-end"
       onLayout={(e) => setScreenHeight(e.nativeEvent.layout.height)}
     >
-      <View
-        position="absolute"
-        top={-lift}
-        left={0}
-        right={0}
-        height="100%"
-        alignItems="center"
-      >
-        <SatoFlowerSpot>
-          <View
-            accessible
-            accessibilityRole="image"
-            accessibilityLabel="Sato"
-            testID="welcome-mark"
-          >
-            <BrushFlower paused={!isFocused} settles />
-          </View>
-        </SatoFlowerSpot>
-        <TlonText.Text
+      {showMark && (
+        <View
           position="absolute"
-          top="50%"
-          marginTop={SATO_FLOWER_SIZE / 2 + TAGLINE_GAP - SATO_FLOWER_RISE}
-          fontSize={20}
-          lineHeight={TAGLINE_HEIGHT}
-          letterSpacing={-0.3}
-          color="$primaryText"
+          top={shift}
+          left={0}
+          right={0}
+          height="100%"
+          alignItems="center"
         >
-          It’s yours.
-        </TlonText.Text>
-      </View>
+          <SatoFlowerSpot>
+            <View
+              accessible
+              accessibilityRole="image"
+              accessibilityLabel="Sato"
+              testID="welcome-mark"
+            >
+              <BrushFlower paused={!isFocused} settles />
+            </View>
+          </SatoFlowerSpot>
+          {showTagline && (
+            <TlonText.Text
+              position="absolute"
+              top="50%"
+              marginTop={SATO_FLOWER_SIZE / 2 + TAGLINE_GAP - SATO_FLOWER_RISE}
+              fontSize={20}
+              lineHeight={TAGLINE_HEIGHT}
+              letterSpacing={-0.3}
+              color="$primaryText"
+            >
+              It’s yours.
+            </TlonText.Text>
+          )}
+        </View>
+      )}
       <View
         onLayout={(e) => setActionsHeight(e.nativeEvent.layout.height)}
+        paddingLeft={left}
+        paddingRight={right}
         paddingBottom={Math.max(bottom, 14) - 4}
         justifyContent={'flex-end'}
         alignItems={'center'}
       >
-        <YStack gap={4} paddingHorizontal="$2xl" width={'100%'}>
+        <YStack
+          gap={4}
+          paddingHorizontal="$2xl"
+          width={'100%'}
+          maxWidth={ONBOARDING_MAX_WIDTH}
+        >
           <YStack gap="$2xl">
             {manualLogin ? (
               <OnboardingButton
@@ -188,8 +201,10 @@ export const WelcomeScreen = ({ navigation }: Props) => {
               />
             )}
           </YStack>
-          <XStack justifyContent="center" height={44} alignItems="center">
+          <XStack justifyContent="center" minHeight={44} alignItems="center">
             <Pressable
+              minHeight={44}
+              justifyContent="center"
               pressStyle={{
                 backgroundColor: '$transparent',
               }}
@@ -199,6 +214,7 @@ export const WelcomeScreen = ({ navigation }: Props) => {
             >
               <TlonText.Text
                 fontSize={17}
+                textAlign="center"
                 lineHeight={24}
                 letterSpacing={-0.2}
                 color="$primaryText"

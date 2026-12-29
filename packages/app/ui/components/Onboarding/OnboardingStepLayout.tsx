@@ -8,11 +8,11 @@ import {
 import { View } from 'tamagui';
 
 import { ScreenHeader } from '../ScreenHeader';
+import { ONBOARDING_MAX_WIDTH } from './OnboardingContent';
 
 // Option rows on Notifications and step rows on the setup screen.
 export const STEP_ROW_HEIGHT = 56;
 
-const MAX_WIDTH = 600;
 const BLOCK_GAP = 48;
 // Body text takes at least two lines, so its first line stays put when the
 // copy gets shorter.
@@ -45,7 +45,8 @@ export function useNotificationPromptFrame() {
   // On wide screens (tablets, foldables) covering the screen would blow the
   // prompt up over the header and the button, so keep it within the column,
   // below the header and body text, and above the button.
-  const columnWidth = Math.min(frame.width, MAX_WIDTH) - 2 * SIDE_MARGIN;
+  const columnWidth =
+    Math.min(frame.width, ONBOARDING_MAX_WIDTH) - 2 * SIDE_MARGIN;
   const minTop =
     insets.top + HEADER_HEIGHT + SIDE_MARGIN + BODY_TWO_LINES + BLOCK_GAP;
   const maxBottom = boxHeight - FOOTER_HEIGHT - SIDE_MARGIN;
@@ -122,7 +123,7 @@ function StepColumn({ grow, children }: PropsWithChildren<{ grow?: boolean }>) {
       // Yoga drops cross-axis stretch when a horizontal margin is `auto`, so
       // without an explicit width this hugs its content.
       width="100%"
-      maxWidth={MAX_WIDTH}
+      maxWidth={ONBOARDING_MAX_WIDTH}
       marginHorizontal="auto"
       paddingHorizontal="$2xl"
       flexGrow={grow ? 1 : 0}
