@@ -2,6 +2,7 @@ import type * as db from '@tloncorp/shared/db';
 import { Icon, Pressable, Text } from '@tloncorp/ui';
 import { type ReactNode, useMemo } from 'react';
 import { Platform, ScrollView, StyleSheet } from 'react-native';
+import { ScrollView as GestureScrollView } from 'react-native-gesture-handler';
 import { useKeyboardState } from 'react-native-keyboard-controller';
 import { View, XStack, getTokenValue, useTheme } from 'tamagui';
 
@@ -35,17 +36,6 @@ export interface ChannelProject {
   onPressAddChannel?: () => void;
 }
 
-/**
- * A few of the workspace's channels, on the main chat's composer. It steps
- * aside while the keyboard is up, and on iOS while the scroll-to-bottom
- * button shows: the composer makes room for that button above the input,
- * which would leave a gap between the pins and the input.
- *
- * The row scrolls sideways, and gives under a drag even when every pin fits.
- * UIKit's own scroll view claims a sideways drag before the panel's swipe
- * does, and cancels the press under the finger, so a drag along the row
- * neither opens a pin nor pulls in the panel.
- */
 export const HEADER_CHANNELS_HEIGHT = 48;
 
 export function HeaderChannels({
@@ -68,6 +58,8 @@ export function HeaderChannels({
   );
 }
 
+/** Split view puts the channels in the header. The regular composer
+ * yields to the keyboard and, on iOS, the scroll-to-bottom button. */
 export function ProjectPinsBar({
   project,
   header = false,
@@ -92,8 +84,13 @@ export function ProjectPinsBar({
     return null;
   }
 
+  // UIKit already gives the scroll view priority. On Android the strip
+  // and ProjectPanelDrawer can both move on the same swipe unless the
+  // strip participates in the drawer's gesture arbitration.
+  const Scroller =
+    header && Platform.OS === 'android' ? GestureScrollView : ScrollView;
   return (
-    <ScrollView
+    <Scroller
       horizontal
       alwaysBounceHorizontal
       showsHorizontalScrollIndicator={false}
@@ -115,7 +112,7 @@ export function ProjectPinsBar({
           />
         ))}
       </GlassSurfaceGroup>
-    </ScrollView>
+    </Scroller>
   );
 }
 
