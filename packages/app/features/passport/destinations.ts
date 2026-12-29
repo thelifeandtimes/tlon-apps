@@ -7,7 +7,10 @@ import { isVisibleChannelPost } from '../../ui/components/Channel/postVisibility
 export function chatDestinations(chats?: db.GroupedChats | null) {
   if (!chats) return [];
   return [...chats.pinned, ...chats.unpinned].filter(
-    (chat) => !chat.isPending && isHomeChat(chat)
+    (chat) =>
+      !chat.isPending &&
+      !(chat.type === 'channel' && chat.channel.isDmInvite) &&
+      isHomeChat(chat)
   );
 }
 

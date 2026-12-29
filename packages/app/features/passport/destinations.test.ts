@@ -23,7 +23,11 @@ describe('chat shortcuts', () => {
     const pinned = { ...chat, pin: { itemId: 'work' } } as db.Chat;
     expect(
       chatDestinations({
-        pinned: [pinned, group],
+        pinned: [
+          pinned,
+          group,
+          { ...dm, channel: { type: 'dm', isDmInvite: true } } as db.Chat,
+        ],
         unpinned: [chat, dm, { ...group, isPending: true }],
         pending: [group],
       })

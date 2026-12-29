@@ -64,6 +64,36 @@ it('summarizes another channel as a workspace activity line and keeps the count 
   act(() => renderer.unmount());
 });
 
+it.each(['row', 'card'] as const)(
+  'keeps a pinned invite actionable without showing its message in a %s',
+  (variant) => {
+    const chat = {
+      type: 'channel',
+      id: '~bud',
+      isPending: true,
+      channel: {
+        type: 'dm',
+        isDmInvite: true,
+        lastPost: { textContent: 'private' },
+      },
+    } as db.Chat;
+    let renderer!: ReactTestRenderer;
+    const press = vi.fn();
+    act(() => {
+      renderer = create(
+        <ChatShortcut chat={chat} variant={variant} onPress={press} />
+      );
+    });
+    expect(renderer.root.findAllByType('PostPreview' as never)).toHaveLength(0);
+    expect(renderer.root.findByType('Badge' as never).props.text).toBe(
+      'Invite'
+    );
+    act(() => renderer.root.findByType('Pressable' as never).props.onPress());
+    expect(press).toHaveBeenCalledWith(chat);
+    act(() => renderer.unmount());
+  }
+);
+
 it('uses the direct message without watching any workspace', () => {
   preview.mockClear();
   const chat = {

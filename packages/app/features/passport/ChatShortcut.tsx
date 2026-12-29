@@ -24,7 +24,7 @@ type Props = ChatActions & {
 };
 
 export const ChatShortcut = memo(function ChatShortcut(props: Props) {
-  return props.chat.type === 'group' ? (
+  return props.chat.type === 'group' && !props.chat.isPending ? (
     <WorkspaceShortcut {...props} group={props.chat.group} />
   ) : (
     <Shortcut {...props} />
@@ -48,6 +48,7 @@ function Shortcut({
 }: Props & { preview?: WorkspacePreview | null }) {
   const group = chat.type === 'group' ? chat.group : null;
   const channel = chat.type === 'channel' ? chat.channel : null;
+  const invite = chat.isPending || channel?.isDmInvite;
   const title = useChatTitle(channel, group) || chat.id;
   const lastPost = preview
     ? preview.post
@@ -63,7 +64,13 @@ function Shortcut({
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      accessibilityLabel={count ? `${title}, ${count} unread` : title}
+      accessibilityLabel={
+        invite
+          ? `${title}, Invite`
+          : count
+            ? `${title}, ${count} unread`
+            : title
+      }
       testID={`PassportChat-${chat.id}`}
       onPress={() => onPress(chat)}
       onLongPress={onLongPress && (() => onLongPress(chat))}
@@ -128,15 +135,22 @@ function Shortcut({
             >
               {title}
             </Text>
-            {!dock && !compact && count > 0 && (
-              <Badge
-                size="micro"
-                type={notify ? 'positive' : 'neutral'}
-                text={count > 99 ? '99+' : String(count)}
-              />
+            {!dock && !compact && invite ? (
+              <Badge text="Invite" />
+            ) : (
+              !dock &&
+              !compact &&
+              count > 0 && (
+                <Badge
+                  size="micro"
+                  type={notify ? 'positive' : 'neutral'}
+                  text={count > 99 ? '99+' : String(count)}
+                />
+              )
             )}
           </XStack>
-          {(card || variant === 'row') &&
+          {!invite &&
+            (card || variant === 'row') &&
             (preview?.line ? (
               <ListItem.ChatSubtitle>{preview.line}</ListItem.ChatSubtitle>
             ) : lastPost && !lastPost.isDeleted ? (
