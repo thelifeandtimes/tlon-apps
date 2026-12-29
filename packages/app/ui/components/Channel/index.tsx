@@ -997,7 +997,6 @@ export function Channel({
   // The same actions the navigation header shows for this conversation.
   const botBaubleActions = useMemo<BotBaubleAction[]>(
     () => [
-      ...(panel.action ? [panel.action] : []),
       {
         id: 'channel-search',
         icon: 'Search',
@@ -1034,7 +1033,6 @@ export function Channel({
       goToContextLensRuns,
       goToScheduledTasks,
       goToSearch,
-      panel.action,
       toggleContextLens,
     ]
   );
@@ -1114,6 +1112,8 @@ export function Channel({
                       <>
                         {usesBotBauble && dmRecipientId ? (
                           <BotBaubleHeader
+                            width={panel.chatWidth}
+                            leadingAction={panel.action}
                             channel={channel}
                             botId={dmRecipientId}
                             restarting={botRestarting}

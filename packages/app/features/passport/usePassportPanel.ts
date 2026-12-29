@@ -20,7 +20,7 @@ export function usePassportPanel({
   inView: boolean;
   threads: 'reply' | 'read' | 'none';
 }) {
-  const { mode, pane, left, right } = usePassportLayout();
+  const { mode, pane, left, right, width } = usePassportLayout();
   const { height } = useWindowDimensions();
   const keyboardVisible = useKeyboardState(
     (state) => enabled && mode === 'passportDock' && state.isVisible
@@ -69,6 +69,7 @@ export function usePassportPanel({
             label: `${visible ? 'Hide' : 'Show'} ${passportFeatures[mode].label}`,
             onPress: toggle,
             testID: 'PassportToggle',
+            active: visible,
             tint: visible ? '$positiveActionText' : undefined,
           }
         : undefined,
@@ -81,6 +82,7 @@ export function usePassportPanel({
     mode,
     left,
     right,
+    chatWidth: width - (showSide ? pane : 0),
     side: showSide ? pane : 0,
     showStrip,
     showSheet: canShowSheet && sheetOpen,
