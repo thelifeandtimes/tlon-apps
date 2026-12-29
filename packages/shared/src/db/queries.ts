@@ -7817,7 +7817,7 @@ export const getChannelThreadStatus = createReadQuery(
       .where(
         and(
           eq($threadUnreads.channelId, channelId),
-          gt($threadUnreads.count, 0),
+          threadUnreadActivityPredicate(),
           isNotNull($threadUnreads.threadId),
           or(isNull($posts.id), visibleThreadParent(channelId))
         )
@@ -7846,9 +7846,16 @@ export const getChannelThreadPage = createReadQuery(
     }: { channelId: string; offset: number; limit: number },
     ctx: QueryCtx
   ) => {
-    const unread = gt($threadUnreads.count, 0);
+    const unread = threadUnreadActivityPredicate();
     const rows = await ctx.db
-      .select({ id: $posts.id, unreadCount: $threadUnreads.count })
+      .select({
+        id: $posts.id,
+        // Null means read. A notification (e.g. a reaction) can be new
+        // without adding a reply, in which case the count is zero.
+        unreadCount: sql<
+          number | null
+        >`CASE WHEN ${unread} THEN coalesce(${$threadUnreads.count}, 0) END`,
+      })
       .from($posts)
       .leftJoin(
         $threadUnreads,

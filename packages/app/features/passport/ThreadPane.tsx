@@ -53,11 +53,11 @@ export const ThreadPane = memo(function ThreadPane({
       return [
         {
           title: 'Unread threads',
-          data: active.filter((p) => unreadCounts.get(p.id)),
+          data: active.filter((p) => unreadCounts.has(p.id)),
         },
         {
           title: 'Past threads',
-          data: active.filter((p) => !unreadCounts.get(p.id)),
+          data: active.filter((p) => !unreadCounts.has(p.id)),
         },
       ].filter(({ data }) => data.length);
     }
@@ -98,7 +98,7 @@ export const ThreadPane = memo(function ThreadPane({
       renderItem={({ item }) => (
         <ThreadRow
           post={item}
-          unread={unreadCounts?.get(item.id) ?? 0}
+          unread={unreadCounts?.get(item.id)}
           selected={item.id === selectedId}
           onPress={onPress}
         />
@@ -133,16 +133,17 @@ function ThreadRow({
 }: Pick<Props, 'onPress'> & {
   post: db.Post;
   selected: boolean;
-  unread: number;
+  unread?: number;
 }) {
   const author = useContactName(post.authorId);
-  const count = Math.max(post.replyCount ?? 0, unread);
+  const count = Math.max(post.replyCount ?? 0, unread ?? 0);
+  const discussion = count > 0 || unread != null;
   return (
     <Pressable
       testID={`ThreadShortcut-${post.id}`}
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      accessibilityHint={count ? 'Open thread' : 'Start a thread'}
+      accessibilityHint={discussion ? 'Open thread' : 'Start a thread'}
       onPress={() => onPress(post)}
       minHeight={48}
       borderRadius="$l"
@@ -165,12 +166,14 @@ function ThreadRow({
       <Text size="$label/m" numberOfLines={2} color="$secondaryText">
         {post.textContent?.trim() || (post.hasImage ? 'Image' : 'Message')}
       </Text>
-      {count > 0 && (
+      {discussion && (
         <XStack gap="$xs" alignItems="center">
           <Icon type="Reply" size="$s" color="$positiveActionText" />
           <Text size="$label/s" color="$positiveActionText">
-            {count} {count === 1 ? 'reply' : 'replies'}
-            {unread > 0 ? ` · ${unread} unread` : ''}
+            {count
+              ? `${count} ${count === 1 ? 'reply' : 'replies'}`
+              : 'New activity'}
+            {unread ? ` · ${unread} unread` : ''}
           </Text>
         </XStack>
       )}

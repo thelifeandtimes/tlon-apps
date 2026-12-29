@@ -47,10 +47,13 @@ export function ThreadDrawer({
     THREAD_PAGE_LIMIT
   );
   const ids = useMemo(() => data?.threads.map((t) => t.id) ?? [], [data]);
-  const unreadCounts = useMemo(
-    () => new Map(data?.threads.map((t) => [t.id, t.unreadCount ?? 0])),
-    [data]
-  );
+  const unreadCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const { id, unreadCount } of data?.threads ?? []) {
+      if (unreadCount != null) counts.set(id, unreadCount);
+    }
+    return counts;
+  }, [data]);
   const drawerWidth = Math.min(380, chatWidth, Math.max(280, width - 48));
   return (
     <Modal
@@ -165,16 +168,14 @@ function MissingThreads({
     // Group lookups use the nest and parent ID. DM lookups require the
     // author's identity, which the thread unread index does not supply.
     const results = await Promise.allSettled(
-      ids
-        .slice(0, 4)
-        .map((postId) =>
-          syncThreadPosts({
-            channelId,
-            postId,
-            authorId: '',
-            trigger: 'missing_parent',
-          })
-        )
+      ids.slice(0, 4).map((postId) =>
+        syncThreadPosts({
+          channelId,
+          postId,
+          authorId: '',
+          trigger: 'missing_parent',
+        })
+      )
     );
     setState(results.some((r) => r.status === 'rejected') ? 'error' : 'ready');
   };
@@ -188,7 +189,7 @@ function MissingThreads({
       >
         {state === 'error'
           ? 'Couldn’t load some older threads. Check your connection and try again.'
-          : 'Some unread replies are on older messages that haven’t synced to this device.'}
+          : 'Some older threads with new activity haven’t synced to this device.'}
       </Text>
       {isGroupChannelId(channelId) && (
         <DrawerButton

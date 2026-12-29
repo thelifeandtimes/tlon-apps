@@ -88,7 +88,7 @@ export function threadDestinations(
       !isVisibleChannelPost(post, currentUserId, channelId, hostUserId)
     )
       continue;
-    if (post.replyCount || unreadCounts?.get(post.id)) {
+    if (post.replyCount || unreadCounts?.has(post.id)) {
       active.push(post);
     } else if (canReply && recent.length < 8) {
       // Conversation pages arrive newest first.

@@ -112,6 +112,7 @@ it('separates new replies from history without offering empty threads in the dra
     { ...post, id: 'old', replyCount: 4 },
     { ...post, id: 'no-replies', replyCount: 0 },
     { ...post, id: 'hidden', hidden: true, replyCount: 1 },
+    { ...post, id: 'reaction', replyCount: 0 },
   ];
   let renderer!: ReactTestRenderer;
   act(() => {
@@ -124,6 +125,7 @@ it('separates new replies from history without offering empty threads in the dra
           new Map([
             ['unread', 2],
             ['hidden', 1],
+            ['reaction', 0],
           ])
         }
         onPress={vi.fn()}
@@ -133,7 +135,7 @@ it('separates new replies from history without offering empty threads in the dra
   expect(
     renderer.root.findByType('SectionList' as never).props.sections
   ).toEqual([
-    { title: 'Unread threads', data: [state.rows[0]] },
+    { title: 'Unread threads', data: [state.rows[0], state.rows[4]] },
     { title: 'Past threads', data: [state.rows[1]] },
   ]);
   act(() => renderer.unmount());

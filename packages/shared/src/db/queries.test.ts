@@ -5712,7 +5712,7 @@ describe('thread unreads by channel', () => {
       threadUnread(hidden.id),
       threadUnread(deleted.id),
       threadUnread(blocked.id),
-      threadUnread('read', { count: 0, notify: true }),
+      threadUnread('read', { count: 0, notify: false }),
       threadUnread('another-channel', { channelId: 'chat/~zod/other' }),
     ]);
     const status = () => queries.getChannelThreadStatus({ channelId });
@@ -5721,6 +5721,33 @@ describe('thread unreads by channel', () => {
     expect(await status()).toEqual({ hasUnread: true, missing: [absent.id] });
     await queries.insertChannelPosts({ posts: [absent] });
     expect(await status()).toEqual({ hasUnread: true, missing: [] });
+  });
+
+  test('notification-only threads are new without inventing a reply', async () => {
+    const [read, reaction] = getRangedPosts(channelId, 1, 3);
+    await queries.insertChannelPosts({
+      posts: [
+        { ...read, replyCount: 1 },
+        { ...reaction, replyCount: 0 },
+      ],
+    });
+    await queries.insertThreadUnreads([
+      threadUnread(read.id, { count: 0, notify: false }),
+      threadUnread(reaction.id, { count: 0, notify: true }),
+    ]);
+    expect(await queries.getChannelThreadStatus({ channelId })).toEqual({
+      hasUnread: true,
+      missing: [],
+    });
+    expect(
+      await queries.getChannelThreadPage({ channelId, offset: 0, limit: 2 })
+    ).toEqual({
+      threads: [
+        { id: reaction.id, unreadCount: 0 },
+        { id: read.id, unreadCount: null },
+      ],
+      hasMore: false,
+    });
   });
 
   test('excludeRead drops threads with no unread activity', async () => {
