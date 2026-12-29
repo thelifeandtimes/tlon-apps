@@ -37,7 +37,10 @@ function PassportFixture({ inPane }: { inPane: boolean }) {
               key={mode}
               pinned={chats}
               mode={mode}
-              width={400}
+              width={inPane ? 288 : 400}
+              selectedChatId={
+                mode === 'passportSplit' && inPane ? chats[0].id : undefined
+              }
               inPane={inPane}
               onPress={() => {}}
             />
