@@ -104,10 +104,36 @@ it('drops an older sidebar choice even if the newer tap stays in the current cha
       navigation,
       navigateToChannel,
     } as unknown as Parameters<typeof openChatShortcut>[3],
-    () => selected
+    { isCurrent: () => selected, openTab: vi.fn() }
   );
   selected = false;
   await result;
   expect(navigation.navigate).not.toHaveBeenCalled();
   expect(navigation.dispatch).not.toHaveBeenCalled();
+});
+
+it('returns to the mounted composer even if the pinned tab is in the background', async () => {
+  const { navigation, navigateToChannel } = setup('ChatList');
+  const options = { isCurrent: () => true, openTab: vi.fn(), botId: dm.id };
+  const go = (chat: db.Chat) =>
+    openChatShortcut(
+      chat,
+      'chat/~zod/side',
+      [group.id],
+      {
+        navigation,
+        navigateToChannel,
+      } as unknown as Parameters<typeof openChatShortcut>[3],
+      options
+    );
+  await go(main);
+  await go(group);
+  await go(dm);
+  expect(options.openTab.mock.calls).toEqual([
+    ['PinnedTab1'],
+    ['PinnedTab1'],
+    ['BotChat'],
+  ]);
+  expect(navigation.navigate).not.toHaveBeenCalled();
+  expect(navigateToChannel).not.toHaveBeenCalled();
 });

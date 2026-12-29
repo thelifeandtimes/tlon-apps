@@ -5,6 +5,7 @@ import { Platform, ScrollView, StyleSheet } from 'react-native';
 import { useKeyboardState } from 'react-native-keyboard-controller';
 import { View, XStack, getTokenValue, useTheme } from 'tamagui';
 
+import { useSplitShortcut } from '../../../features/passport/useSplitShortcut';
 import { useProjectChannelMenu } from '../../../hooks/useProjectChannelMenu';
 import { useConversationScrollToBottomControl } from '../../contexts/scroll';
 import { getChannelTypeIcon, useChannelTitle } from '../../utils';
@@ -30,7 +31,7 @@ export interface ChannelProject {
     /** Unreads beyond the pins, which show their own. */
     unreads: 'notify' | 'quiet' | null;
   };
-  onPressPin: (channel: db.Channel, fromHeader?: boolean) => void;
+  onPressPin: (channel: db.Channel) => void;
   onPressAddChannel?: () => void;
 }
 
@@ -46,6 +47,26 @@ export interface ChannelProject {
  * neither opens a pin nor pulls in the panel.
  */
 export const HEADER_CHANNELS_HEIGHT = 48;
+
+export function HeaderChannels({
+  project,
+  current,
+}: {
+  project: ChannelProject;
+  current: string;
+}) {
+  const select = useSplitShortcut(current);
+  return (
+    <ProjectPinsBar
+      header
+      project={{
+        ...project,
+        onPressPin: (channel) =>
+          select({ type: 'channel', id: channel.id, channel }),
+      }}
+    />
+  );
+}
 
 export function ProjectPinsBar({
   project,
@@ -90,7 +111,7 @@ export function ProjectPinsBar({
             channel={channel}
             group={group}
             barChannelIds={barChannelIds}
-            onPress={header ? (pin) => onPressPin(pin, true) : onPressPin}
+            onPress={onPressPin}
           />
         ))}
       </GlassSurfaceGroup>

@@ -798,13 +798,7 @@ export default function ChannelScreen(props: Props) {
     }
   }, [currentChannelId, groupId, handlePanelOpenChange, navigation]);
   const handlePressProjectPin = useCallback(
-    (pinned: db.Channel, fromHeader = false) => {
-      if (fromHeader && !isTabRoot) {
-        // Channel tabs replace one another. Don't stack a fresh screen
-        // on every tap while browsing a workspace.
-        navigateToChannel(pinned);
-        return;
-      }
+    (pinned: db.Channel) => {
       if (Platform.OS === 'ios') void store.prefetchChannel(pinned.id);
       if (isTabRoot) {
         navigation.navigate('Channel', {
@@ -1007,6 +1001,25 @@ export default function ChannelScreen(props: Props) {
     },
     [closeProjectPanel, currentChannelId, isTabRoot, navigation]
   );
+  // A tap in the inbox can retarget this very route while its channel
+  // menu is open. Only an internal selection should wait for the reveal.
+  useEffect(() => {
+    if (
+      projectPanelOpen &&
+      currentChannelId !== channelId &&
+      panelPick?.to !== channelId
+    ) {
+      closeProjectPanel();
+      setPanelPick(null);
+    }
+  }, [
+    channelId,
+    currentChannelId,
+    projectPanelOpen,
+    panelPick,
+    closeProjectPanel,
+  ]);
+
   // Drawing a channel holds up the slide that would reveal it, so the panel
   // waits for it, though not forever.
   const isPickReady = isChannelReady && currentChannelId === panelPick?.to;

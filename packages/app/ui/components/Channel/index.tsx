@@ -95,6 +95,7 @@ import { ProjectEmptyChat } from './ProjectEmptyChat';
 import {
   type ChannelProject,
   HEADER_CHANNELS_HEIGHT,
+  HeaderChannels,
   ProjectPinsBar,
 } from './ProjectPinsBar';
 import { ReadOnlyNotice } from './ReadOnlyNotice';
@@ -435,7 +436,8 @@ export function Channel({
   // even when an inner display is wider than the desktop breakpoint.
   const isNarrow = useIsWindowNarrow() || Platform.OS !== 'web';
   const tabBarClearance = useTopLevelTabBarClearance();
-  const inView = useIsFocused() && !isCovered;
+  const focused = useIsFocused();
+  const inView = focused && !isCovered;
   const collectionRef = useRef<PostCollectionHandle>(null);
   const orientationCompletePostId = useMemo(
     () => findAgentOnboardingOrientationCompletePostId(posts, groupAgentId),
@@ -989,7 +991,7 @@ export function Channel({
     draftInputPresentationMode !== 'fullscreen';
   const botBaubleHeight = useBotBaubleHeaderHeight();
   useSplitEditor(
-    inView && (!!editingPost || draftInputPresentationMode === 'fullscreen')
+    focused && (!!editingPost || draftInputPresentationMode === 'fullscreen')
   );
   const panel = usePassportPanel({
     enabled: isChatChannel && draftInputPresentationMode !== 'fullscreen',
@@ -1252,7 +1254,10 @@ export function Channel({
                                 } as const)
                               : {})}
                           >
-                            <ProjectPinsBar project={headerProject} header />
+                            <HeaderChannels
+                              project={headerProject}
+                              current={channel.id}
+                            />
                           </View>
                         )}
                         {panel.showStrip && (

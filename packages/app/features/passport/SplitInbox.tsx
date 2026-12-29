@@ -2,10 +2,8 @@ import {
   type NavigationState,
   getFocusedRouteNameFromRoute,
 } from '@react-navigation/native';
-import type * as db from '@tloncorp/shared/db';
 import { Icon, Pressable } from '@tloncorp/ui';
-import { useCallback, useRef } from 'react';
-import { Keyboard, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View, YStack } from 'tamagui';
 
@@ -15,10 +13,9 @@ import {
 } from '../../hooks/useTabBarPins';
 import { PINNED_TABS } from '../../navigation/topLevelTabs';
 import type { TopLevelTabParamList } from '../../navigation/types';
-import { useRootNavigation } from '../../navigation/utils';
 import { ChatListScreenView } from '../top/ChatListScreen';
 import { SplitTabs } from './SplitTabs';
-import { openChatShortcut } from './openChatShortcut';
+import { useSplitShortcut } from './useSplitShortcut';
 
 type Props = {
   route: NavigationState['routes'][number];
@@ -29,7 +26,6 @@ type Props = {
 
 export function SplitInbox({ route, width, collapsed, onToggle }: Props) {
   const { top, left, bottom } = useSafeAreaInsets();
-  const root = useRootNavigation();
   const pins = useShownTabBarPins();
   const isTabs = route.name === 'MainTabs';
   const activeTab = isTabs
@@ -52,21 +48,7 @@ export function SplitInbox({ route, width, collapsed, onToggle }: Props) {
   const channelId = tabPin?.openChannelId ?? params?.channelId;
   const groupId = tabPin?.group?.id ?? params?.groupId;
   const currentChannel = route.name === 'Post' ? undefined : channelId;
-  const selection = useRef(0);
-  const select = useCallback(
-    (chat: db.Chat) => {
-      Keyboard.dismiss();
-      const request = ++selection.current;
-      void openChatShortcut(
-        chat,
-        currentChannel ?? '',
-        pins,
-        root,
-        () => selection.current === request
-      );
-    },
-    [currentChannel, pins, root]
-  );
+  const select = useSplitShortcut(currentChannel);
 
   return (
     <YStack
