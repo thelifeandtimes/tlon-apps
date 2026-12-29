@@ -271,7 +271,13 @@ export const ChatList = React.memo(function ChatListComponent({
     <XStack flex={1} flexDirection={trailing ? 'row-reverse' : 'row'}>
       {split && (
         <View
-          width={docked ? pinnedLayout.pane : Math.max(240, pinnedLayout.pane)}
+          // A drag handle, timestamp and title need a wider row than a
+          // shortcut. Give the sorting list up to half of the inner display.
+          width={
+            isSortMode
+              ? Math.min(360, pinnedLayout.width / 2)
+              : pinnedLayout.pane
+          }
           borderColor="$border"
           borderLeftWidth={trailing ? StyleSheet.hairlineWidth : 0}
           borderRightWidth={trailing ? 0 : StyleSheet.hairlineWidth}
