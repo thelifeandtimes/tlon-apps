@@ -21,7 +21,7 @@ export const ChatShortcut = memo(function ChatShortcut({
   onLongPress,
 }: ChatActions & {
   chat: db.Chat;
-  variant: 'dock' | 'compact' | 'row' | 'card';
+  variant: 'dock' | 'icon' | 'compact' | 'row' | 'card';
   selected?: boolean;
 }) {
   const group = chat.type === 'group' ? chat.group : null;
@@ -30,10 +30,10 @@ export const ChatShortcut = memo(function ChatShortcut({
   const lastPost = group?.lastPost ?? channel?.lastPost;
   const count = chat.unreadCount;
   const notify = (group ?? channel)?.unread?.notify;
-  const dock = variant === 'dock';
+  const dock = variant === 'dock' || variant === 'icon';
   const card = variant === 'card';
   const compact = variant === 'compact';
-  const size = dock ? '$4xl' : compact ? '$2xl' : '$3xl';
+  const size = variant === 'dock' ? '$4xl' : compact ? '$2xl' : '$3xl';
 
   return (
     <Pressable
@@ -44,7 +44,7 @@ export const ChatShortcut = memo(function ChatShortcut({
       onPress={() => onPress(chat)}
       onLongPress={onLongPress && (() => onLongPress(chat))}
       minHeight={48}
-      width={dock ? 60 : '100%'}
+      width={variant === 'icon' ? 48 : dock ? 60 : '100%'}
       alignItems="center"
       flexDirection={dock ? 'column' : 'row'}
       justifyContent={dock ? 'center' : 'flex-start'}
@@ -76,38 +76,40 @@ export const ChatShortcut = memo(function ChatShortcut({
           />
         )}
       </View>
-      <YStack
-        flex={dock ? undefined : 1}
-        maxWidth="100%"
-        minWidth={0}
-        gap="$xs"
-      >
-        <XStack
-          alignItems="center"
+      {variant !== 'icon' && (
+        <YStack
+          flex={dock ? undefined : 1}
+          maxWidth="100%"
+          minWidth={0}
           gap="$xs"
-          justifyContent={dock ? 'center' : 'flex-start'}
         >
-          <Text
-            numberOfLines={1}
-            size={dock ? '$label/s' : compact ? '$label/m' : '$label/l'}
-            color={selected ? '$positiveActionText' : '$primaryText'}
-            fontWeight={selected || count > 0 ? '600' : '400'}
-            flexShrink={1}
+          <XStack
+            alignItems="center"
+            gap="$xs"
+            justifyContent={dock ? 'center' : 'flex-start'}
           >
-            {title}
-          </Text>
-          {!dock && !compact && count > 0 && (
-            <Badge
-              size="micro"
-              type={notify ? 'positive' : 'neutral'}
-              text={count > 99 ? '99+' : String(count)}
-            />
+            <Text
+              numberOfLines={1}
+              size={dock ? '$label/s' : compact ? '$label/m' : '$label/l'}
+              color={selected ? '$positiveActionText' : '$primaryText'}
+              fontWeight={selected || count > 0 ? '600' : '400'}
+              flexShrink={1}
+            >
+              {title}
+            </Text>
+            {!dock && !compact && count > 0 && (
+              <Badge
+                size="micro"
+                type={notify ? 'positive' : 'neutral'}
+                text={count > 99 ? '99+' : String(count)}
+              />
+            )}
+          </XStack>
+          {(card || variant === 'row') && !!lastPost && !lastPost.isDeleted && (
+            <ListItem.PostPreview post={lastPost} showAuthor={false} chat />
           )}
-        </XStack>
-        {(card || variant === 'row') && !!lastPost && !lastPost.isDeleted && (
-          <ListItem.PostPreview post={lastPost} showAuthor={false} chat />
-        )}
-      </YStack>
+        </YStack>
+      )}
     </Pressable>
   );
 });

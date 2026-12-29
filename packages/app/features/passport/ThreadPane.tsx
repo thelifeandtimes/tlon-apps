@@ -1,0 +1,116 @@
+import type * as db from '@tloncorp/shared/db';
+import { Icon, Pressable, Text } from '@tloncorp/ui';
+import { memo, useMemo } from 'react';
+import { SectionList } from 'react-native';
+import { XStack, YStack } from 'tamagui';
+
+import { ContactAvatar } from '../../ui/components/Avatar';
+import { useContactName } from '../../ui/components/ContactNameV2';
+import { ListItem } from '../../ui/components/ListItem';
+import { useContact, useCurrentUserId } from '../../ui/contexts/appDataContext';
+import { threadDestinations } from './destinations';
+
+type Props = {
+  posts: db.Post[] | null;
+  channelId: string;
+  hostUserId?: string | null;
+  onPress: (post: db.Post) => void;
+};
+
+export const ThreadPane = memo(function ThreadPane({
+  posts,
+  channelId,
+  hostUserId,
+  onPress,
+}: Props) {
+  const currentUser = useCurrentUserId();
+  const sections = useMemo(() => {
+    const { active, recent } = threadDestinations(
+      posts,
+      channelId,
+      currentUser,
+      hostUserId
+    );
+    return [
+      { title: 'Active threads', data: active },
+      { title: 'Start a thread', data: recent },
+    ].filter(({ data }) => data.length);
+  }, [channelId, currentUser, hostUserId, posts]);
+
+  return (
+    <SectionList
+      testID="ThreadPane"
+      sections={sections}
+      keyExtractor={(post) => post.id}
+      stickySectionHeadersEnabled={false}
+      contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: 12 }}
+      renderSectionHeader={({ section }) => (
+        <Text
+          accessibilityRole="header"
+          color="$secondaryText"
+          size="$label/m"
+          paddingHorizontal="$m"
+          paddingTop="$l"
+          paddingBottom="$s"
+        >
+          {section.title}
+        </Text>
+      )}
+      renderItem={({ item }) => <ThreadRow post={item} onPress={onPress} />}
+      ListEmptyComponent={
+        <YStack padding="$l" gap="$m">
+          <Text size="$label/l">No discussions yet</Text>
+          <Text size="$label/m" color="$secondaryText">
+            Messages and their replies will appear here as you read.
+          </Text>
+        </YStack>
+      }
+    />
+  );
+});
+
+function ThreadRow({
+  post,
+  onPress,
+}: Pick<Props, 'onPress'> & { post: db.Post }) {
+  const author = useContactName(post.authorId);
+  const blocked = useContact(post.authorId)?.isBlocked;
+  if (blocked) return null;
+  const count = post.replyCount ?? 0;
+  return (
+    <Pressable
+      testID={`ThreadShortcut-${post.id}`}
+      accessibilityRole="button"
+      accessibilityHint={count ? 'Open thread' : 'Start a thread'}
+      onPress={() => onPress(post)}
+      minHeight={48}
+      borderRadius="$l"
+      padding="$m"
+      gap="$s"
+      pressStyle={{ backgroundColor: '$secondaryBackground' }}
+    >
+      <XStack alignItems="center" gap="$s">
+        <ContactAvatar contactId={post.authorId} size="$2xl" />
+        <Text size="$label/m" fontWeight="600" flex={1} numberOfLines={1}>
+          {author}
+        </Text>
+        <ListItem.Time
+          size="$label/s"
+          time={post.replyTime ?? post.sentAt}
+          paddingBottom={0}
+        />
+      </XStack>
+      <Text size="$label/m" numberOfLines={2} color="$secondaryText">
+        {post.textContent?.trim() || (post.hasImage ? 'Image' : 'Message')}
+      </Text>
+      {count > 0 && (
+        <XStack gap="$xs" alignItems="center">
+          <Icon type="Reply" size="$s" color="$positiveActionText" />
+          <Text size="$label/s" color="$positiveActionText">
+            {count} {count === 1 ? 'reply' : 'replies'}
+          </Text>
+        </XStack>
+      )}
+    </Pressable>
+  );
+}

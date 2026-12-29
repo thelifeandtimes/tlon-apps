@@ -1,0 +1,74 @@
+import type * as db from '@tloncorp/shared/db';
+import { describe, expect, it } from 'vitest';
+
+import {
+  chatDestinations,
+  selectedChatId,
+  threadDestinations,
+} from './destinations';
+
+const group = { type: 'group', id: '~zod/work', group: {} } as db.Chat;
+const channel = {
+  id: 'chat/~zod/work',
+  type: 'chat',
+  groupId: group.id,
+} as db.Channel;
+const chat = { type: 'channel', id: channel.id, channel } as db.Chat;
+const dm = { type: 'channel', id: '~nec', channel: { type: 'dm' } } as db.Chat;
+
+describe('chat shortcuts', () => {
+  it('keeps pinned order, skips pending invites and unpinned subchannels', () => {
+    const pinned = { ...chat, pin: { itemId: 'work' } } as db.Chat;
+    expect(
+      chatDestinations({
+        pinned: [pinned, group],
+        unpinned: [chat, dm, { ...group, isPending: true }],
+        pending: [group],
+      })
+    ).toEqual([pinned, group, dm]);
+  });
+
+  it('highlights one row when a subchannel and its group are both pinned', () => {
+    expect(selectedChatId([chat, group], channel)).toBe(chat.id);
+    expect(selectedChatId([group], channel)).toBe(group.id);
+  });
+});
+
+describe('threads alongside the conversation', () => {
+  const post = (overrides: Partial<db.Post> = {}) =>
+    ({
+      type: 'chat',
+      channelId: channel.id,
+      authorId: '~nec',
+      sentAt: 2,
+      ...overrides,
+    }) as db.Post;
+  const index = (posts: db.Post[]) =>
+    threadDestinations(posts, channel.id, '~zod');
+
+  it('orders threads by last activity and offers a bounded set of new topics', () => {
+    const older = post({ replyCount: 3, sentAt: 1, replyTime: 4 });
+    const newer = post({ replyCount: 1, replyTime: 3 });
+    const messages = Array.from({ length: 12 }, (_, i) =>
+      post({ id: String(i) })
+    );
+    expect(index([...messages, newer, older])).toEqual({
+      active: [older, newer],
+      recent: messages.slice(0, 8),
+    });
+  });
+
+  it('never offers a stale channel, hidden, deleted, system or unsent post', () => {
+    const excluded: Partial<db.Post>[] = [
+      { channelId: 'other' },
+      { isSequenceStub: true },
+      { type: 'notice' },
+      { parentId: 'thread' },
+      { hidden: true },
+      { isDeleted: true },
+      { deliveryStatus: 'failed' },
+      { deliveryStatus: 'pending' },
+    ];
+    expect(index(excluded.map(post))).toEqual({ active: [], recent: [] });
+  });
+});
