@@ -6,9 +6,12 @@ import { setupReactTestEnvironment } from '../../test/sheetTestUtils';
 
 import { NativeSheetHost } from './NativeSheetHost.android';
 
-const mocks = vi.hoisted(() => ({ hide: vi.fn<[], Promise<void>>() }));
+const mocks = vi.hoisted(() => ({
+  hide: vi.fn<[], Promise<void>>(),
+  width: 393,
+}));
 vi.mock('react-native', () => ({
-  useWindowDimensions: () => ({ width: 393, height: 852 }),
+  useWindowDimensions: () => ({ width: mocks.width, height: 852 }),
   StyleSheet: {
     flatten: (style: unknown) => style,
     create: (styles: unknown) => styles,
@@ -42,6 +45,7 @@ vi.mock('@expo/ui/jetpack-compose/modifiers', () => ({
 setupReactTestEnvironment();
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.width = 393;
 });
 
 function renderSheet(index = 0) {
@@ -81,6 +85,20 @@ function renderSheet(index = 0) {
     },
   };
 }
+
+it('keeps fitted content inside the native sheet across a fold', () => {
+  const sheet = renderSheet();
+  const width = () =>
+    sheet.tree.root.findByType('View' as never).props.style.width;
+  expect(width()).toBe(393);
+  mocks.width = 832;
+  sheet.update(0);
+  expect(width()).toBe(640);
+  mocks.width = 444;
+  sheet.update(0);
+  expect(width()).toBe(444);
+  sheet.unmount();
+});
 
 describe('Android sheet host dismissal', () => {
   it('waits for native hide after a close', async () => {
