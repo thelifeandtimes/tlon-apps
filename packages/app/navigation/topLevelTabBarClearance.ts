@@ -9,16 +9,20 @@ export const ANDROID_TAB_BAR_HEIGHT = 80;
 /** Height of the band the tab bar occludes, measured up from the screen edge. */
 export function getTopLevelTabBarClearance({
   platform,
+  verticalBar = false,
   floatingTabBar,
   bottomInset,
 }: {
   platform: string;
+  /** On iPhone Duo the system can move tabs into a side inset. */
+  verticalBar?: boolean;
   /** The iOS 26 pill, which arrives with the same chrome as the floating header. */
   floatingTabBar: boolean;
   bottomInset: number;
 }) {
   switch (platform) {
     case 'ios':
+      if (verticalBar) return bottomInset;
       return floatingTabBar
         ? IOS_FLOATING_TAB_BAR_CLEARANCE
         : IOS_TAB_BAR_HEIGHT + bottomInset;

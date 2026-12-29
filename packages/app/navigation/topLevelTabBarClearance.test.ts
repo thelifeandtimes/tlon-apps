@@ -3,6 +3,17 @@ import { describe, expect, it } from 'vitest';
 import { getTopLevelTabBarClearance } from './topLevelTabBarClearance';
 
 describe('getTopLevelTabBarClearance', () => {
+  it('keeps just the home inset when iOS moves the tabs to a side', () => {
+    expect(
+      getTopLevelTabBarClearance({
+        platform: 'ios',
+        floatingTabBar: true,
+        verticalBar: true,
+        bottomInset: 12,
+      })
+    ).toBe(12);
+  });
+
   it('reserves the floating pill band on iOS 26, whatever the safe area', () => {
     expect(
       getTopLevelTabBarClearance({
