@@ -8,7 +8,7 @@ export const ONBOARDING_MAX_WIDTH = 600;
 // Short screens need scrolling as well as keyboard clearance. Keep the native
 // header outside this container and let the controller track the focused field.
 export function OnboardingKeyboardScrollView({ children }: PropsWithChildren) {
-  const { left, right } = useSafeAreaInsets();
+  const { left, right, bottom } = useSafeAreaInsets();
   return (
     <KeyboardAwareScrollView
       style={{
@@ -18,7 +18,7 @@ export function OnboardingKeyboardScrollView({ children }: PropsWithChildren) {
         maxWidth: ONBOARDING_MAX_WIDTH,
       }}
       contentContainerStyle={{
-        paddingBottom: 24,
+        paddingBottom: bottom + 24,
         paddingLeft: left,
         paddingRight: right,
       }}
