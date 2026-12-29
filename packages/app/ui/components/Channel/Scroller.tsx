@@ -209,16 +209,21 @@ const Scroller = forwardRef(
       [channel]
     );
     const { width } = useWindowDimensions();
-    const isWindowNarrow = useIsWindowNarrow();
+    const isWindowNarrow = useIsWindowNarrow() || Platform.OS !== 'web';
+    const [gridWidth, setGridWidth] = useState<number | null>(null);
+    const measureGrid =
+      Platform.OS !== 'web' && collectionLayout.columnCount !== 1;
     const setScrollToBottomControl = useSetConversationScrollToBottomControl();
     const availableSpace = useMemo(() => {
       const sidebarsTotalWidth = isWindowNarrow
         ? 0
         : DESKTOP_TOPLEVEL_SIDEBAR_WIDTH + DESKTOP_SIDEBAR_WIDTH;
       return Math.floor(
-        width - sidebarsTotalWidth - 2 * getTokens().space.m.val
+        (measureGrid ? (gridWidth ?? width) : width) -
+          sidebarsTotalWidth -
+          2 * getTokens().space.m.val
       );
-    }, [width]);
+    }, [gridWidth, isWindowNarrow, measureGrid, width]);
 
     const columns = useMemo(() => {
       const gap = getTokens().space.l.val;
@@ -496,10 +501,14 @@ const Scroller = forwardRef(
       ? 0
       : contentInsets.bottom;
     const [listFrameHeight, setListFrameHeight] = useState<number | null>(null);
-    const handleListFrameLayout = useCallback((event: LayoutChangeEvent) => {
-      const { height } = event.nativeEvent.layout;
-      setListFrameHeight((current) => (current === height ? current : height));
-    }, []);
+    const handleListFrameLayout = useCallback(
+      (event: LayoutChangeEvent) => {
+        const { height, width } = event.nativeEvent.layout;
+        if (measureGrid && width > 0) setGridWidth(width);
+        if (listOwnsComposerInset) setListFrameHeight(height);
+      },
+      [listOwnsComposerInset, measureGrid]
+    );
     const standaloneBottomSafeArea =
       composerBottomInset > 0 ? 0 : insets.bottom;
     const scrollButtonBottom = composerLayout.floating
@@ -802,7 +811,11 @@ const Scroller = forwardRef(
     return (
       <View
         flex={1}
-        onLayout={listOwnsComposerInset ? handleListFrameLayout : undefined}
+        onLayout={
+          listOwnsComposerInset || measureGrid
+            ? handleListFrameLayout
+            : undefined
+        }
       >
         {channel.type === 'chat' && !!visiblePosts?.length && (
           <RememberGroupAgent channel={channel} />

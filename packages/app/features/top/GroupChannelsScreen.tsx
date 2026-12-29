@@ -14,13 +14,13 @@ import type { RootStackParamList } from '../../navigation/types';
 import {
   useNavigateToWorkspaceActivity,
   useRootNavigation,
+  useUsesRootStack,
 } from '../../navigation/utils';
 import {
   ChatOptionsProvider,
   GroupChannelsScreenView,
   InviteUsersSheet,
   NavigationProvider,
-  useIsWindowNarrow,
 } from '../../ui';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'GroupChannels'>;
@@ -61,7 +61,7 @@ export function GroupChannelsScreenContent({
   groupId: string;
   focusedChannelId?: string;
 }) {
-  const isWindowNarrow = useIsWindowNarrow();
+  const usesRootStack = useUsesRootStack();
   const { group } = useGroupContext({ groupId: id });
   const [inviteSheetGroup, setInviteSheetGroup] = useState<string | null>(null);
   const { data: unjoinedChannels } = store.useUnjoinedGroupChannels(
@@ -99,7 +99,7 @@ export function GroupChannelsScreenContent({
   );
 
   const handleGoBackPressed = useCallback(() => {
-    if (isWindowNarrow) {
+    if (usesRootStack) {
       const route = getTopLevelTabRoute('ChatList');
       navigation.navigate(route.name, route.params, { pop: true });
     } else {
@@ -109,7 +109,7 @@ export function GroupChannelsScreenContent({
         routes: [{ name: 'Home' }],
       });
     }
-  }, [navigation, isWindowNarrow]);
+  }, [navigation, usesRootStack]);
 
   const handleJoinChannel = useCallback(
     async (channel: db.Channel) => {
@@ -136,7 +136,7 @@ export function GroupChannelsScreenContent({
 
   const handlePressInvite = useCallback(
     (groupId: string) => {
-      if (isWindowNarrow) {
+      if (usesRootStack) {
         // Mobile: Use navigation to screen
         navigation.navigate('InviteUsers', { groupId });
       } else {
@@ -144,7 +144,7 @@ export function GroupChannelsScreenContent({
         setInviteSheetGroup(groupId);
       }
     },
-    [isWindowNarrow, navigation]
+    [usesRootStack, navigation]
   );
 
   const chatSettingsNav = useChatSettingsNavigation();
@@ -174,7 +174,7 @@ export function GroupChannelsScreenContent({
           unjoinedChannels={unjoinedChannels}
         />
       </NavigationProvider>
-      {!isWindowNarrow && (
+      {!usesRootStack && (
         <InviteUsersSheet
           open={inviteSheetGroup !== null}
           onOpenChange={(open) => {

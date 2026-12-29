@@ -419,7 +419,9 @@ export function Channel({
   const groupAgentId = groupId ? groupAgents[groupId] : undefined;
   const canWrite = utils.useCanWrite(channel, currentUserId);
   const canRead = utils.useCanRead(channel, currentUserId);
-  const isNarrow = useIsWindowNarrow();
+  // Native keeps the stack (including its back button and full-screen lens)
+  // even when an inner display is wider than the desktop breakpoint.
+  const isNarrow = useIsWindowNarrow() || Platform.OS !== 'web';
   const tabBarClearance = useTopLevelTabBarClearance();
   const inView = useIsFocused() && !isCovered;
   const collectionRef = useRef<PostCollectionHandle>(null);

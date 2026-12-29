@@ -899,7 +899,7 @@ export default function ChannelScreen(props: Props) {
 
   const handlePressInvite = useCallback(
     (groupId: string) => {
-      if (isWindowNarrow) {
+      if (usesRootStack) {
         // Mobile: Use navigation to screen
         navigation.navigate('InviteUsers', { groupId });
       } else {
@@ -907,7 +907,7 @@ export default function ChannelScreen(props: Props) {
         setInviteSheetGroup(groupId);
       }
     },
-    [isWindowNarrow, navigation]
+    [usesRootStack, navigation]
   );
 
   const handleGoToUserProfile = useCallback(
@@ -1066,7 +1066,7 @@ export default function ChannelScreen(props: Props) {
             channel={channel}
             group={group}
             goBack={
-              isWindowNarrow && !isTabRoot
+              usesRootStack && !isTabRoot
                 ? navigationRef.current.goBack
                 : undefined
             }
@@ -1185,7 +1185,7 @@ export default function ChannelScreen(props: Props) {
           />
         </EditingAttachmentProvider>
       </ScopedAttachmentProvider>
-      {!isWindowNarrow && (
+      {!usesRootStack && (
         <InviteUsersSheet
           open={inviteSheetGroup !== null}
           onOpenChange={(open) => {

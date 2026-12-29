@@ -248,7 +248,7 @@ function PostScreenViewContent({
   goToContextLensRun?: (params: { botShip: string; lensId: string }) => void;
   selectedPostId?: string | null;
 } & ChannelContext) {
-  const isWindowNarrow = utils.useIsWindowNarrow();
+  const isWindowNarrow = utils.useIsWindowNarrow() || Platform.OS !== 'web';
   const currentUserId = useCurrentUserId();
   const currentUserIsAdmin = utils.useIsAdmin(group?.id ?? '', currentUserId);
   const [groupPreview, setGroupPreview] = useState<db.Group | null>(null);
