@@ -28,7 +28,7 @@ export const passportFeatures = {
     label: 'Split view',
     icon: 'PanelLeft',
     description:
-      'Keep your inbox beside Activity or a chat. Tap the reply arrow to open threads.',
+      'Catch up on unread chats beside your inbox. Tap the bell for Activity.',
     default: false,
     onlyTlon: false,
   },

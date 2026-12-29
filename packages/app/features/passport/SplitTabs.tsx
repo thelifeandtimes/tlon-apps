@@ -156,6 +156,7 @@ export function SplitTabs({
         )}
         <Tab
           tab="ChatList"
+          title="Home"
           selected={activeTab === 'ChatList'}
           onPress={select}
         >

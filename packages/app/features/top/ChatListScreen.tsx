@@ -57,12 +57,12 @@ import { identifyTlonEmployee } from '../../utils/posthog';
 import { ChatList, ChatListItemData } from '../chat-list/ChatList';
 import { ChatListFilterTabs } from '../chat-list/ChatListFilterTabs';
 import { InboxHeader } from '../passport/InboxHeader';
+import { SplitHome } from '../passport/SplitHome';
 import {
   SplitCreateChatContext,
   useSplitWidth,
 } from '../passport/splitContext';
 import { usePassportLayout } from '../passport/usePassportLayout';
-import { ActivityScreen } from './ActivityScreen';
 import { CreateChatSheet, CreateChatSheetMethods } from './CreateChatSheet';
 import {
   getGroupInviteSheetState,
@@ -83,7 +83,7 @@ export default function ChatListScreen() {
   // The same list, including group invite handling, now lives in the
   // navigator layout. Use its old slot for the no-selection view.
   const splitWidth = useSplitWidth();
-  if (splitWidth !== null) return <ActivityScreen />;
+  if (splitWidth !== null) return <SplitHome />;
   return (
     <ChatListScreenView
       previewGroupId={previewGroupId}

@@ -1,4 +1,4 @@
-import { useIsFocused, useRoute } from '@react-navigation/native';
+import { useIsFocused } from '@react-navigation/native';
 import * as db from '@tloncorp/shared/db';
 import * as store from '@tloncorp/shared/store';
 import { useCallback, useMemo } from 'react';
@@ -17,9 +17,6 @@ import { useScreenScrollProps } from '../../ui/components/useScreenScrollProps';
 export function ActivityScreen() {
   const theme = useTheme();
   const isFocused = useIsFocused();
-  // The default Split pane is a preview. Only opening Activity explicitly
-  // should advance the seen marker and clear its badge.
-  const preview = useRoute().name === 'ChatList';
   const scrollRef = useScrollToTabTop<FlatList>();
   const { performGroupAction } = useGroupActions();
   const { navigation, navigateToChannel, navigateToPost } = useRootNavigation();
@@ -116,7 +113,7 @@ export function ActivityScreen() {
       <View flex={1} width="100%" maxWidth={600} marginHorizontal="auto">
         <ActivityScreenView
           bucketFetchers={bucketedActivity}
-          isFocused={isFocused && !preview}
+          isFocused={isFocused}
           goToChannel={handleGoToChannel}
           goToThread={handleGoToThread}
           goToGroup={handleGoToGroup}

@@ -328,21 +328,19 @@ describe('getDesktopPostRoute', () => {
 });
 
 describe('isActivityBackTarget', () => {
-  test('returns from a reply to the ChatList feed only in Split view', () => {
-    const parent = { name: 'MainTabs', params: { screen: 'ChatList' } };
-    expect(isActivityBackTarget(parent)).toBe(false);
-    expect(isActivityBackTarget(parent, true)).toBe(true);
+  test('keeps Home separate from Activity when returning from a thread', () => {
     expect(
-      isActivityBackTarget(
-        {
-          ...parent,
-          state: {
-            index: 1,
-            routes: [{ name: 'ChatList' }, { name: 'PinnedTab1' }],
-          },
+      isActivityBackTarget({ name: 'MainTabs', params: { screen: 'ChatList' } })
+    ).toBe(false);
+    expect(
+      isActivityBackTarget({
+        name: 'MainTabs',
+        params: { screen: 'Activity' },
+        state: {
+          index: 0,
+          routes: [{ name: 'ChatList' }, { name: 'Activity' }],
         },
-        true
-      )
+      })
     ).toBe(false);
   });
 

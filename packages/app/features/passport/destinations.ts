@@ -21,6 +21,47 @@ export function selectedChatId(chats: db.Chat[], channel: db.Channel) {
     : channel.groupId;
 }
 
+export type HomeChannel = Extract<db.Chat, { type: 'channel' }>;
+
+/** Unlike the workspace list, Home links directly to each active channel.
+ * The current-chats query already includes readable, unpinned siblings. */
+export function homeSections(chats?: db.GroupedChats | null) {
+  if (!chats) return [];
+  const unread: HomeChannel[] = [];
+  const recent: HomeChannel[] = [];
+  for (const chat of [...chats.pinned, ...chats.unpinned]) {
+    if (chat.type !== 'channel' || chat.isPending) continue;
+    const { channel } = chat;
+    if (channel.isPendingChannel || channel.isDmInvite) continue;
+    if (channel.type !== 'dm' && channel.type !== 'groupDm') {
+      const group = channel.group;
+      if (
+        !channel.currentUserIsMember ||
+        !group?.currentUserIsMember ||
+        group.haveInvite ||
+        group.joinStatus
+      ) {
+        continue;
+      }
+    }
+    if (chat.unreadCount > 0 || channel.unread?.notify) {
+      unread.push(chat);
+    } else if (channel.lastPostAt) {
+      recent.push(chat);
+    }
+  }
+  // A read receipt can be newer than the last message. Don't let it move
+  // an old, just-cleared channel to the top of Recent activity.
+  unread.sort((a, b) => b.timestamp - a.timestamp);
+  recent.sort(
+    (a, b) => (b.channel.lastPostAt ?? 0) - (a.channel.lastPostAt ?? 0)
+  );
+  return [
+    { title: 'Unread', data: unread },
+    { title: 'Recent activity', data: recent.slice(0, 8) },
+  ].filter(({ data }) => data.length > 0);
+}
+
 export const THREAD_PAGE_LIMIT = 32;
 
 // The page supplies IDs, never preview text. Only per-post queries are

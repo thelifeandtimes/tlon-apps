@@ -16,7 +16,6 @@ import { useCallback, useMemo } from 'react';
 import { Platform } from 'react-native';
 
 import { openExternalBotSettings } from '../utils/botSettings';
-import { useSplitWidth } from '../features/passport/splitContext';
 
 import {
   TOP_LEVEL_DRAWER_ROUTES,
@@ -444,7 +443,6 @@ export function useNavigateToPost() {
 
 export function useNavigateBackFromPost() {
   const usesRootStack = useUsesRootStack();
-  const split = useSplitWidth() !== null;
   const navigation = useNavigation();
 
   return useCallback(
@@ -468,7 +466,7 @@ export function useNavigateBackFromPost() {
         navigation.goBack();
         return;
       }
-      const lastScreenWasActivity = isActivityBackTarget(previousRoute, split);
+      const lastScreenWasActivity = isActivityBackTarget(previousRoute);
       // @ts-expect-error - ChannelRoot is fine here.
       const lastScreenWasChannel = previousRoute?.name === 'ChannelRoot';
       const lastChannelWasChat =
@@ -542,7 +540,7 @@ export function useNavigateBackFromPost() {
         );
       }
     },
-    [navigation, usesRootStack, split]
+    [navigation, usesRootStack]
   );
 }
 
