@@ -22,6 +22,7 @@ type Props = {
   channelId: string;
   hostUserId?: string | null;
   onPress: (post: db.Post) => void;
+  unreadCounts?: ReadonlyMap<string, number>;
 };
 
 export const ThreadPane = memo(function ThreadPane({
@@ -31,6 +32,7 @@ export const ThreadPane = memo(function ThreadPane({
   channelId,
   hostUserId,
   onPress,
+  unreadCounts,
 }: Props) {
   const currentUser = useCurrentUserId();
   const contacts = useContactIndex();
@@ -45,13 +47,33 @@ export const ThreadPane = memo(function ThreadPane({
       currentPosts ?? null,
       channelId,
       currentUser,
-      { contacts, canReply, hostUserId }
+      { contacts, canReply, hostUserId, unreadCounts }
     );
+    if (unreadCounts) {
+      return [
+        {
+          title: 'Unread threads',
+          data: active.filter((p) => unreadCounts.get(p.id)),
+        },
+        {
+          title: 'Past threads',
+          data: active.filter((p) => !unreadCounts.get(p.id)),
+        },
+      ].filter(({ data }) => data.length);
+    }
     return [
       { title: 'Active threads', data: active },
       { title: 'Start a thread', data: recent },
     ].filter(({ data }) => data.length);
-  }, [canReply, channelId, contacts, currentUser, hostUserId, currentPosts]);
+  }, [
+    canReply,
+    channelId,
+    contacts,
+    currentUser,
+    hostUserId,
+    currentPosts,
+    unreadCounts,
+  ]);
 
   return (
     <SectionList
@@ -76,6 +98,7 @@ export const ThreadPane = memo(function ThreadPane({
       renderItem={({ item }) => (
         <ThreadRow
           post={item}
+          unread={unreadCounts?.get(item.id) ?? 0}
           selected={item.id === selectedId}
           onPress={onPress}
         />
@@ -91,7 +114,9 @@ export const ThreadPane = memo(function ThreadPane({
           <YStack padding="$l" gap="$m">
             <Text size="$label/l">No discussions yet</Text>
             <Text size="$label/m" color="$secondaryText">
-              Messages and their replies will appear here as you read.
+              {unreadCounts
+                ? 'Replies to messages in this channel will appear here.'
+                : 'Messages and their replies will appear here as you read.'}
             </Text>
           </YStack>
         )
@@ -102,11 +127,16 @@ export const ThreadPane = memo(function ThreadPane({
 
 function ThreadRow({
   post,
+  unread,
   selected,
   onPress,
-}: Pick<Props, 'onPress'> & { post: db.Post; selected: boolean }) {
+}: Pick<Props, 'onPress'> & {
+  post: db.Post;
+  selected: boolean;
+  unread: number;
+}) {
   const author = useContactName(post.authorId);
-  const count = post.replyCount ?? 0;
+  const count = Math.max(post.replyCount ?? 0, unread);
   return (
     <Pressable
       testID={`ThreadShortcut-${post.id}`}
@@ -140,6 +170,7 @@ function ThreadRow({
           <Icon type="Reply" size="$s" color="$positiveActionText" />
           <Text size="$label/s" color="$positiveActionText">
             {count} {count === 1 ? 'reply' : 'replies'}
+            {unread > 0 ? ` · ${unread} unread` : ''}
           </Text>
         </XStack>
       )}

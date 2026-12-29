@@ -36,8 +36,11 @@ export function ThreadReader({
   });
   const navigateToPost = useNavigateToPost();
   const openThread = useCallback(
-    (post: db.Post) => navigateToPost(post, { threadPage }),
-    [navigateToPost, threadPage]
+    (post: db.Post) =>
+      navigateToPost(post, {
+        threadPage: panel.threadAction ? [post.id] : threadPage,
+      }),
+    [navigateToPost, threadPage, panel.threadAction]
   );
 
   return (

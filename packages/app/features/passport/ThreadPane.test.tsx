@@ -104,3 +104,37 @@ it('follows replies, edits and hides without copying stale text from a loaded pa
   act(() => renderer.unmount());
   state.focused = true;
 });
+
+it('separates new replies from history without offering empty threads in the drawer', () => {
+  const post = { type: 'chat', channelId: '~mar', authorId: '~bud' } as db.Post;
+  state.rows = [
+    { ...post, id: 'unread', replyCount: 0 },
+    { ...post, id: 'old', replyCount: 4 },
+    { ...post, id: 'no-replies', replyCount: 0 },
+    { ...post, id: 'hidden', hidden: true, replyCount: 1 },
+  ];
+  let renderer!: ReactTestRenderer;
+  act(() => {
+    renderer = create(
+      <ThreadPane
+        channelId="~mar"
+        postIds={state.rows.map((p) => p.id)}
+        canReply={false}
+        unreadCounts={
+          new Map([
+            ['unread', 2],
+            ['hidden', 1],
+          ])
+        }
+        onPress={vi.fn()}
+      />
+    );
+  });
+  expect(
+    renderer.root.findByType('SectionList' as never).props.sections
+  ).toEqual([
+    { title: 'Unread threads', data: [state.rows[0]] },
+    { title: 'Past threads', data: [state.rows[1]] },
+  ]);
+  act(() => renderer.unmount());
+});

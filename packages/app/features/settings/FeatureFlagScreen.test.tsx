@@ -57,8 +57,9 @@ it.each(['ios', 'android'])(
       'Inbox',
       'Dock',
       'Threads',
+      'Split view',
     ]);
-    for (const index of [1, 2, 3, 0]) {
+    for (const index of [1, 2, 3, 4, 0]) {
       fixture.save.mockClear();
       act(() => rows()[index].onPress!());
       expect(rows().filter((row) => row.selected)).toEqual([rows()[index]]);
@@ -68,6 +69,7 @@ it.each(['ios', 'android'])(
         passportInbox: index === 1,
         passportDock: index === 2,
         passportThreads: index === 3,
+        passportSplit: index === 4,
       });
     }
     screen.close();

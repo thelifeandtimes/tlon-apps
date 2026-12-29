@@ -21,7 +21,7 @@ export function selectedChatId(chats: db.Chat[], channel: db.Channel) {
     : channel.groupId;
 }
 
-const THREAD_PAGE_LIMIT = 32;
+export const THREAD_PAGE_LIMIT = 32;
 
 // The page supplies IDs, never preview text. Only per-post queries are
 // refreshed when a message is edited, hidden, or gets another reply. Bound
@@ -65,10 +65,12 @@ export function threadDestinations(
     contacts,
     canReply,
     hostUserId,
+    unreadCounts,
   }: {
     contacts: Record<string, db.Contact> | null;
     canReply: boolean;
     hostUserId?: string | null;
+    unreadCounts?: ReadonlyMap<string, number>;
   }
 ) {
   const active: db.Post[] = [];
@@ -86,7 +88,7 @@ export function threadDestinations(
       !isVisibleChannelPost(post, currentUserId, channelId, hostUserId)
     )
       continue;
-    if (post.replyCount) {
+    if (post.replyCount || unreadCounts?.get(post.id)) {
       active.push(post);
     } else if (canReply && recent.length < 8) {
       // Conversation pages arrive newest first.

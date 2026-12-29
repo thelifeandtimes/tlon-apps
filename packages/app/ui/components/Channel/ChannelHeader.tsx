@@ -29,6 +29,7 @@ import {
 import { nativeHeaderScrollResetOptions } from '../../../navigation/nativeHeaderOptions';
 import { useInstalledNavigationOptions } from '../../../navigation/useInstalledNavigationOptions';
 import { useCurrentUserId } from '../../contexts/appDataContext';
+import { useThreadUnreads } from '../../contexts/threadUnreads';
 import {
   getChannelHost,
   getChannelTypeLabel,
@@ -179,6 +180,7 @@ const hiddenHeaderOptions = { headerShown: false };
 
 export function ChannelHeader({
   leadingAction,
+  threadAction,
   title,
   titleIcon,
   description,
@@ -205,6 +207,7 @@ export function ChannelHeader({
   post,
 }: {
   leadingAction?: ScreenHeaderAction;
+  threadAction?: ScreenHeaderAction;
   title: string;
   titleIcon?: React.ReactNode;
   description: string;
@@ -480,6 +483,11 @@ export function ChannelHeader({
     onTitlePress: hideIdentity ? undefined : handleTitlePress,
     useHorizontalTitleLayout: !isWindowNarrow,
   };
+  const threadUnreads = useThreadUnreads();
+  const hasUnreadThread =
+    threadAction &&
+    threadUnreads &&
+    Array.from(threadUnreads.values()).some((row) => (row.count ?? 0) > 0);
   const rightActions: ScreenHeaderAction[] = [
     {
       id: 'channel-search',
@@ -514,6 +522,16 @@ export function ChannelHeader({
       backgroundTint: contextLensOpen ? '$secondaryBackground' : undefined,
       visible: !!onToggleContextLens,
     },
+    ...(threadAction
+      ? [
+          {
+            ...threadAction,
+            badge: hasUnreadThread ? ' ' : undefined,
+            badgeTint: '$positiveActionText',
+            badgeRing: '$background',
+          },
+        ]
+      : []),
     {
       id: 'project-panel',
       icon: 'RightSidebar',

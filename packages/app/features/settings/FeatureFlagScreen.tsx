@@ -29,7 +29,7 @@ export function FeatureFlagScreen({ navigation }: Props) {
       key: 'passport-layout',
       title: 'Foldable layout',
       footer:
-        'Saved for this ship on this device. Tap the matching button in a chat to show or hide the panel.',
+        'Saved for this ship on this device. Split view uses one pane on the cover screen.',
       rows: [
         {
           key: 'off',

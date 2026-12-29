@@ -24,6 +24,14 @@ export const passportFeatures = {
     default: false,
     onlyTlon: false,
   },
+  passportSplit: {
+    label: 'Split view',
+    icon: 'PanelLeft',
+    description:
+      'Keep your inbox beside Activity or a chat. Tap the reply arrow to open threads.',
+    default: false,
+    onlyTlon: false,
+  },
 } as const;
 
 export type PassportMode = keyof typeof passportFeatures | 'off';
@@ -67,12 +75,13 @@ export function selectedLayout(flags: LayoutFlags): PassportMode {
   return passportModes.find((key) => flags[key] === true) ?? 'off';
 }
 
-// Change all three flags in one write, even after a damaged/old preference.
+// Change all flags in one write, even after a damaged/old preference.
 export function layoutFlags(mode: PassportMode) {
   return {
     passportInbox: mode === 'passportInbox',
     passportDock: mode === 'passportDock',
     passportThreads: mode === 'passportThreads',
+    passportSplit: mode === 'passportSplit',
   };
 }
 

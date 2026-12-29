@@ -1001,13 +1001,15 @@ export function Channel({
   );
   const goToPost = useCallback(
     (post: db.Post) => {
-      if (threadPage?.includes(post.id)) {
+      if (panel.threadAction) {
+        navigateToPost(post, { threadPage: [post.id] });
+      } else if (threadPage?.includes(post.id)) {
         navigateToPost(post, { threadPage });
       } else {
         navigateToPost(post);
       }
     },
-    [navigateToPost, threadPage]
+    [navigateToPost, threadPage, panel.threadAction]
   );
   const dockFloats = usesBotBauble || usesFloatingPinnedPostBanner;
   const floatingBannersHeight =
@@ -1015,6 +1017,7 @@ export function Channel({
   // The same actions the navigation header shows for this conversation.
   const botBaubleActions = useMemo<BotBaubleAction[]>(
     () => [
+      ...(panel.threadAction ? [panel.threadAction] : []),
       {
         id: 'channel-search',
         icon: 'Search',
@@ -1046,6 +1049,7 @@ export function Channel({
         : []),
     ],
     [
+      panel.threadAction,
       contextLensActive,
       contextLensAvailable,
       goToContextLensRuns,
@@ -1145,6 +1149,7 @@ export function Channel({
                         ) : (
                           <ChannelHeader
                             leadingAction={panel.action}
+                            threadAction={panel.threadAction}
                             channel={channel}
                             botRestarting={botRestarting}
                             group={group}

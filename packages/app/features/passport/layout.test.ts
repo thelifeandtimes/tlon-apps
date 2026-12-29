@@ -12,6 +12,13 @@ import {
 describe('passport preferences', () => {
   it('leaves existing installations on the original layout', () => {
     expect(selectedLayout({})).toBe('off');
+    expect(selectedLayout({ passportThreads: true })).toBe('passportThreads');
+    expect(layoutFlags('passportSplit')).toEqual({
+      passportInbox: false,
+      passportDock: false,
+      passportThreads: false,
+      passportSplit: true,
+    });
   });
 
   it('switches modes and clears them in one update', () => {

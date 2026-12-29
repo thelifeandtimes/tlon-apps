@@ -54,6 +54,7 @@ vi.mock('./usePassportLayout', () => ({
 }));
 vi.mock('./ChatPane', () => ({ ChatPane: 'ChatPane' }));
 vi.mock('./ThreadPane', () => ({ ThreadPane: 'ThreadPane' }));
+vi.mock('./ThreadDrawer', () => ({ ThreadDrawer: 'ThreadDrawer' }));
 
 setupReactTestEnvironment();
 
@@ -277,6 +278,32 @@ it('closes the thread picker when the channel is no longer readable', () => {
   expect(panel.action).toBeUndefined();
   expect(panel.showSheet).toBe(false);
   expect(panel.side).toBe(0);
+});
+
+it('opens Split threads only on demand and leaves the composer in place', () => {
+  state.mode = 'passportSplit';
+  resize(280);
+  expect(panel.side).toBe(0);
+  expect(panel.action).toBeUndefined();
+  expect(panel.threadAction?.icon).toBe('Reply');
+  expect(panel.showSheet).toBe(false);
+  act(() => panel.threadAction?.onPress());
+  const drawer = () => renderer.root.findByType('ThreadDrawer' as never);
+  expect(drawer().props.channelId).toBe('~nec');
+  act(() => drawer().props.onPress({ id: 'first' }));
+  expect(open).not.toHaveBeenCalled();
+  expect(panel.showSheet).toBe(false);
+  resize(0);
+  act(() => panel.threadAction?.onPress());
+  act(() => drawer().props.onPress({ id: 'older' }));
+  expect(open).toHaveBeenCalledWith({ id: 'older' });
+  expect(panel.showSheet).toBe(false);
+  act(() => panel.threadAction?.onPress());
+  state.editing = true;
+  resize(270);
+  expect(panel.threadAction).toBeUndefined();
+  expect(panel.showSheet).toBe(false);
+  expect(mounted).toHaveBeenCalledTimes(1);
 });
 
 it('keeps edits and side clearance across Standard and a newly selected layout', () => {

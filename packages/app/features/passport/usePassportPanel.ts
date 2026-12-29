@@ -26,6 +26,8 @@ export function usePassportPanel({
   const [collapsedMode, setCollapsedMode] = useState<PassportMode | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const collapsed = collapsedMode === mode;
+  const split = mode === 'passportSplit';
+  const threadMode = split || mode === 'passportThreads';
   if (collapsedMode && !collapsed) setCollapsedMode(null);
 
   // An edit is temporary and belongs to the mounted conversation. Wait
@@ -33,10 +35,12 @@ export function usePassportPanel({
   const active =
     enabled &&
     !editing &&
-    (!threadOnly || mode === 'passportThreads') &&
+    (!threadOnly || threadMode) &&
     mode !== 'off' &&
-    (mode !== 'passportThreads' || threads !== 'none');
-  const wide = active && pane > 0;
+    (!threadMode || threads !== 'none');
+  // Split view owns its inbox outside the navigator. Its thread drawer
+  // never takes any space away from the conversation.
+  const wide = active && !split && pane > 0;
   const inline = active && mode === 'passportDock' && !wide && height >= 500;
   const showSide = wide && !collapsed;
   const showStrip = inline && !collapsed && !keyboardVisible;
@@ -64,7 +68,7 @@ export function usePassportPanel({
   const visible = showSide || showStrip;
   const action = useMemo(
     () =>
-      active
+      active && !split
         ? {
             id: 'passport',
             icon: passportFeatures[mode].icon,
@@ -75,11 +79,25 @@ export function usePassportPanel({
             tint: visible ? '$positiveActionText' : undefined,
           }
         : undefined,
-    [active, mode, toggle, visible]
+    [active, mode, toggle, visible, split]
+  );
+  const threadAction = useMemo(
+    () =>
+      active && split
+        ? {
+            id: 'split-threads',
+            icon: 'Reply' as const,
+            label: 'Unread and past threads',
+            onPress: toggle,
+            testID: 'SplitThreadsButton',
+          }
+        : undefined,
+    [active, split, toggle]
   );
 
   return {
     action,
+    threadAction,
     canReply: threads === 'reply',
     mode,
     left,

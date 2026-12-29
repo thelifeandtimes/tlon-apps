@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View, XStack, YStack } from 'tamagui';
 
 import { ChatPane } from './ChatPane';
+import { ThreadDrawer } from './ThreadDrawer';
 import { ThreadPane } from './ThreadPane';
 import type { PassportPanel } from './usePassportPanel';
 import { BookTitlePage } from './windowLayout';
@@ -143,78 +144,90 @@ export function ConversationFrame({
           {children}
         </BookTitlePage.Provider>
       </View>
-      {showSheet && (
-        <Modal
-          supportedOrientations={MODAL_ORIENTATIONS}
-          transparent
-          visible
-          animationType="fade"
-          onRequestClose={dismissPicker}
-          statusBarTranslucent
-        >
-          <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-            <YStack
-              flex={1}
-              justifyContent="flex-end"
-              backgroundColor="$mediaScrim"
-              paddingTop={insets.top + (panel.keyboardVisible ? 0 : 12)}
-              paddingLeft={insets.left}
-              paddingRight={insets.right}
-            >
-              <Pressable
-                position="absolute"
-                inset={0}
-                onPress={dismissPicker}
-                accessibilityLabel="Dismiss"
-                accessibilityRole="button"
-              />
+      {showSheet && mode === 'passportSplit' ? (
+        <ThreadDrawer
+          key={channel.id}
+          channelId={channel.id}
+          chatWidth={panel.chatWidth}
+          hostUserId={hostUserId}
+          selectedId={currentThreadId}
+          onPress={openThread}
+          onClose={closeSheet}
+        />
+      ) : (
+        showSheet && (
+          <Modal
+            supportedOrientations={MODAL_ORIENTATIONS}
+            transparent
+            visible
+            animationType="fade"
+            onRequestClose={dismissPicker}
+            statusBarTranslucent
+          >
+            <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
               <YStack
-                accessibilityViewIsModal
-                testID="PassportSheet"
-                alignSelf="center"
-                width="100%"
-                maxWidth={520}
-                height={panel.keyboardVisible ? '100%' : '86%'}
-                backgroundColor="$background"
-                borderTopLeftRadius="$2xl"
-                borderTopRightRadius="$2xl"
-                paddingHorizontal="$m"
-                paddingBottom={panel.keyboardVisible ? 0 : insets.bottom}
+                flex={1}
+                justifyContent="flex-end"
+                backgroundColor="$mediaScrim"
+                paddingTop={insets.top + (panel.keyboardVisible ? 0 : 12)}
+                paddingLeft={insets.left}
+                paddingRight={insets.right}
               >
-                {threads && (
-                  <XStack
-                    alignItems="center"
-                    justifyContent="space-between"
-                    paddingLeft="$m"
-                    paddingTop="$s"
-                  >
-                    <Text
-                      accessibilityRole="header"
-                      size="$label/l"
-                      fontWeight="600"
-                      flex={1}
-                      numberOfLines={1}
+                <Pressable
+                  position="absolute"
+                  inset={0}
+                  onPress={dismissPicker}
+                  accessibilityLabel="Dismiss"
+                  accessibilityRole="button"
+                />
+                <YStack
+                  accessibilityViewIsModal
+                  testID="PassportSheet"
+                  alignSelf="center"
+                  width="100%"
+                  maxWidth={520}
+                  height={panel.keyboardVisible ? '100%' : '86%'}
+                  backgroundColor="$background"
+                  borderTopLeftRadius="$2xl"
+                  borderTopRightRadius="$2xl"
+                  paddingHorizontal="$m"
+                  paddingBottom={panel.keyboardVisible ? 0 : insets.bottom}
+                >
+                  {threads && (
+                    <XStack
+                      alignItems="center"
+                      justifyContent="space-between"
+                      paddingLeft="$m"
+                      paddingTop="$s"
                     >
-                      Threads
-                    </Text>
-                    <Pressable
-                      minHeight={48}
-                      justifyContent="center"
-                      paddingHorizontal="$m"
-                      accessibilityRole="button"
-                      onPress={closeSheet}
-                    >
-                      <Text size="$label/l" color="$positiveActionText">
-                        Done
+                      <Text
+                        accessibilityRole="header"
+                        size="$label/l"
+                        fontWeight="600"
+                        flex={1}
+                        numberOfLines={1}
+                      >
+                        Threads
                       </Text>
-                    </Pressable>
-                  </XStack>
-                )}
-                {content}
+                      <Pressable
+                        minHeight={48}
+                        justifyContent="center"
+                        paddingHorizontal="$m"
+                        accessibilityRole="button"
+                        onPress={closeSheet}
+                      >
+                        <Text size="$label/l" color="$positiveActionText">
+                          Done
+                        </Text>
+                      </Pressable>
+                    </XStack>
+                  )}
+                  {content}
+                </YStack>
               </YStack>
-            </YStack>
-          </KeyboardAvoidingView>
-        </Modal>
+            </KeyboardAvoidingView>
+          </Modal>
+        )
       )}
     </XStack>
   );
