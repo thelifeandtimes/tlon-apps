@@ -2,7 +2,7 @@
 
 Open **Settings → Experimental features → Foldable layout** in the native app. The selection applies immediately and is local to the current ship on this device. Choose **Standard** to return to the original list and conversation. All modes allow rotation and resizing. There is no hardware allowlist.
 
-To try **Split view**, choose it here even if you previously used Inbox, Dock or Threads. Existing preferences survive an update. Pin a few workspaces, leave at least one unpinned and pick a channel with replies. Return to Home to start with the Activity preview.
+To try **Split view**, choose it here even if you previously used Inbox, Dock or Threads. Existing preferences survive an update. Pin a few workspaces, leave at least one unpinned and pick a channel with replies. Tap Home to see unread channels and recent conversations.
 
 For comparison, **Inbox**, **Dock** and **Threads** each put a single panel beside the conversation. Their matching header button hides and restores the panel on a wide screen or brings up its compact control on the cover. While you edit a message, the app hides shortcuts that would replace the editor.
 
@@ -19,30 +19,35 @@ On a Galaxy Z Fold, check **Settings → Display → Continue apps on cover scre
 
 ## Split view
 
-Choose Split view to switch workspaces without leaving the conversation screen. Small, labeled avatars keep the pinned section short. The channel strip moves to the top of the conversation, leaving the bottom edge for the composer. Threads slide in over the chat so the message column stays the same width.
+Choose Split view to keep the inbox on the left as you move between workspaces. Home shows individual conversations that need attention, including unpinned channels inside a workspace. The bell takes you to the full notification feed.
 
-1. **Start at Home.** Unfold with no chat open. The left pane holds the ship switcher, search, add, filters, pinned avatars and recent chats. The right pane previews Activity. Try **With others** and **Messages**. Only the inbox changes. Tap the bell to open Activity and mark the feed as seen.
-2. **Open a workspace.** Tap a pinned avatar or a row. Swipe through the shortcuts below the right header, then tap another channel. The first shortcut takes you back to the main chat. The strip hides while typing to leave room for messages. The menu at top right opens the full channel list.
-3. **Catch up on replies.** Tap the reply arrow beside the channel menu. A dot indicates new activity. Choose an unread or past thread, or dismiss with **Done**, a tap outside or Android Back. Start a reply, close the phone and reopen it. Verify the same parent and draft. Use Back to return to the chat.
-4. **Make room.** Tap the panel icon beside the ship name to collapse the inbox. Navigation stays at the bottom left. Tap the panel icon again to expand it and keep reading. Tap Home to return to Activity with the inbox open. On a divided display with a physical gap, the inbox stays on its own page to keep the chat clear of the hinge. The cover uses one pane, with the same channel strip and thread button.
-5. **Try a form without sending anything.** Tap **+ → New custom workspace → Basic workspace** and type a name. Fold, unfold and check the name. Dismiss the form. Repeat with a search under **+ → New Message**. The sheet stays open with the same search text and results.
+1. **Compare Home and Activity.** Unfold with no chat open. Try **With others** and **Messages** in the inbox. These filters affect only the left pane. Tap an unread channel in Home to go straight to its messages. Home also shows up to eight recent conversations below the unread list. The bell opens **All**, **Mentions** and **Replies** and marks the feed as seen.
+2. **Find a message.** Select a group on the left. The magnifier above the chat searches that workspace. The one above the inbox searches the ship. Check the scope below the search bar, then use Back to return to the chat. In a gallery or notebook, use the magnifier in **Channels** for a workspace search.
+3. **Switch channels.** Swipe the shortcuts below the title. On a sibling channel the first shortcut takes you back to the main chat. The strip hides while typing. Tap the rightmost panel button or swipe left on messages to open **Channels**. Pick a channel, or close the sidebar with **×**, a tap on the exposed chat, a rightward swipe or Android Back. With Channels open, the header bell shows activity just for that workspace.
+4. **Catch up on threads.** Tap the reply arrow by the channel button. A dot indicates new activity. Choose an unread or past thread, or dismiss with **Done**, a tap outside or Android Back. Start a reply, close the phone and reopen it. Verify the same parent and draft.
+5. **Make room.** Tap the panel icon beside the ship name. Navigation stays at bottom left when the inbox collapses. Tap the icon again to expand it. Home also expands the inbox. If a physical gap divides the display, each pane stays on its own page. The cover shows one pane with the same channel shortcuts and drawers.
+6. **Try a form without sending anything.** Tap **+ → New custom workspace → Basic workspace** and type a name. Fold, unfold and check the name. Dismiss the form. Repeat with a search under **+ → New Message**. The sheet stays open with the same search text and results.
 
-| Home and Activity | Selected workspace |
+| Home | Bell |
 | --- | --- |
-| <img src="docs/passport/split-activity.webp" alt="Compact inbox beside the Activity feed" width="420"> | <img src="docs/passport/split-chat.webp" alt="Workspace open with channel shortcuts above the chat" width="420"> |
+| <img src="docs/passport/split-home.webp" alt="Unread and recent conversations beside the inbox" width="420"> | <img src="docs/passport/split-activity.webp" alt="Activity with All, Mentions and Replies beside the same inbox" width="420"> |
+| **Workspace chat** | **Channel sidebar** |
+| <img src="docs/passport/split-chat.webp" alt="Search, Threads and Channels at the upper right of the chat" width="420"> | <img src="docs/passport/split-channel-menu.webp" alt="Narrow Channels sidebar at the right edge with the chat still visible" width="420"> |
+| **Workspace search** | **Workspace activity** |
+| <img src="docs/passport/split-search.webp" alt="Results for trail across three channels in Field notes" width="420"> | <img src="docs/passport/split-workspace-activity.webp" alt="Activity for Field notes with the inbox still available" width="420"> |
 | **Unread and past threads** | **Collapsed inbox** |
 | <img src="docs/passport/split-threads.webp" alt="On-demand discussions over the right side of the chat" width="420"> | <img src="docs/passport/split-rail.webp" alt="Chat with navigation tucked into the lower left" width="420"> |
 
-The drawer shows up to 32 discussions per page from the current channel's local history, with unread activity first. A reaction can count as new activity even if there are no replies. Use **Next** and **Previous** to page through older discussions. If the device is missing a group thread's original message, **Load older threads** requests up to four at a time. In a DM or group DM, fetching a missing message requires its author's identity, so those threads become available after the messages sync.
+The Threads drawer shows up to 32 discussions per page from the current channel's local history, with unread activity first. A reaction can count as new activity even if there are no replies. Use **Next** and **Previous** to page through older discussions. If the device is missing a group thread's original message, **Load older threads** requests up to four at a time. In a DM or group DM, fetching a missing message requires its author's identity, so those threads become available after the messages sync.
 
 <details>
 <summary>Compare swiping the shortcuts with opening the channel menu</summary>
 
-Swipe left on the shortcut row until the last channel appears. The conversation stays in place, even if you swipe again at the end. Press and hold a shortcut to see its actions. Then swipe left on the messages, or tap the menu next to the reply arrow, to open the full list of channels.
+Swipe left on the shortcuts until the last channel appears. The conversation stays in place, even if you swipe again at the end. Press and hold a shortcut to see its actions. Then swipe left on the messages. Channels slides in from the right, leaving part of the chat available to dismiss it. A workspace with a channel called **General** uses that name in both places.
 
-| Scrolled to Reading list | Full channel menu |
+| Scrolled to Reading list | Channel sidebar on the cover |
 | --- | --- |
-| <img src="docs/passport/split-scrolled.webp" alt="Last channel visible with the same messages below" width="420"> | <img src="docs/passport/split-channel-menu.webp" alt="Channel menu open on the right with the inbox available" width="420"> |
+| <img src="docs/passport/split-scrolled.webp" alt="Last channel visible with the same messages below" width="420"> | <img src="docs/passport/split-cover-menu.webp" alt="Channel sidebar beside a draft on the cover" width="190"> |
 
 </details>
 
@@ -93,6 +98,8 @@ This layout keeps the discussion list beside the chat or its replies. It is a lo
 
 ## What changes on a fold
 
+- Home reuses the inbox query for readable channels and DMs. It skips pending invitations, keeps unread channels first and sorts the eight recent rows by last post time. The notification feed and its seen marker belong to Activity.
+- Channels slides over the conversation without moving the composer. It takes about half of a typical inner pane, caps its usable width at 336 points or dp, and leaves at least 56 for tapping the exposed chat on a narrow cover.
 - The React Native stack owns one conversation and composer. Adding, moving or hiding the side panel preserves that subtree. Switching ships still follows the [multi-ship lifecycle](MULTI_SHIP.md).
 - At 600 usable points or dp, a flat window can fit a 240-unit list and a 360-unit conversation. Large type can require more room. The Dock needs 76 units. The keyboard changes the available height without deciding whether a two-column conversation fits.
 - A native reserved-regions provider reports separating vertical divisions relative to the window. Each pane gets its own page with space around the hinge. If the pages are too narrow, use the compact controls. Ordinary windows and tabletop poses use the available width. Side safe areas, including the iPhone Duo rail, are excluded before sizing.
@@ -135,7 +142,9 @@ Android instrumentation ran against an isolated build with local test data. The 
 
 Additional cases covered a short landscape window, larger text, pinned tabs, message actions, galleries, notebook editing, light and dark themes, and switching between discussions. A separate run covered the unseeded sign-in screens. A density-change test resized the chat with the keyboard open, moved an Inbox filter from the cover to the inner display, and checked the draft and Send button after reopening.
 
-Split view checks included the transition from 599 to 600 dp, a 2000 × 1510 window at 385 dpi, 130% and 170% system text, and a simulated separating fold. The Activity badge stayed visible during the preview and cleared on opening Activity. The thread checks covered an older page, hidden messages, new activity without a reply and an offline retry. The Android tests also checked swipes on the channel strip and in the chat, long presses, and preserving a workspace name and contact search across display changes.
+Split view checks included the transition from 599 to 600 dp, a 2000 × 1510 window at 385 dpi, 130% and 170% system text, and a simulated separating fold. The Activity badge stayed visible on Home and cleared on opening the bell. The thread checks covered an older page, hidden messages, new activity without a reply and an offline retry. The Android tests also checked swipes on the channel strip and in the chat, long presses, and preserving a workspace name and contact search across display changes.
+
+An additional Android run started with an empty inbox, then populated it and changed unread counts without restarting the app. It checked that Home excludes pending invites and unavailable channels, hides blocked and hidden message text and keeps notification-only dots even without an unread count. Workspace search found matches in three channels. Switching to the inbox magnifier returned the scope to the whole ship.
 
 On iOS, the 16e simulator ran Split view, Inbox, Dock and Threads in portrait and landscape. Tests also opened the ship tray, gallery and notebook editor. For the book layout, the test injected a fold into the same context used for native window measurements.
 
