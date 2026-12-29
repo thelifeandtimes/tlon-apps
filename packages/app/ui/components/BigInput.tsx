@@ -801,10 +801,10 @@ export function BigInput({
                 <View
                   position="absolute"
                   bottom={toolsBottom}
-                  right={64}
+                  right={72}
                   zIndex={1000}
                   width={isMarkdownMode ? 180 : 310}
-                  maxWidth={Math.max(0, room.width - 72)}
+                  maxWidth={Math.max(0, room.width - 80)}
                   shadowColor={theme.primaryText.val}
                   shadowOffset={{ width: 0, height: 2 }}
                   shadowOpacity={0.1}
@@ -856,6 +856,9 @@ export function BigInput({
                   bottom={toolsBottom}
                   right={16}
                   testID="NotebookFormatting"
+                  width={48}
+                  height={48}
+                  padding={0}
                   accessibilityRole="button"
                   accessibilityLabel={
                     showFormatMenu ? 'Hide formatting' : 'Show formatting'

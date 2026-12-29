@@ -302,7 +302,9 @@ describe('AttachmentSheet modal handoffs', () => {
     const tools = tree.root.findByProps({ testID: 'NotebookFormatting' });
     expect(tools.props.bottom).toBe(6);
     act(() => tools.props.onPress());
-    expect(tree.root.findByType(InputToolbar).parent?.props.maxWidth).toBe(248);
+    const menu = tree.root.findByType(InputToolbar).parent!.props;
+    expect(menu.maxWidth + menu.right).toBe(320 - 8);
+    expect(menu.right).toBe(tools.props.width + tools.props.right + 8);
     mocks.keyboard = false;
     resize(872, 544);
     expect(title().props.value).toBe('My draft');
