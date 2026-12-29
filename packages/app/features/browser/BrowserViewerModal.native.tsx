@@ -1,4 +1,4 @@
-import { Button, Text } from '@tloncorp/ui';
+import { Button, MODAL_ORIENTATIONS, Text } from '@tloncorp/ui';
 import { useRef, useState } from 'react';
 import { Alert, Modal } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -112,6 +112,7 @@ export function BrowserViewerModal({
 
   return (
     <Modal
+      supportedOrientations={MODAL_ORIENTATIONS}
       visible
       animationType="slide"
       statusBarTranslucent

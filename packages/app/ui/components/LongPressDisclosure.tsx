@@ -1,4 +1,4 @@
-import { TlonText } from '@tloncorp/ui';
+import { MODAL_ORIENTATIONS, TlonText } from '@tloncorp/ui';
 import { useState } from 'react';
 import { Modal, Pressable } from 'react-native';
 import { View, YStack } from 'tamagui';
@@ -22,6 +22,7 @@ export function LongPressDisclosure({
       </Pressable>
 
       <Modal
+        supportedOrientations={MODAL_ORIENTATIONS}
         visible={showFullText}
         transparent
         animationType="fade"

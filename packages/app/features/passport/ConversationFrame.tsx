@@ -1,5 +1,5 @@
 import type * as db from '@tloncorp/shared/db';
-import { Pressable, Text } from '@tloncorp/ui';
+import { MODAL_ORIENTATIONS, Pressable, Text } from '@tloncorp/ui';
 import { type ReactNode, useCallback } from 'react';
 import { Keyboard, Modal, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -115,6 +115,7 @@ export function ConversationFrame({
       </View>
       {showSheet && (
         <Modal
+          supportedOrientations={MODAL_ORIENTATIONS}
           transparent
           visible
           animationType="fade"

@@ -9,7 +9,7 @@ import {
   shipProfiles,
   type ShipDirectory,
 } from '@tloncorp/app/lib/shipProfiles';
-import { UrbitSigil } from '@tloncorp/ui';
+import { MODAL_ORIENTATIONS, UrbitSigil } from '@tloncorp/ui';
 import {
   addNotificationResponseReceivedListener,
   clearLastNotificationResponseAsync,
@@ -259,6 +259,7 @@ function ShipPicker({
 
   return (
     <Modal
+      supportedOrientations={MODAL_ORIENTATIONS}
       transparent
       animationType="fade"
       visible

@@ -8,6 +8,7 @@ import {
 } from '@tloncorp/app/ui';
 import { createDevLogger } from '@tloncorp/shared';
 import { useCurrentSession } from '@tloncorp/shared/store';
+import { MODAL_ORIENTATIONS } from '@tloncorp/ui';
 import { Accelerometer } from 'expo-sensors';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -123,6 +124,7 @@ export function usePoorUxShakeReport() {
 
   const modal = (
     <Modal
+      supportedOrientations={MODAL_ORIENTATIONS}
       visible={visible}
       transparent
       animationType="fade"

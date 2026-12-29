@@ -32,7 +32,11 @@ vi.mock('tamagui', () => ({
   XStack: 'XStack',
   YStack: 'YStack',
 }));
-vi.mock('@tloncorp/ui', () => ({ Pressable: 'Pressable', Text: 'Text' }));
+vi.mock('@tloncorp/ui', () => ({
+  MODAL_ORIENTATIONS: ['portrait', 'landscape'],
+  Pressable: 'Pressable',
+  Text: 'Text',
+}));
 vi.mock('./usePassportLayout', () => ({
   usePassportLayout: () => ({
     mode: state.mode,
@@ -100,6 +104,9 @@ afterEach(() => {
 
 it('hands off the picker to a pane and back without remounting the composer or reviving the sheet', () => {
   act(() => panel.action?.onPress());
+  expect(
+    renderer.root.findByType('Modal' as never).props.supportedOrientations
+  ).toContain('landscape');
   expect(
     renderer.root.findAllByProps({ testID: 'PassportSheet' })
   ).toHaveLength(1);
