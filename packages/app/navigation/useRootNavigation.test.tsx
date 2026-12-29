@@ -1,3 +1,4 @@
+import { createRef, useImperativeHandle } from 'react';
 import { act, create } from 'react-test-renderer';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -50,15 +51,17 @@ function Probe() {
 
 describe('useRootNavigation', () => {
   it('keeps the thread index on sibling hops and omits it on ordinary navigation', () => {
-    let openThread!: ReturnType<typeof useRootNavigation>['navigateToPost'];
+    const navigation = createRef<ReturnType<typeof useRootNavigation>>();
     function ThreadProbe() {
-      openThread = useRootNavigation().navigateToPost;
+      const actions = useRootNavigation();
+      useImperativeHandle(navigation, () => actions);
       return null;
     }
     let renderer!: ReturnType<typeof create>;
     act(() => {
       renderer = create(<ThreadProbe />);
     });
+    const openThread = navigation.current!.navigateToPost;
     const post = { id: 'first', authorId: '~nec', channelId: '~nec' };
     const threadPage = ['first', 'second'];
     openThread(post, { threadPage });

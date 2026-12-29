@@ -307,36 +307,15 @@ function PostScreenViewContent({
   const [mode, setMode] = useState<'single' | 'carousel'>(preferredMode);
   if (!editingPost && mode !== preferredMode) setMode(preferredMode);
 
-  const showEdit = useMemo(() => {
-    // For notebook posts, only show edit button in single mode
-    if (channel.type === 'notebook' && mode !== 'single') {
-      return false;
-    }
-
-    // For gallery posts, allow editing in both single and carousel modes
-    // since we're editing the currently focused post in the carousel
-    if (channel.type === 'gallery' || mode === 'single') {
-      return (
-        !!parentPost &&
-        !parentPost.isDeleted &&
-        !editingPost &&
-        negotiationMatch &&
-        (channel.type === 'notebook' || channel.type === 'gallery') &&
-        (parentPost?.authorId === currentUserId || currentUserIsAdmin)
-      );
-    }
-
-    return false;
-  }, [
-    mode,
-    editingPost,
-    negotiationMatch,
-    channel.type,
-    parentPost?.isDeleted,
-    parentPost?.authorId,
-    currentUserId,
-    currentUserIsAdmin,
-  ]);
+  // A swipe changes which gallery post the header edits, even before a fold.
+  const showEdit =
+    !!parentPost &&
+    !parentPost.isDeleted &&
+    !editingPost &&
+    negotiationMatch &&
+    (channel.type === 'gallery' ||
+      (channel.type === 'notebook' && mode === 'single')) &&
+    (parentPost.authorId === currentUserId || currentUserIsAdmin);
 
   const handleEditPress = useCallback(() => {
     setEditingPost?.(parentPost ?? undefined);
