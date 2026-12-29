@@ -5,7 +5,7 @@ import {
 } from '@tloncorp/shared';
 import { NavigationContext } from '@react-navigation/native';
 import * as db from '@tloncorp/shared/db';
-import { useContact } from '@tloncorp/shared/store';
+import { useContact, useChannelThreadStatus } from '@tloncorp/shared/store';
 import { useIsWindowNarrow } from '@tloncorp/ui';
 import {
   Fragment,
@@ -29,7 +29,6 @@ import {
 import { nativeHeaderScrollResetOptions } from '../../../navigation/nativeHeaderOptions';
 import { useInstalledNavigationOptions } from '../../../navigation/useInstalledNavigationOptions';
 import { useCurrentUserId } from '../../contexts/appDataContext';
-import { useThreadUnreads } from '../../contexts/threadUnreads';
 import {
   getChannelHost,
   getChannelTypeLabel,
@@ -483,11 +482,9 @@ export function ChannelHeader({
     onTitlePress: hideIdentity ? undefined : handleTitlePress,
     useHorizontalTitleLayout: !isWindowNarrow,
   };
-  const threadUnreads = useThreadUnreads();
-  const hasUnreadThread =
-    threadAction &&
-    threadUnreads &&
-    Array.from(threadUnreads.values()).some((row) => (row.count ?? 0) > 0);
+  const { data: threadStatus } = useChannelThreadStatus(
+    threadAction ? channel.id : undefined
+  );
   const rightActions: ScreenHeaderAction[] = [
     {
       id: 'channel-search',
@@ -526,7 +523,7 @@ export function ChannelHeader({
       ? [
           {
             ...threadAction,
-            badge: hasUnreadThread ? ' ' : undefined,
+            badge: threadStatus?.hasUnread ? ' ' : undefined,
             badgeTint: '$positiveActionText',
             badgeRing: '$background',
           },

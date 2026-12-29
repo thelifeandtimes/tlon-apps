@@ -5692,6 +5692,35 @@ describe('thread unreads by channel', () => {
       threads: [{ id: '0003', unreadCount: null }],
       hasMore: false,
     });
+    expect(await queries.getChannelThreadStatus({ channelId })).toEqual({
+      hasUnread: true,
+      missing: [],
+    });
+  });
+
+  test('only identifies missing threads that are eligible to load', async () => {
+    const [hidden, deleted, blocked, absent] = getRangedPosts(channelId, 1, 5);
+    await queries.insertContacts([{ id: '~blocked', isBlocked: true }]);
+    await queries.insertChannelPosts({
+      posts: [
+        { ...hidden, hidden: true },
+        { ...deleted, isDeleted: true },
+        { ...blocked, authorId: '~blocked' },
+      ],
+    });
+    await queries.insertThreadUnreads([
+      threadUnread(hidden.id),
+      threadUnread(deleted.id),
+      threadUnread(blocked.id),
+      threadUnread('read', { count: 0, notify: true }),
+      threadUnread('another-channel', { channelId: 'chat/~zod/other' }),
+    ]);
+    const status = () => queries.getChannelThreadStatus({ channelId });
+    expect(await status()).toEqual({ hasUnread: false, missing: [] });
+    await queries.insertThreadUnreads([threadUnread(absent.id)]);
+    expect(await status()).toEqual({ hasUnread: true, missing: [absent.id] });
+    await queries.insertChannelPosts({ posts: [absent] });
+    expect(await status()).toEqual({ hasUnread: true, missing: [] });
   });
 
   test('excludeRead drops threads with no unread activity', async () => {

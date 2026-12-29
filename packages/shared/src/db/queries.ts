@@ -7792,6 +7792,47 @@ export const getThreadUnreadsByChannel = createReadQuery(
   ['threadUnreads']
 );
 
+function visibleThreadParent(channelId: string) {
+  return and(
+    eq($posts.channelId, channelId),
+    eq($posts.type, 'chat'),
+    isNull($posts.parentId),
+    or(isNull($posts.isDeleted), eq($posts.isDeleted, false)),
+    or(isNull($posts.hidden), eq($posts.hidden, false)),
+    or(isNull($posts.isSequenceStub), eq($posts.isSequenceStub, false)),
+    or(isNull($posts.deliveryStatus), eq($posts.deliveryStatus, 'sent')),
+    not(authorIsBlocked($posts.authorId))
+  );
+}
+
+// Start at the unread index. Missing parents are different from a post
+// the viewer hid or blocked. Never offer to fetch the latter again.
+export const getChannelThreadStatus = createReadQuery(
+  'getChannelThreadStatus',
+  async ({ channelId }: { channelId: string }, ctx: QueryCtx) => {
+    const rows = await ctx.db
+      .select({ threadId: $threadUnreads.threadId, parentId: $posts.id })
+      .from($threadUnreads)
+      .leftJoin($posts, eq($posts.id, $threadUnreads.threadId))
+      .where(
+        and(
+          eq($threadUnreads.channelId, channelId),
+          gt($threadUnreads.count, 0),
+          isNotNull($threadUnreads.threadId),
+          or(isNull($posts.id), visibleThreadParent(channelId))
+        )
+      )
+      .orderBy(desc($threadUnreads.updatedAt));
+    return {
+      hasUnread: rows.length > 0,
+      missing: rows.flatMap(({ parentId, threadId }) =>
+        !parentId && threadId ? [threadId] : []
+      ),
+    };
+  },
+  ['posts', 'threadUnreads', 'contacts']
+);
+
 // Use the same composite key as the unread overlay. A recently active
 // discussion can have a parent far outside the loaded conversation page.
 // Keep this index small: the rows themselves use per-post invalidation.
@@ -7818,15 +7859,8 @@ export const getChannelThreadPage = createReadQuery(
       )
       .where(
         and(
-          eq($posts.channelId, channelId),
-          eq($posts.type, 'chat'),
-          isNull($posts.parentId),
-          or(gt($posts.replyCount, 0), unread),
-          or(isNull($posts.isDeleted), eq($posts.isDeleted, false)),
-          or(isNull($posts.hidden), eq($posts.hidden, false)),
-          or(isNull($posts.isSequenceStub), eq($posts.isSequenceStub, false)),
-          or(isNull($posts.deliveryStatus), eq($posts.deliveryStatus, 'sent')),
-          not(authorIsBlocked($posts.authorId))
+          visibleThreadParent(channelId),
+          or(gt($posts.replyCount, 0), unread)
         )
       )
       .orderBy(

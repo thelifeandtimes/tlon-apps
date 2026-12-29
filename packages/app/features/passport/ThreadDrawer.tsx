@@ -1,5 +1,10 @@
+import { isGroupChannelId } from '@tloncorp/api/client';
 import type * as db from '@tloncorp/shared/db';
-import { useChannelThreadPage } from '@tloncorp/shared/store';
+import {
+  syncThreadPosts,
+  useChannelThreadStatus,
+  useChannelThreadPage,
+} from '@tloncorp/shared/store';
 import { MODAL_ORIENTATIONS, Pressable, Text } from '@tloncorp/ui';
 import { useMemo, useState } from 'react';
 import { Modal, StyleSheet, useWindowDimensions } from 'react-native';
@@ -34,6 +39,8 @@ export function ThreadDrawer({
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [offset, setOffset] = useState(0);
+  const { data: status } = useChannelThreadStatus(channelId);
+  const missing = offset === 0 ? status?.missing : undefined;
   const { data, isError, refetch } = useChannelThreadPage(
     channelId,
     offset,
@@ -91,17 +98,22 @@ export function ThreadDrawer({
               </Text>
               <DrawerButton label="Done" onPress={onClose} />
             </XStack>
+            {!!missing?.length && (
+              <MissingThreads channelId={channelId} ids={missing} />
+            )}
             {data ? (
-              <ThreadPane
-                key={offset}
-                channelId={channelId}
-                hostUserId={hostUserId}
-                selectedId={selectedId}
-                canReply={false}
-                postIds={ids}
-                unreadCounts={unreadCounts}
-                onPress={onPress}
-              />
+              missing?.length && !ids.length ? null : (
+                <ThreadPane
+                  key={offset}
+                  channelId={channelId}
+                  hostUserId={hostUserId}
+                  selectedId={selectedId}
+                  canReply={false}
+                  postIds={ids}
+                  unreadCounts={unreadCounts}
+                  onPress={onPress}
+                />
+              )
             ) : isError ? (
               <DrawerButton
                 label="Retry loading threads"
@@ -136,6 +148,61 @@ export function ThreadDrawer({
         </Animated.View>
       </YStack>
     </Modal>
+  );
+}
+
+function MissingThreads({
+  channelId,
+  ids,
+}: {
+  channelId: string;
+  ids: string[];
+}) {
+  const [state, setState] = useState<'ready' | 'loading' | 'error'>('ready');
+  const load = async () => {
+    if (state === 'loading') return;
+    setState('loading');
+    // Group lookups use the nest and parent ID. DM lookups require the
+    // author's identity, which the thread unread index does not supply.
+    const results = await Promise.allSettled(
+      ids
+        .slice(0, 4)
+        .map((postId) =>
+          syncThreadPosts({
+            channelId,
+            postId,
+            authorId: '',
+            trigger: 'missing_parent',
+          })
+        )
+    );
+    setState(results.some((r) => r.status === 'rejected') ? 'error' : 'ready');
+  };
+  return (
+    <YStack backgroundColor="$secondaryBackground" paddingTop="$m">
+      <Text
+        paddingHorizontal="$l"
+        paddingBottom="$s"
+        size="$label/m"
+        color="$secondaryText"
+      >
+        {state === 'error'
+          ? 'Couldn’t load some older threads. Check your connection and try again.'
+          : 'Some unread replies are on older messages that haven’t synced to this device.'}
+      </Text>
+      {isGroupChannelId(channelId) && (
+        <DrawerButton
+          label={
+            state === 'loading'
+              ? 'Loading…'
+              : state === 'error'
+                ? 'Try again'
+                : 'Load older threads'
+          }
+          onPress={load}
+        />
+      )}
+    </YStack>
   );
 }
 
