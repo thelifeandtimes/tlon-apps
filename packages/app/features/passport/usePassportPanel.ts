@@ -83,7 +83,9 @@ export function usePassportPanel({
   );
   const threadAction = useMemo(
     () =>
-      active && split
+      // Inactive tabs keep their composers, but do not need a live
+      // subscription to the channel's thread badge.
+      active && split && inView
         ? {
             id: 'split-threads',
             icon: 'Reply' as const,
@@ -92,7 +94,7 @@ export function usePassportPanel({
             testID: 'SplitThreadsButton',
           }
         : undefined,
-    [active, split, toggle]
+    [active, split, inView, toggle]
   );
 
   return {

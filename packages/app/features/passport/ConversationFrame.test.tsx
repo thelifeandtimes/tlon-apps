@@ -298,6 +298,12 @@ it('opens Split threads only on demand and leaves the composer in place', () => 
   act(() => drawer().props.onPress({ id: 'older' }));
   expect(open).toHaveBeenCalledWith({ id: 'older' });
   expect(panel.showSheet).toBe(false);
+  state.focused = false;
+  resize(270);
+  expect(panel.threadAction).toBeUndefined();
+  state.focused = true;
+  resize(270);
+  expect(panel.threadAction).toBeDefined();
   act(() => panel.threadAction?.onPress());
   state.editing = true;
   resize(270);
