@@ -468,7 +468,7 @@ function BareChatInput(
     handleSlashCommandEscape,
     resetSlashCommandMode,
   } = useSlashCommands({ manifest: slashCommandManifest });
-  const maxInputHeight = useMaxInputHeight(maxInputHeightBasic);
+  const availableHeight = useMaxInputHeight(maxInputHeightBasic);
   const inputLineHeight = Math.ceil(getFontSize('$m') * 1.2);
   const inputPadding = getTokenValue('$l', 'space');
   const [lineMeasurement, setLineMeasurement] = useState<{
@@ -501,6 +501,11 @@ function BareChatInput(
       : initialHeight,
     isWeb ? 0 : scaledLineHeight + inputPadding * 2
   );
+  // The keyboard and the new window height can arrive in different frames
+  // during a fold. Keep the wrapper at least as tall as one line throughout.
+  const maxInputHeight = isWeb
+    ? availableHeight
+    : Math.max(minimumInputHeight, availableHeight);
   // Cap the native text viewport, leaving attachment previews their own space.
   // Extra text scrolls inside the input instead of consuming the conversation.
   const maximumTextInputHeight = isWeb

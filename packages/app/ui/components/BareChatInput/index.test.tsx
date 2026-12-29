@@ -10,6 +10,8 @@ import BareChatInput from './index';
 
 const mocks = vi.hoisted(() => ({
   platform: 'ios',
+  keyboardHeight: 0,
+  windowHeight: 800,
   input: {
     focus: vi.fn(),
     setSelection: vi.fn(),
@@ -126,7 +128,7 @@ vi.mock('tamagui', () => ({
   getTokenValue: () => 8,
   getVariableValue: (value: unknown) => value,
   useTheme: () => ({ primaryText: '#000', secondaryText: '#999' }),
-  useWindowDimensions: () => ({ height: 800, fontScale: 1 }),
+  useWindowDimensions: () => ({ height: mocks.windowHeight, fontScale: 1 }),
 }));
 vi.mock('../../contexts/attachment', async () => {
   const { useSyncExternalStore } = await import('react');
@@ -156,7 +158,7 @@ vi.mock('../../contexts/scroll', () => ({
   }),
 }));
 vi.mock('../../hooks/useKeyboardHeight', () => ({
-  useKeyboardHeight: () => 0,
+  useKeyboardHeight: () => mocks.keyboardHeight,
 }));
 vi.mock('../../utils', () => ({ formatUserId: mocks.noop }));
 vi.mock('../../utils/videoPreviewData', () => ({}));
@@ -190,6 +192,8 @@ let frames: FrameRequestCallback[];
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.keyboardHeight = 0;
+  mocks.windowHeight = 800;
   mocks.attachments = [];
   mocks.refRegex = /NEVER_A_REFERENCE/;
   mocks.channels = [];
@@ -249,6 +253,23 @@ async function mount(
     );
   });
 }
+
+test('keeps a full input line while the window shrinks before the keyboard', async () => {
+  mocks.windowHeight = 320;
+  mocks.keyboardHeight = 300;
+  await mount();
+  const wrapper = renderer.root.find(
+    (node) =>
+      node.type === ('YStack' as React.ElementType) &&
+      typeof node.props.maxHeight === 'number'
+  );
+  expect(wrapper.props.maxHeight).toBeGreaterThanOrEqual(44);
+  const props = renderer.root.findByType(BareChatInput)
+    .props as React.ComponentProps<typeof BareChatInput>;
+  mocks.windowHeight = 650;
+  act(() => renderer.update(<BareChatInput {...props} />));
+  expect(wrapper.props.maxHeight).toBe(650 - 300 - 48);
+});
 
 const reference: Attachment = {
   type: 'reference',
