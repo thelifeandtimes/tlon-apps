@@ -16,9 +16,9 @@ export function usePassportPanel({
 }) {
   const { mode, pane, left, right, width } = usePassportLayout();
   const { height } = useWindowDimensions();
-  const keyboardVisible = useKeyboardState(
-    (state) => enabled && mode === 'passportDock' && state.isVisible
-  );
+  // The controller subscribes once with its initial selector. Read the
+  // current mode outside it so a mounted chat can switch to Dock later.
+  const keyboardVisible = useKeyboardState((state) => state.isVisible);
   const [collapsedMode, setCollapsedMode] = useState<PassportMode | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const collapsed = collapsedMode === mode;
@@ -79,6 +79,7 @@ export function usePassportPanel({
     chatWidth: width - (showSide ? pane : 0),
     side: showSide ? pane : 0,
     showStrip,
+    keyboardVisible,
     showSheet: canShowSheet && sheetOpen,
     closeSheet,
   };

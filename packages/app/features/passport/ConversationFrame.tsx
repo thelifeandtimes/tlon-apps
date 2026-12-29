@@ -2,6 +2,7 @@ import type * as db from '@tloncorp/shared/db';
 import { MODAL_ORIENTATIONS, Pressable, Text } from '@tloncorp/ui';
 import { type ReactNode, useCallback } from 'react';
 import { Keyboard, Modal, Platform, StyleSheet } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View, XStack, YStack } from 'tamagui';
 
@@ -88,7 +89,7 @@ export function ConversationFrame({
   ) : (
     <ChatPane
       channel={channel}
-      presentation={dock ? 'rail' : 'list'}
+      presentation={showSheet ? 'picker' : dock ? 'rail' : 'list'}
       onPick={closeSheet}
     />
   );
@@ -111,7 +112,13 @@ export function ConversationFrame({
           borderLeftWidth={threads ? StyleSheet.hairlineWidth : 0}
           borderRightWidth={threads ? 0 : StyleSheet.hairlineWidth}
         >
-          {content}
+          <KeyboardAvoidingView
+            behavior="padding"
+            automaticOffset
+            style={{ flex: 1 }}
+          >
+            {content}
+          </KeyboardAvoidingView>
         </View>
       )}
       <View flex={1} minWidth={0}>
@@ -126,64 +133,68 @@ export function ConversationFrame({
           onRequestClose={closeSheet}
           statusBarTranslucent
         >
-          <YStack
-            flex={1}
-            justifyContent="flex-end"
-            backgroundColor="$mediaScrim"
-            paddingTop={insets.top + 12}
-            paddingLeft={insets.left}
-            paddingRight={insets.right}
-          >
-            <Pressable
-              position="absolute"
-              inset={0}
-              onPress={closeSheet}
-              accessibilityLabel="Dismiss"
-              accessibilityRole="button"
-            />
+          <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
             <YStack
-              accessibilityViewIsModal
-              testID="PassportSheet"
-              alignSelf="center"
-              width="100%"
-              maxWidth={520}
-              height="86%"
-              backgroundColor="$background"
-              borderTopLeftRadius="$2xl"
-              borderTopRightRadius="$2xl"
-              paddingHorizontal="$m"
-              paddingBottom={insets.bottom}
+              flex={1}
+              justifyContent="flex-end"
+              backgroundColor="$mediaScrim"
+              paddingTop={insets.top + (panel.keyboardVisible ? 0 : 12)}
+              paddingLeft={insets.left}
+              paddingRight={insets.right}
             >
-              <XStack
-                alignItems="center"
-                justifyContent="space-between"
-                paddingLeft="$m"
-                paddingTop="$s"
+              <Pressable
+                position="absolute"
+                inset={0}
+                onPress={closeSheet}
+                accessibilityLabel="Dismiss"
+                accessibilityRole="button"
+              />
+              <YStack
+                accessibilityViewIsModal
+                testID="PassportSheet"
+                alignSelf="center"
+                width="100%"
+                maxWidth={520}
+                height={panel.keyboardVisible ? '100%' : '86%'}
+                backgroundColor="$background"
+                borderTopLeftRadius="$2xl"
+                borderTopRightRadius="$2xl"
+                paddingHorizontal="$m"
+                paddingBottom={panel.keyboardVisible ? 0 : insets.bottom}
               >
-                <Text
-                  accessibilityRole="header"
-                  size="$label/l"
-                  fontWeight="600"
-                  flex={1}
-                  numberOfLines={1}
-                >
-                  {threads ? 'Threads' : 'Switch chats'}
-                </Text>
-                <Pressable
-                  minHeight={48}
-                  justifyContent="center"
-                  paddingHorizontal="$m"
-                  accessibilityRole="button"
-                  onPress={closeSheet}
-                >
-                  <Text size="$label/l" color="$positiveActionText">
-                    Done
-                  </Text>
-                </Pressable>
-              </XStack>
-              {content}
+                {threads && (
+                  <XStack
+                    alignItems="center"
+                    justifyContent="space-between"
+                    paddingLeft="$m"
+                    paddingTop="$s"
+                  >
+                    <Text
+                      accessibilityRole="header"
+                      size="$label/l"
+                      fontWeight="600"
+                      flex={1}
+                      numberOfLines={1}
+                    >
+                      Threads
+                    </Text>
+                    <Pressable
+                      minHeight={48}
+                      justifyContent="center"
+                      paddingHorizontal="$m"
+                      accessibilityRole="button"
+                      onPress={closeSheet}
+                    >
+                      <Text size="$label/l" color="$positiveActionText">
+                        Done
+                      </Text>
+                    </Pressable>
+                  </XStack>
+                )}
+                {content}
+              </YStack>
             </YStack>
-          </YStack>
+          </KeyboardAvoidingView>
         </Modal>
       )}
     </XStack>

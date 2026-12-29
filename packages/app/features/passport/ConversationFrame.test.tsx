@@ -24,6 +24,7 @@ vi.mock('react-native', () => ({
   StyleSheet: { hairlineWidth: 1 },
 }));
 vi.mock('react-native-keyboard-controller', () => ({
+  KeyboardAvoidingView: 'KeyboardAvoidingView',
   useKeyboardState: () => state.keyboard,
 }));
 vi.mock('react-native-safe-area-context', () => ({
@@ -130,6 +131,19 @@ it('hands off the picker to a pane and back without remounting the composer or r
   resize(0);
   expect(panel.showSheet).toBe(false);
   expect(mounted).toHaveBeenCalledTimes(1);
+});
+
+it('leaves space for search results above the cover keyboard', () => {
+  act(() => panel.action?.onPress());
+  const sheet = () => renderer.root.findByProps({ testID: 'PassportSheet' });
+  expect(sheet().props.height).toBe('86%');
+  expect(renderer.root.findByType('ChatPane' as never).props.presentation).toBe(
+    'picker'
+  );
+  state.keyboard = true;
+  resize(0);
+  expect(sheet().props.height).toBe('100%');
+  expect(sheet().props.paddingBottom).toBe(0);
 });
 
 it('dismisses compact UI on loss of focus', () => {

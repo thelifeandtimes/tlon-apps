@@ -20,7 +20,7 @@ export const ChatPane = memo(function ChatPane({
   onPick,
 }: {
   channel: db.Channel;
-  presentation: 'list' | 'rail' | 'strip';
+  presentation: 'list' | 'picker' | 'rail' | 'strip';
   onPick: () => void;
 }) {
   const focused = useIsFocused();
@@ -52,7 +52,7 @@ export const ChatPane = memo(function ChatPane({
     [channel.id, navigateToChannel, navigateToGroup, onPick]
   );
 
-  const list = presentation === 'list';
+  const list = presentation === 'list' || presentation === 'picker';
   const horizontal = presentation === 'strip';
   const renderItem = useCallback(
     ({ item }: { item: db.Chat }) => (
@@ -74,44 +74,64 @@ export const ChatPane = memo(function ChatPane({
       testID={`ChatPane-${presentation}`}
     >
       {list && (
-        <XStack
-          backgroundColor="$secondaryBackground"
-          borderRadius="$l"
-          alignItems="center"
-          gap="$s"
-          paddingLeft="$m"
-          marginHorizontal="$m"
-        >
-          <Icon type="Search" size="$s" color="$secondaryText" />
-          <TextInput
-            testID="PassportSearch"
-            placeholder="Find a chat"
-            accessibilityLabel="Find a chat"
-            autoCapitalize="none"
-            autoCorrect={false}
-            placeholderTextColor={theme.secondaryText.val}
-            style={{
-              flex: 1,
-              minWidth: 0,
-              minHeight: 44,
-              fontSize: 16,
-              color: theme.primaryText.val,
-            }}
-            returnKeyType="search"
-            value={query}
-            onChangeText={setQuery}
-          />
-          {query.length > 0 && (
+        <XStack alignItems="center">
+          <XStack
+            flex={1}
+            minWidth={0}
+            backgroundColor="$secondaryBackground"
+            borderRadius="$l"
+            alignItems="center"
+            gap="$s"
+            paddingLeft="$m"
+            marginHorizontal="$m"
+          >
+            <Icon type="Search" size="$s" color="$secondaryText" />
+            <TextInput
+              testID="PassportSearch"
+              placeholder="Find a chat"
+              accessibilityLabel="Find a chat"
+              autoCapitalize="none"
+              autoCorrect={false}
+              placeholderTextColor={theme.secondaryText.val}
+              style={{
+                flex: 1,
+                minWidth: 0,
+                minHeight: 44,
+                fontSize: 16,
+                color: theme.primaryText.val,
+              }}
+              returnKeyType="search"
+              value={query}
+              onChangeText={setQuery}
+            />
+            {query.length > 0 && (
+              <Pressable
+                width={44}
+                minHeight={44}
+                alignItems="center"
+                justifyContent="center"
+                accessibilityRole="button"
+                accessibilityLabel="Clear search"
+                onPress={() => setQuery('')}
+              >
+                <Icon type="Close" size="$m" color="$secondaryText" />
+              </Pressable>
+            )}
+          </XStack>
+          {presentation === 'picker' && (
             <Pressable
-              width={44}
-              minHeight={44}
-              alignItems="center"
+              minHeight={48}
               justifyContent="center"
+              paddingHorizontal="$m"
               accessibilityRole="button"
-              accessibilityLabel="Clear search"
-              onPress={() => setQuery('')}
+              onPress={() => {
+                Keyboard.dismiss();
+                onPick();
+              }}
             >
-              <Icon type="Close" size="$m" color="$secondaryText" />
+              <Text size="$label/l" color="$positiveActionText">
+                Done
+              </Text>
             </Pressable>
           )}
         </XStack>
