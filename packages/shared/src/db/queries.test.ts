@@ -5655,6 +5655,45 @@ describe('thread unreads by channel', () => {
     expect(result[0].count).toBe(1);
   });
 
+  test('pages discussions by unread state and latest reply within a channel', async () => {
+    const posts = getRangedPosts(channelId, 1, 12).map((post, i) => ({
+      ...post,
+      replyCount: 1,
+      replyTime: refDate + i,
+    }));
+    // Unread data can arrive before the reply counter.
+    posts[0].replyCount = 0;
+    posts[1].replyTime = refDate + 100;
+    posts[3].replyCount = 0;
+    posts[4].hidden = true;
+    posts[5].isDeleted = true;
+    posts[6].isSequenceStub = true;
+    posts[7].channelId = 'chat/~zod/elsewhere';
+    posts[8].parentId = posts[0].id;
+    posts[9].authorId = '~blocked';
+    posts[10].deliveryStatus = 'failed';
+    await queries.insertContacts([{ id: '~blocked', isBlocked: true }]);
+    await queries.insertChannelPosts({ posts });
+    await queries.insertThreadUnreads([
+      threadUnread('0001', { count: 2 }),
+      threadUnread('0003', { channelId: 'chat/~zod/elsewhere' }),
+      threadUnread('0005'),
+    ]);
+    const page = (offset: number) =>
+      queries.getChannelThreadPage({ channelId, offset, limit: 2 });
+    expect(await page(0)).toEqual({
+      threads: [
+        { id: '0001', unreadCount: 2 },
+        { id: '0002', unreadCount: null },
+      ],
+      hasMore: true,
+    });
+    expect(await page(2)).toEqual({
+      threads: [{ id: '0003', unreadCount: null }],
+      hasMore: false,
+    });
+  });
+
   test('excludeRead drops threads with no unread activity', async () => {
     await queries.insertThreadUnreads([
       threadUnread('unread-thread', { count: 2 }),

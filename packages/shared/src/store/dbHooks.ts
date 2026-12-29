@@ -524,6 +524,19 @@ export const useLiveThreadUnreadsByChannel = (channelId: string | null) => {
   });
 };
 
+/** Only mounted while the thread drawer is open. */
+export function useChannelThreadPage(
+  channelId: string,
+  offset: number,
+  limit: number
+) {
+  const depsKey = useKeyFromQueryDeps(db.getChannelThreadPage);
+  return useQuery({
+    queryKey: ['channelThreadPage', depsKey, channelId, offset, limit],
+    queryFn: () => db.getChannelThreadPage({ channelId, offset, limit }),
+  });
+}
+
 export const useChannelHasBotPost = ({
   channelId,
   authorId,

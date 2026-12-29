@@ -7792,6 +7792,55 @@ export const getThreadUnreadsByChannel = createReadQuery(
   ['threadUnreads']
 );
 
+// Use the same composite key as the unread overlay. A recently active
+// discussion can have a parent far outside the loaded conversation page.
+// Keep this index small: the rows themselves use per-post invalidation.
+export const getChannelThreadPage = createReadQuery(
+  'getChannelThreadPage',
+  async (
+    {
+      channelId,
+      offset,
+      limit,
+    }: { channelId: string; offset: number; limit: number },
+    ctx: QueryCtx
+  ) => {
+    const unread = gt($threadUnreads.count, 0);
+    const rows = await ctx.db
+      .select({ id: $posts.id, unreadCount: $threadUnreads.count })
+      .from($posts)
+      .leftJoin(
+        $threadUnreads,
+        and(
+          eq($threadUnreads.channelId, $posts.channelId),
+          eq($threadUnreads.threadId, $posts.id)
+        )
+      )
+      .where(
+        and(
+          eq($posts.channelId, channelId),
+          eq($posts.type, 'chat'),
+          isNull($posts.parentId),
+          or(gt($posts.replyCount, 0), unread),
+          or(isNull($posts.isDeleted), eq($posts.isDeleted, false)),
+          or(isNull($posts.hidden), eq($posts.hidden, false)),
+          or(isNull($posts.isSequenceStub), eq($posts.isSequenceStub, false)),
+          or(isNull($posts.deliveryStatus), eq($posts.deliveryStatus, 'sent')),
+          not(authorIsBlocked($posts.authorId))
+        )
+      )
+      .orderBy(
+        desc(sql`CASE WHEN ${unread} THEN 1 ELSE 0 END`),
+        desc(sql`coalesce(${$posts.replyTime}, ${$posts.sentAt})`),
+        desc($posts.id)
+      )
+      .limit(limit + 1)
+      .offset(offset);
+    return { threads: rows.slice(0, limit), hasMore: rows.length > limit };
+  },
+  ['posts', 'threadUnreads', 'contacts']
+);
+
 /** The preview an activity row shows is two lines; this is plenty for that. */
 const WORKSPACE_ACTIVITY_PREVIEW_CHARS = 200;
 const workspaceActivityPreviewText = sql<
