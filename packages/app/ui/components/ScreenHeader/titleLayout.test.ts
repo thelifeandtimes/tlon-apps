@@ -47,7 +47,7 @@ describe('native header title space', () => {
       134
     );
     expect(getNativeTitleMaxWidth({ ...options, platform: 'android' })).toBe(
-      182
+      226
     );
   });
 
@@ -68,7 +68,40 @@ describe('native header title space', () => {
       134
     );
     expect(getNativeTitleMaxWidth({ ...split, width: 360 })).toBe(160);
-    expect(getNativeTitleMaxWidth({ ...split, platform: 'android' })).toBe(182);
+    expect(getNativeTitleMaxWidth({ ...split, platform: 'android' })).toBe(226);
+  });
+
+  it('allows the Split title to shift beside Search, Threads and Channels on a cover', () => {
+    const controls = {
+      width: 444,
+      fontScale: 1,
+      platform: 'android',
+      left: [back],
+      right: [
+        search,
+        { id: 'threads', icon: 'Reply', label: 'Threads' } as const,
+        menu,
+      ],
+    };
+    expect(getNativeTitleMaxWidth(controls)).toBe(148);
+    expect(getNativeTitleMaxWidth({ ...controls, allowTitleShift: true })).toBe(
+      236
+    );
+    expect(
+      getNativeTitleMaxWidth({
+        ...controls,
+        allowTitleShift: true,
+        requireCentered: true,
+      })
+    ).toBe(148);
+    expect(
+      getNativeTitleMaxWidth({
+        ...controls,
+        platform: 'ios',
+        width: 390,
+        allowTitleShift: true,
+      })
+    ).toBe(134);
   });
 
   it('fits a title and its tap target beside an off-center hinge', () => {

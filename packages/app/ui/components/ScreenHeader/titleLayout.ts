@@ -67,9 +67,9 @@ export function getNativeTitleMaxWidth({
   const centered = Math.max(0, width - 2 * Math.max(leftWidth, rightWidth));
   if (requireCentered) return centered;
   const between = Math.max(0, width - leftWidth - rightWidth);
-  // On a 390pt iPhone two buttons on either side leave just 134pt for a
-  // centered title. A panel header can use the spare room on the other side.
-  if (platform === 'ios' && allowTitleShift) return between;
+  // A panel header can have Search, Threads and Channels on the right but
+  // only Back on the left. Both native toolbars can shift the title.
+  if (allowTitleShift) return between;
   // With leading buttons a centered title is worth some clipping, but not
   // most of the title: three trailing buttons on a phone leave a centered
   // slot of a few points. Once centering would cost more than half the room

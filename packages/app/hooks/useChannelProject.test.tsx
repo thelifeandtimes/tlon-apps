@@ -19,19 +19,20 @@ vi.mock('@tloncorp/shared/logic', () => ({
 setupReactTestEnvironment();
 
 it('uses the current workspace for Split search even when reusing a channel screen', () => {
-  let project: ReturnType<typeof useChannelProject>;
+  const render = vi.fn<[ReturnType<typeof useChannelProject>], void>();
   const panel = vi.fn();
   function Header({ id, split = true }: { id: string; split?: boolean }) {
-    project = useChannelProject({
+    const project = useChannelProject({
       channel: { id: 'chat/' + id, groupId: id } as db.Channel,
       group: { id } as db.Group,
       split,
       onPressPanel: panel,
       onPressPin: vi.fn(),
     });
+    render(project);
     return null;
   }
-  const search = () => project?.panel?.onSearch;
+  const search = () => render.mock.lastCall?.[0]?.panel?.onSearch;
   let tree!: ReactTestRenderer;
   act(() => {
     tree = create(<Header id="~zod/first" />);

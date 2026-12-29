@@ -595,7 +595,7 @@ export function ChannelHeader({
         {...headerProps}
         placement="navigation"
         backgroundColor={panelHeader ? '$background' : undefined}
-        allowTitleShift={panelHeader}
+        allowTitleShift={panelHeader || !!workspaceSearch}
         backAction={goBack}
         rightActions={rightActions}
       />

@@ -61,7 +61,7 @@ interface SharedScreenHeaderProps {
   title?: string | ReactNode;
   animateTitleChanges?: boolean;
   titleIcon?: ReactNode;
-  /** Let UIKit use the room between asymmetric groups of actions. */
+  /** Let the native toolbar use the room between asymmetric action groups. */
   allowTitleShift?: boolean;
   /** Shown right after the title, before the chevron (e.g. a status badge). */
   titleBadge?: ReactNode;
@@ -256,6 +256,14 @@ export const ScreenHeaderComponent = ({
         )
       : null;
   const titleMaxWidth = slot?.width ?? availableWidth;
+  // On a small cover, the face pile can leave just a few letters of the
+  // channel name between Back and the workspace actions.
+  const hidePanelAvatar =
+    allowTitleShift &&
+    isNativeNavigationHeader &&
+    !!title &&
+    titleMaxWidth != null &&
+    titleMaxWidth < 160;
   const loadingTextMaxWidth = slot
     ? Math.min(240, slot.width)
     : useHorizontalTitleLayout
@@ -318,7 +326,7 @@ export const ScreenHeaderComponent = ({
       minWidth={0}
       flexShrink={1}
     >
-      {titleIcon}
+      {hidePanelAvatar ? null : titleIcon}
       {shouldUseAnimatedTitleLayout ? (
         <HeaderAnimatedTitle
           key={textKey}
