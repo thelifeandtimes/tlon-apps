@@ -3,7 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useFeatureFlagStore } from '../../lib/featureFlags';
 import { paneGeometry, selectedLayout } from './layout';
-import { useBookFold } from './useBookFold';
+import { useWindowLayout } from './windowLayout';
 
 export function usePassportLayout() {
   const { width, fontScale } = useWindowDimensions();
@@ -11,7 +11,7 @@ export function usePassportLayout() {
   const mode = useFeatureFlagStore(({ flags }) =>
     Platform.OS === 'web' ? 'off' : selectedLayout(flags)
   );
-  const fold = useBookFold(mode !== 'off');
+  const { fold } = useWindowLayout();
   return {
     mode,
     left,

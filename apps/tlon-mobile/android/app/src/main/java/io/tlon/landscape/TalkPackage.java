@@ -23,7 +23,6 @@ public class TalkPackage implements ReactPackage {
         modules.add(new UrbitModule(reactContext));
         modules.add(new ShipProfilesModule(reactContext));
         modules.add(new ThemeModule(reactContext));
-        modules.add(new BookFoldModule(reactContext));
         return modules;
     }
 

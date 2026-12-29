@@ -6,6 +6,7 @@ import {
   paneWidth,
   passportModes,
   selectedLayout,
+  verticalDivision,
 } from './layout';
 
 describe('passport preferences', () => {
@@ -22,6 +23,36 @@ describe('passport preferences', () => {
         mode === 'off' ? 0 : 1
       );
     }
+  });
+});
+
+describe('reserved regions', () => {
+  const crease = { kind: 'division', frame: { x: 438, width: 0, height: 610 } };
+
+  it('finds the vertical crease after a camera cutout', () => {
+    expect(
+      verticalDivision([{ ...crease, kind: 'occlusion' }, crease], 876)
+    ).toEqual({ left: 438, right: 438, width: 876 });
+    expect(
+      verticalDivision(
+        [{ ...crease, frame: { ...crease.frame, width: 20 } }],
+        876
+      )
+    ).toEqual({ left: 438, right: 458, width: 876 });
+  });
+
+  it('ignores tabletop, offscreen and non-dividing regions', () => {
+    expect(verticalDivision([crease], 400)).toBeNull();
+    expect(verticalDivision([], 876)).toBeNull();
+    expect(
+      verticalDivision(
+        [
+          { ...crease, kind: 'occlusion' },
+          { ...crease, frame: { x: 10, width: 840, height: 4 } },
+        ],
+        876
+      )
+    ).toBeNull();
   });
 });
 

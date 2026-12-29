@@ -28,8 +28,35 @@ export const passportFeatures = {
 
 export type PassportMode = keyof typeof passportFeatures | 'off';
 
-/** Android window coordinates in logical pixels, before safe-area padding. */
+/** Full-window coordinates in points, before safe-area padding. */
 export type BookFold = { left: number; right: number; width: number };
+
+type Region = {
+  kind: string;
+  frame: { x: number; width: number; height: number };
+};
+
+export function verticalDivision(
+  regions: readonly Region[],
+  windowWidth: number
+): BookFold | null {
+  // A crease can have zero width. Cutouts and tabletop folds do not
+  // separate the left and right pages of a conversation.
+  for (const { kind, frame } of regions) {
+    const { x, width, height } = frame;
+    if (
+      kind === 'division' &&
+      height > width &&
+      width >= 0 &&
+      x > 0 &&
+      x + width < windowWidth
+    ) {
+      return { left: x, right: x + width, width: windowWidth };
+    }
+  }
+  return null;
+}
+
 export const passportModes = Object.keys(
   passportFeatures
 ) as (keyof typeof passportFeatures)[];
