@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
   height: 660,
   keyboard: false,
   focused: true,
+  threads: 'reply' as 'reply' | 'read' | 'none',
 }));
 vi.mock('react-native', () => ({
   Keyboard: { dismiss: vi.fn() },
@@ -61,7 +62,11 @@ function Composer() {
 const open = vi.fn();
 let panel: ReturnType<typeof usePassportPanel>;
 function TestChat() {
-  const current = usePassportPanel(true, state.focused);
+  const current = usePassportPanel({
+    enabled: true,
+    inView: state.focused,
+    threads: state.threads,
+  });
   useEffect(() => {
     panel = current;
   }, [current]);
@@ -92,6 +97,7 @@ beforeEach(() => {
     height: 660,
     keyboard: false,
     focused: true,
+    threads: 'reply',
   });
   act(() => {
     renderer = create(<TestChat />);
@@ -150,6 +156,21 @@ it('yields the dock to the keyboard and uses a sheet on a very short cover', () 
   resize(76);
   expect(panel.side).toBe(76);
   expect(mounted).toHaveBeenCalledTimes(1);
+});
+
+it('closes the thread picker when the channel is no longer readable', () => {
+  state.mode = 'passportThreads';
+  state.threads = 'read';
+  resize(0);
+  act(() => panel.action?.onPress());
+  expect(renderer.root.findByType('ThreadPane' as never).props.canReply).toBe(
+    false
+  );
+  state.threads = 'none';
+  resize(270);
+  expect(panel.action).toBeUndefined();
+  expect(panel.showSheet).toBe(false);
+  expect(panel.side).toBe(0);
 });
 
 it('keeps the original header and content when disabled', () => {

@@ -7,10 +7,14 @@ import { XStack, YStack } from 'tamagui';
 import { ContactAvatar } from '../../ui/components/Avatar';
 import { useContactName } from '../../ui/components/ContactNameV2';
 import { ListItem } from '../../ui/components/ListItem';
-import { useContact, useCurrentUserId } from '../../ui/contexts/appDataContext';
+import {
+  useContactIndex,
+  useCurrentUserId,
+} from '../../ui/contexts/appDataContext';
 import { threadDestinations } from './destinations';
 
 type Props = {
+  canReply: boolean;
   posts: db.Post[] | null;
   channelId: string;
   hostUserId?: string | null;
@@ -18,24 +22,26 @@ type Props = {
 };
 
 export const ThreadPane = memo(function ThreadPane({
+  canReply,
   posts,
   channelId,
   hostUserId,
   onPress,
 }: Props) {
   const currentUser = useCurrentUserId();
+  const contacts = useContactIndex();
   const sections = useMemo(() => {
     const { active, recent } = threadDestinations(
       posts,
       channelId,
       currentUser,
-      hostUserId
+      { contacts, canReply, hostUserId }
     );
     return [
       { title: 'Active threads', data: active },
       { title: 'Start a thread', data: recent },
     ].filter(({ data }) => data.length);
-  }, [channelId, currentUser, hostUserId, posts]);
+  }, [canReply, channelId, contacts, currentUser, hostUserId, posts]);
 
   return (
     <SectionList
@@ -74,8 +80,6 @@ function ThreadRow({
   onPress,
 }: Pick<Props, 'onPress'> & { post: db.Post }) {
   const author = useContactName(post.authorId);
-  const blocked = useContact(post.authorId)?.isBlocked;
-  if (blocked) return null;
   const count = post.replyCount ?? 0;
   return (
     <Pressable

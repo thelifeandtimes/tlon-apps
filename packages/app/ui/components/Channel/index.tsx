@@ -982,10 +982,15 @@ export function Channel({
     Platform.OS !== 'web' &&
     draftInputPresentationMode !== 'fullscreen';
   const botBaubleHeight = useBotBaubleHeaderHeight();
-  const panel = usePassportPanel(
-    isChatChannel && draftInputPresentationMode !== 'fullscreen',
-    inView
-  );
+  const panel = usePassportPanel({
+    enabled: isChatChannel && draftInputPresentationMode !== 'fullscreen',
+    inView,
+    threads: canRenderDraftInput
+      ? 'reply'
+      : !channel.isDmInvite && readOnlyNoticeType === 'read-only'
+        ? 'read'
+        : 'none',
+  });
   const dockFloats = usesBotBauble || usesFloatingPinnedPostBanner;
   const floatingBannersHeight =
     pinnedClearance + (dockFloats && panel.showStrip ? DOCK_HEIGHT : 0);

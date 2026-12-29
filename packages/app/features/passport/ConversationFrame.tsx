@@ -78,6 +78,7 @@ export function ConversationFrame({
   const content = threads ? (
     <ThreadPane
       posts={posts}
+      canReply={panel.canReply}
       channelId={channel.id}
       hostUserId={hostUserId}
       onPress={openThread}

@@ -43,8 +43,24 @@ describe('threads alongside the conversation', () => {
       sentAt: 2,
       ...overrides,
     }) as db.Post;
-  const index = (posts: db.Post[]) =>
-    threadDestinations(posts, channel.id, '~zod');
+  const index = (posts: db.Post[], canReply = true) =>
+    threadDestinations(posts, channel.id, '~zod', {
+      contacts: { '~bud': { isBlocked: true } as db.Contact },
+      canReply,
+    });
+
+  it('reserves the recent slots for visible authors and only offers existing threads to readers', () => {
+    const active = post({ replyCount: 1 });
+    const recent = post();
+    const posts = [
+      ...Array.from({ length: 9 }, () => post({ authorId: '~bud' })),
+      post({ authorId: '~bud', replyCount: 3 }),
+      recent,
+      active,
+    ];
+    expect(index(posts)).toEqual({ active: [active], recent: [recent] });
+    expect(index(posts, false)).toEqual({ active: [active], recent: [] });
+  });
 
   it('orders threads by last activity and offers a bounded set of new topics', () => {
     const older = post({ replyCount: 3, sentAt: 1, replyTime: 4 });

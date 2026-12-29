@@ -24,7 +24,15 @@ export function threadDestinations(
   posts: db.Post[] | null,
   channelId: string,
   currentUserId: string,
-  hostUserId?: string | null
+  {
+    contacts,
+    canReply,
+    hostUserId,
+  }: {
+    contacts: Record<string, db.Contact> | null;
+    canReply: boolean;
+    hostUserId?: string | null;
+  }
 ) {
   const active: db.Post[] = [];
   const recent: db.Post[] = [];
@@ -36,13 +44,14 @@ export function threadDestinations(
       post.isDeleted ||
       post.isSequenceStub ||
       post.hidden ||
+      contacts?.[post.authorId]?.isBlocked ||
       (post.deliveryStatus && post.deliveryStatus !== 'sent') ||
       !isVisibleChannelPost(post, currentUserId, channelId, hostUserId)
     )
       continue;
     if (post.replyCount) {
       active.push(post);
-    } else if (recent.length < 8) {
+    } else if (canReply && recent.length < 8) {
       // Conversation pages arrive newest first.
       recent.push(post);
     }

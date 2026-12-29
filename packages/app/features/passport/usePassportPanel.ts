@@ -11,14 +11,27 @@ const panelIcons = {
   passportThreads: 'Reply',
 } as const;
 
-export function usePassportPanel(enabled: boolean, inView: boolean) {
+export function usePassportPanel({
+  enabled,
+  inView,
+  threads,
+}: {
+  enabled: boolean;
+  inView: boolean;
+  threads: 'reply' | 'read' | 'none';
+}) {
   const { mode, pane, left, right } = usePassportLayout();
   const { height } = useWindowDimensions();
-  const keyboardVisible = useKeyboardState((state) => state.isVisible);
+  const keyboardVisible = useKeyboardState(
+    (state) => enabled && mode === 'passportDock' && state.isVisible
+  );
   const [collapsed, setCollapsed] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
 
-  const active = enabled && mode !== 'off';
+  const active =
+    enabled &&
+    mode !== 'off' &&
+    (mode !== 'passportThreads' || threads !== 'none');
   const wide = active && pane > 0;
   const inline = active && mode === 'passportDock' && !wide && height >= 500;
   const showSide = wide && !collapsed;
@@ -62,6 +75,7 @@ export function usePassportPanel(enabled: boolean, inView: boolean) {
 
   return {
     action,
+    canReply: threads === 'reply',
     mode,
     left,
     right,
