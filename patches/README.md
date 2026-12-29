@@ -14,7 +14,7 @@ When adding a patch, document:
 Local patch:
 `patches/react-native-screens@4.30.0.patch`
 
-The patch carries four independent fixes. The Expo SDK 58 upgrade dropped
+The patch carries five independent fixes. The Expo SDK 58 upgrade dropped
 the old full-colour Android tab icon fix. React Navigation 7.21 maps
 `tinted: false` to the `original` icon tinting that react-native-screens 4.30
 supports on Android, so the bottom-tabs patch went too.
@@ -164,6 +164,23 @@ Open that tab before opening any other screen. Type a draft, resize the
 window, then switch to Workspaces and back. Confirm both the conversation
 and the draft appear. With Inbox enabled, also try a different chat in the
 side list and return to the pinned workspace.
+
+### 5. Android stack screens after a display density change
+
+The activity handles density changes in place to preserve drafts. When
+the pixel bounds stay fixed, `Screen.onLayout` can skip publishing the new
+size in dp. In an 1848 px wide window, moving from 450 to 480 dpi left the
+content 1971 px wide and clipped Send. Remeasuring the root alone left
+the stale child bounds in place.
+
+On configuration changes, a laid-out stack screen now passes its frame to
+the same Fabric helper used on layout. That helper compares dp values
+before publishing. Form sheets keep their separate sizing logic. Remove
+this hunk when upstream handles density-only changes.
+
+To check, change Android's display size in both directions while a chat
+is open. Check the edges of the composer and Send, then return to the
+workspace list and repeat. The page and the draft should stay put.
 
 ## @expo/ui@58.0.19
 

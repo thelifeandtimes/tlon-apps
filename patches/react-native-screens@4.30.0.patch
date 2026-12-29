@@ -1,8 +1,14 @@
 diff --git a/android/src/main/java/com/swmansion/rnscreens/Screen.kt b/android/src/main/java/com/swmansion/rnscreens/Screen.kt
-index 2f2133bf28c8e7e0fe0d63f71ba34c6b070ae06e..c6ead90dffe8b95bd45aedd9da0018e1c115b964 100644
+index 2f2133bf28c8e7e0fe0d63f71ba34c6b070ae06e..f660be8fdfd502907f8a78883ea89cc235801ae8 100644
 --- a/android/src/main/java/com/swmansion/rnscreens/Screen.kt
 +++ b/android/src/main/java/com/swmansion/rnscreens/Screen.kt
-@@ -77,8 +77,10 @@ class Screen(
+@@ -3,4 +3,5 @@
+ import android.annotation.SuppressLint
+ import android.content.pm.ActivityInfo
++import android.content.res.Configuration
+ import android.graphics.Paint
+ import android.os.Build
+@@ -77,8 +78,10 @@ class Screen(
      var isBeingRemoved = false
          private set
  
@@ -14,7 +20,22 @@ index 2f2133bf28c8e7e0fe0d63f71ba34c6b070ae06e..c6ead90dffe8b95bd45aedd9da0018e1
  
      // Props for controlling modal presentation
      var isSheetGrabberVisible: Boolean = false
-@@ -463,24 +465,20 @@ class Screen(
+@@ -228,4 +231,13 @@
+     }
+-
++
++    override fun onConfigurationChanged(newConfig: Configuration) {
++        super.onConfigurationChanged(newConfig)
++        // A density change can keep the same pixel bounds, so onLayout may see
++        // no change. Fabric compares the frame in dp and skips unchanged values.
++        if (isLaidOut && isNativeStackScreen && !usesFormSheetPresentation()) {
++            updateShadowNodeScreenSize(width, height, top)
++        }
++    }
++
+     override fun onLayout(
+         changed: Boolean,
+@@ -463,24 +475,20 @@ class Screen(
      }
  
      fun endRemovalTransition() {
@@ -51,7 +72,7 @@ index 2f2133bf28c8e7e0fe0d63f71ba34c6b070ae06e..c6ead90dffe8b95bd45aedd9da0018e1
          }
      }
  
-@@ -500,7 +498,10 @@ class Screen(
+@@ -500,7 +508,10 @@ class Screen(
                      // TODO: find a better way to handle this scenario
                      it.addView(View(context))
                  } else {
