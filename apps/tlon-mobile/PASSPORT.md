@@ -2,7 +2,9 @@
 
 Open **Settings → Experimental features → Foldable layout** in the native app. The selection applies immediately and is local to the current ship on this device. Choose **Standard** to return to the original list and conversation. All modes allow rotation and resizing. There is no hardware allowlist.
 
-For the quickest comparison, pin a few chats in Workspaces and leave at least one unpinned. Pick a chat that already has replies. In a conversation the matching header button hides and restores the panel on a wide screen or brings up its compact control on the cover. The button can be hidden during an edit or if the chat does not permit that action.
+To try **Split view**, choose it here even if you previously used Inbox, Dock or Threads. Existing preferences survive an update. Pin a few workspaces, leave at least one unpinned and pick a channel with replies. Return to Home to start with the Activity preview.
+
+For comparison, **Inbox**, **Dock** and **Threads** each put a single panel beside the conversation. Their matching header button hides and restores the panel on a wide screen or brings up its compact control on the cover. While you edit a message, the app hides shortcuts that would replace the editor.
 
 The Android app appears as **Sato - Preview**. Use the same signing key to [build an in-place update](MULTI_SHIP.md#android). Uninstalling clears local profiles. The screenshots below use test conversations. The installable APK contains the regular app.
 
@@ -11,7 +13,51 @@ On a Galaxy Z Fold, check **Settings → Display → Continue apps on cover scre
 <details>
 <summary>Find the layout selector on the cover</summary>
 
-<img src="docs/passport/layout-choice.webp" alt="Experimental features with Standard, Inbox, Dock and Threads in one radio group" width="280">
+<img src="docs/passport/layout-choice.webp" alt="Experimental features with Standard, Inbox, Dock, Threads and Split view in one radio group" width="280">
+
+</details>
+
+## Split view
+
+Choose Split view to switch workspaces without leaving the conversation screen. Small, labeled avatars keep the pinned section short. The channel strip moves to the top of the conversation, leaving the bottom edge for the composer. Threads slide in over the chat so the message column stays the same width.
+
+1. **Start at Home.** Unfold with no chat open. The left pane holds the ship switcher, search, add, filters, pinned avatars and recent chats. The right pane previews Activity. Try **With others** and **Messages**. Only the inbox changes. Tap the bell to open Activity and mark the feed as seen.
+2. **Open a workspace.** Tap a pinned avatar or a row. Swipe through the shortcuts below the right header, then tap another channel. The first shortcut takes you back to the main chat. The strip hides while typing to leave room for messages. The menu at top right opens the full channel list.
+3. **Catch up on replies.** Tap the reply arrow beside the channel menu. A dot indicates new activity. Choose an unread or past thread, or dismiss with **Done**, a tap outside or Android Back. Start a reply, close the phone and reopen it. Verify the same parent and draft. Use Back to return to the chat.
+4. **Make room.** Tap the panel icon beside the ship name to collapse the inbox. Navigation stays at the bottom left. Tap the panel icon again to expand it and keep reading. Tap Home to return to Activity with the inbox open. On a divided display with a physical gap, the inbox stays on its own page to keep the chat clear of the hinge. The cover uses one pane, with the same channel strip and thread button.
+5. **Try a form without sending anything.** Tap **+ → New custom workspace → Basic workspace** and type a name. Fold, unfold and check the name. Dismiss the form. Repeat with a search under **+ → New Message**. The sheet stays open with the same search text and results.
+
+| Home and Activity | Selected workspace |
+| --- | --- |
+| <img src="docs/passport/split-activity.webp" alt="Compact inbox beside the Activity feed" width="420"> | <img src="docs/passport/split-chat.webp" alt="Workspace open with channel shortcuts above the chat" width="420"> |
+| **Unread and past threads** | **Collapsed inbox** |
+| <img src="docs/passport/split-threads.webp" alt="On-demand discussions over the right side of the chat" width="420"> | <img src="docs/passport/split-rail.webp" alt="Chat with navigation tucked into the lower left" width="420"> |
+
+The drawer shows up to 32 discussions per page from the current channel's local history, with unread activity first. A reaction can count as new activity even if there are no replies. Use **Next** and **Previous** to page through older discussions. If the device is missing a group thread's original message, **Load older threads** requests up to four at a time. In a DM or group DM, fetching a missing message requires its author's identity, so those threads become available after the messages sync.
+
+<details>
+<summary>Compare swiping the shortcuts with opening the channel menu</summary>
+
+Swipe left on the shortcut row until the last channel appears. The conversation stays in place, even if you swipe again at the end. Press and hold a shortcut to see its actions. Then swipe left on the messages, or tap the menu next to the reply arrow, to open the full list of channels.
+
+| Scrolled to Reading list | Full channel menu |
+| --- | --- |
+| <img src="docs/passport/split-scrolled.webp" alt="Last channel visible with the same messages below" width="420"> | <img src="docs/passport/split-channel-menu.webp" alt="Channel menu open on the right with the inbox available" width="420"> |
+
+</details>
+
+<details>
+<summary>Check the cover and follow one unsent reply across displays</summary>
+
+| Cover inbox | Cover chat |
+| --- | --- |
+| <img src="docs/passport/split-cover.webp" alt="Compact grid of pinned workspaces above recent chats on the cover" width="220"> | <img src="docs/passport/split-cover-chat.webp" alt="Cover chat with the channel strip above the messages and a draft at the bottom" width="220"> |
+
+In **Field notes**, the reply “Save a seat for me.” stays under the same parent message from the first keystroke through closing and reopening the phone.
+
+| Typing | Folded | Reopened |
+| --- | --- | --- |
+| <img src="docs/passport/split-typing.webp" alt="Unsent reply above the keyboard in the right pane" width="330"> | <img src="docs/passport/split-cover-reply.webp" alt="Same reply in a single pane on the cover" width="170"> | <img src="docs/passport/split-reply.webp" alt="The inbox and same unsent reply after unfolding" width="330"> |
 
 </details>
 
@@ -50,7 +96,7 @@ This layout keeps the discussion list beside the chat or its replies. It is a lo
 - The React Native stack owns one conversation and composer. Adding, moving or hiding the side panel preserves that subtree. Switching ships still follows the [multi-ship lifecycle](MULTI_SHIP.md).
 - At 600 usable points or dp, a flat window can fit a 240-unit list and a 360-unit conversation. Large type can require more room. The Dock needs 76 units. The keyboard changes the available height without deciding whether a two-column conversation fits.
 - A native reserved-regions provider reports separating vertical divisions relative to the window. Each pane gets its own page with space around the hinge. If the pages are too narrow, use the compact controls. Ordinary windows and tabletop poses use the available width. Side safe areas, including the iPhone Duo rail, are excluded before sizing.
-- Both native manifests support resizing. Android handles display, density and layout changes in the existing activity. The iOS targets allow landscape and the native message list remeasures its content. A new native build is required. The experimental settings add no ship requests, accounts or notification registrations.
+- Both native manifests support resizing. Android handles display, density and layout changes in the existing activity. The iOS targets allow landscape and the native message list remeasures its content. A new native build is required. Changing the layout adds no accounts or notification registrations. Split view uses the existing thread sync when you ask for missing group threads.
 
 ### Keep a draft across displays
 
@@ -70,17 +116,19 @@ These are iPhone 16e simulator screenshots. With Dock selected, rotate the chat 
 
 ## Device review
 
-1. Start on Standard. Repeat the three flows above with the keyboard open, with large text, and in both rotation directions. Check the caret, the last message, Back and the sending identity. Try a partial fold as well as a fully open display.
+1. Start on Standard. Repeat all four layouts with the keyboard open, with large text, and in both rotation directions. Check the caret, the last message, Back and the sending identity. Try a partial fold as well as a fully open display.
 2. Sweep from cover to inner display while searching, replying, sorting pins, editing a notebook and viewing a gallery. Check a long-press menu near the bottom edge. Try a workspace pinned to a bottom tab as well as a regular chat.
 3. Select different layouts and themes on a hosted and a self-hosted ship. Restart, switch back and open the ship tray from both Workspaces and Settings. Verify the active palette and layout. Send only after confirming the current ship and conversation.
 4. On iPhone Duo, build with the [iOS 27.1 SDK or newer](https://developer.apple.com/iphone-duo/prepare/) for native window behavior. The separate `duo-simulator` EAS profile targets the [Expo SDK 58 image](https://expo.dev/blog/supporting-iphone-duo). The regular release profiles retain their existing toolchain. Check the vertical tab rail on the cover and both sides of Split View, rotate into horizontal bars, and test a real keyboard, safe areas, native back gestures and image reflow. A simulator build cannot be installed on an iPhone.
 
 ### Test scope
 
-Android instrumentation ran against an isolated build with local test data. The three layout comparisons use [Galaxy Z Fold8 display sizes](https://www.samsung.com/uk/support/mobile-devices/what-is-the-difference-between-the-galaxy-z-fold-models/) of 1248 × 1972 and 2448 × 1848 pixels at a test density of 450 dpi. The draft sequence uses a second configuration at 880 × 1392 and 1728 × 1304 with a separating fold.
+Android instrumentation ran against an isolated build with local test data. The cover and inner screen comparisons use [Galaxy Z Fold8 display sizes](https://www.samsung.com/uk/support/mobile-devices/what-is-the-difference-between-the-galaxy-z-fold-models/) of 1248 × 1972 and 2448 × 1848 pixels at a test density of 450 dpi. The draft sequence uses a second configuration at 880 × 1392 and 1728 × 1304 with a separating fold.
 
 Additional cases covered a short landscape window, larger text, pinned tabs, message actions, galleries, notebook editing, light and dark themes, and switching between discussions. A separate run covered the unseeded sign-in screens. A density-change test resized the chat with the keyboard open, moved an Inbox filter from the cover to the inner display, and checked the draft and Send button after reopening.
 
-On iOS, the 16e simulator ran all three layouts in portrait and landscape. The test also opened the ship tray, gallery and notebook editor. For the book layout, the test injected a fold into the same context used for native window measurements.
+Split view checks included the transition from 599 to 600 dp, a 2000 × 1510 window at 385 dpi, 130% and 170% system text, and a simulated separating fold. The Activity badge stayed visible during the preview and cleared on opening Activity. The thread checks covered an older page, hidden messages, new activity without a reply and an offline retry. The Android tests also checked swipes on the channel strip and in the chat, long presses, and preserving a workspace name and contact search across display changes.
+
+On iOS, the 16e simulator ran Inbox, Dock and Threads in portrait and landscape. The test also opened the ship tray, gallery and notebook editor. For the book layout, the test injected a fold into the same context used for native window measurements.
 
 Physical hardware, Samsung's display handoff policy, signed iPhone installs, live ship logins, network delivery and push notifications still need a device pass. The layout control does not change the [multi-ship notification policy](MULTI_SHIP.md#notification-delivery).
