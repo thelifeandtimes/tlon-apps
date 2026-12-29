@@ -1,7 +1,7 @@
 import type { BookFold } from '../../../features/passport/layout';
 import { type ScreenHeaderAction, visibleScreenHeaderActions } from './actions';
 
-const edgeMargin = 16;
+const defaultEdgeMargin = 16;
 // Between neighbouring buttons, and between the buttons and the title. UIKit
 // stops centering a title that comes closer than this to a button platter
 // (measured on iOS 26); the Android buttons carry it as padding.
@@ -12,6 +12,7 @@ export function getNativeTitleMaxWidth({
   width,
   fontScale,
   platform,
+  toolbarDensityRatio = 1,
   verticalBar = false,
   allowTitleShift = false,
   requireCentered = false,
@@ -21,12 +22,20 @@ export function getNativeTitleMaxWidth({
   width: number;
   fontScale: number;
   platform: string;
+  toolbarDensityRatio?: number;
   verticalBar?: boolean;
   allowTitleShift?: boolean;
   requireCentered?: boolean;
   left: ScreenHeaderAction[];
   right: ScreenHeaderAction[];
 }) {
+  // Android's toolbar keeps its initial inset in pixels across display
+  // changes. Going from 385 to 320 dpi turns a 16dp margin into 19dp.
+  // Reserve that space so the title host never clips the first letter.
+  const edgeMargin =
+    platform === 'android' && allowTitleShift
+      ? Math.ceil(defaultEdgeMargin * Math.max(1, toolbarDensityRatio))
+      : defaultEdgeMargin;
   // On Duo, UIKit moves both groups of buttons onto the vertical bar.
   // Its width has already been subtracted with the horizontal safe area.
   if (platform === 'ios' && verticalBar) {

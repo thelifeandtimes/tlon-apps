@@ -104,6 +104,23 @@ describe('native header title space', () => {
     ).toBe(134);
   });
 
+  it('preserves the Android toolbar inset in pixels when changing displays', () => {
+    const cover = {
+      platform: 'android',
+      width: 320,
+      fontScale: 1,
+      left: [back],
+      right: [search, clock, menu],
+      allowTitleShift: true,
+    };
+    const space = (toolbarDensityRatio: number) =>
+      getNativeTitleMaxWidth({ ...cover, toolbarDensityRatio });
+    expect(space(1)).toBe(112);
+    expect(space(385 / 320)).toBe(104);
+    expect(space(450 / 320)).toBe(98);
+    expect(space(320 / 450)).toBe(space(1));
+  });
+
   it('fits a title and its tap target beside an off-center hinge', () => {
     const fold = { left: 410, right: 430, width: 872 };
     const center = 426;

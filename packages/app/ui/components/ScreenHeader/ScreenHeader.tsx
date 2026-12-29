@@ -133,6 +133,7 @@ export const ScreenHeaderComponent = ({
   const { width: screenWidth } = useSafeAreaFrame();
   const { verticalBar, fold } = useWindowLayout();
   const textKey = useAndroidTextKey();
+  const [initialDensity] = useState(textKey);
   const page = useContext(BookTitlePage);
   const { fontScale } = useWindowDimensions();
   const isNativeNavigationHeader =
@@ -235,6 +236,8 @@ export const ScreenHeaderComponent = ({
   const availableWidth = isNativeNavigationHeader
     ? getNativeTitleMaxWidth({
         width: screenWidth - leftInset - rightInset,
+        toolbarDensityRatio:
+          initialDensity && textKey ? initialDensity / textKey : 1,
         verticalBar,
         allowTitleShift,
         requireCentered: !!division,
