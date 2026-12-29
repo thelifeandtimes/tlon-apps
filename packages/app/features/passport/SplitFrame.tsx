@@ -4,7 +4,13 @@ import {
   type PartialState,
 } from '@react-navigation/native';
 import { CompactLayoutContext } from '@tloncorp/ui';
-import { type ComponentProps, type ReactNode, useMemo, useState } from 'react';
+import {
+  type ComponentProps,
+  type ReactNode,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   SafeAreaFrameContext,
   SafeAreaInsetsContext,
@@ -14,8 +20,16 @@ import {
 import { View, XStack } from 'tamagui';
 
 import type { RootStackParamList } from '../../navigation/types';
+import {
+  CreateChatSheet,
+  type CreateChatSheetMethods,
+} from '../top/CreateChatSheet';
 import { SplitInbox } from './SplitInbox';
-import { SplitEditorContext, SplitWidthContext } from './splitContext';
+import {
+  SplitCreateChatContext,
+  SplitEditorContext,
+  SplitWidthContext,
+} from './splitContext';
 import { usePassportLayout } from './usePassportLayout';
 import { useWindowLayout } from './windowLayout';
 
@@ -43,7 +57,9 @@ export function SplitFrame({ route, navigation, children }: Props) {
   const insets = useSafeAreaInsets();
   const [collapsed, setCollapsed] = useState(false);
   const [editing, setEditing] = useState(false);
-  const enabled = mode === 'passportSplit' && pane > 0;
+  const createSheet = useRef<CreateChatSheetMethods | null>(null);
+  const split = mode === 'passportSplit';
+  const enabled = split && pane > 0;
   const visible =
     enabled &&
     !editing &&
@@ -76,29 +92,36 @@ export function SplitFrame({ route, navigation, children }: Props) {
     // Native controls still need sheets when the whole window exceeds
     // the desktop breakpoint, including while the inbox is collapsed.
     <CompactLayoutContext.Provider value={mode !== 'off'}>
-      <XStack flex={1} backgroundColor="$background" gap={spacing}>
-        {visible && (
+      <SplitCreateChatContext.Provider value={split ? createSheet : null}>
+        <XStack flex={1} backgroundColor="$background" gap={spacing}>
+          {visible && (
+            <NavigationProvider navigation={navigation} route={route}>
+              <SplitInbox
+                route={route}
+                width={inboxWidth}
+                collapsed={rail}
+                onToggle={divider ? undefined : () => setCollapsed(!collapsed)}
+              />
+            </NavigationProvider>
+          )}
+          <View flex={1} minWidth={0} overflow="hidden">
+            <SplitEditorContext.Provider value={enabled ? setEditing : null}>
+              <SplitWidthContext.Provider value={mainWidth}>
+                <SafeAreaFrameContext.Provider value={mainFrame}>
+                  <SafeAreaInsetsContext.Provider value={mainInsets}>
+                    {children}
+                  </SafeAreaInsetsContext.Provider>
+                </SafeAreaFrameContext.Provider>
+              </SplitWidthContext.Provider>
+            </SplitEditorContext.Provider>
+          </View>
+        </XStack>
+        {split && (
           <NavigationProvider navigation={navigation} route={route}>
-            <SplitInbox
-              route={route}
-              width={inboxWidth}
-              collapsed={rail}
-              onToggle={divider ? undefined : () => setCollapsed(!collapsed)}
-            />
+            <CreateChatSheet ref={createSheet} />
           </NavigationProvider>
         )}
-        <View flex={1} minWidth={0} overflow="hidden">
-          <SplitEditorContext.Provider value={enabled ? setEditing : null}>
-            <SplitWidthContext.Provider value={mainWidth}>
-              <SafeAreaFrameContext.Provider value={mainFrame}>
-                <SafeAreaInsetsContext.Provider value={mainInsets}>
-                  {children}
-                </SafeAreaInsetsContext.Provider>
-              </SafeAreaFrameContext.Provider>
-            </SplitWidthContext.Provider>
-          </SplitEditorContext.Provider>
-        </View>
-      </XStack>
+      </SplitCreateChatContext.Provider>
     </CompactLayoutContext.Provider>
   );
 }

@@ -10,7 +10,14 @@ import { AnalyticsEvent, createDevLogger, trackEvent } from '@tloncorp/shared';
 import * as db from '@tloncorp/shared/db';
 import * as logic from '@tloncorp/shared/logic';
 import * as store from '@tloncorp/shared/store';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { getTokenValue } from 'tamagui';
 
 import { useShipSwitcher } from '../../contexts/shipSwitcher';
@@ -50,7 +57,10 @@ import { identifyTlonEmployee } from '../../utils/posthog';
 import { ChatList, ChatListItemData } from '../chat-list/ChatList';
 import { ChatListFilterTabs } from '../chat-list/ChatListFilterTabs';
 import { InboxHeader } from '../passport/InboxHeader';
-import { useSplitWidth } from '../passport/splitContext';
+import {
+  SplitCreateChatContext,
+  useSplitWidth,
+} from '../passport/splitContext';
 import { usePassportLayout } from '../passport/usePassportLayout';
 import { ActivityScreen } from './ActivityScreen';
 import { CreateChatSheet, CreateChatSheetMethods } from './CreateChatSheet';
@@ -287,7 +297,9 @@ export function ChatListScreenView({
     };
   }, [chats]);
 
-  const createChatSheetRef = useRef<CreateChatSheetMethods | null>(null);
+  const sharedSheet = useContext(SplitCreateChatContext);
+  const localSheet = useRef<CreateChatSheetMethods | null>(null);
+  const createChatSheetRef = sharedSheet ?? localSheet;
   const selectInSidebar = sidebar?.select;
   const onPressChat = useCallback(
     async (item: db.Chat) => {
@@ -320,7 +332,7 @@ export function ChatListScreenView({
       tappedHomeAdd: true,
     }));
     createChatSheetRef.current?.open();
-  }, []);
+  }, [createChatSheetRef]);
 
   const handleGroupPreviewSheetOpenChange = useCallback(
     (open: boolean) => {
@@ -550,7 +562,7 @@ export function ChatListScreenView({
         {displayData && <SystemNotices.NotificationsPrompt />}
       </ChatOptionsProvider>
 
-      <CreateChatSheet ref={createChatSheetRef} />
+      {!sharedSheet && <CreateChatSheet ref={localSheet} />}
     </>
   );
 }

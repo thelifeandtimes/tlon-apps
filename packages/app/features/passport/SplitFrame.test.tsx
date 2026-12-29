@@ -5,7 +5,11 @@ import { expect, it, vi } from 'vitest';
 
 import { setupReactTestEnvironment } from '../../test/sheetTestUtils';
 import { SplitFrame } from './SplitFrame';
-import { useSplitEditor, useSplitWidth } from './splitContext';
+import {
+  SplitCreateChatContext,
+  useSplitEditor,
+  useSplitWidth,
+} from './splitContext';
 
 const layout = vi.hoisted(() => ({
   mode: 'passportSplit',
@@ -22,6 +26,9 @@ vi.mock('./windowLayout', () => ({
   }),
 }));
 vi.mock('./SplitInbox', () => ({ SplitInbox: 'SplitInbox' }));
+vi.mock('../top/CreateChatSheet', () => ({
+  CreateChatSheet: 'CreateChatSheet',
+}));
 vi.mock('@tloncorp/ui', async () => ({
   CompactLayoutContext: (await import('react')).createContext(false),
 }));
@@ -40,6 +47,51 @@ vi.mock('react-native-safe-area-context', async () => {
 vi.mock('tamagui', () => ({ View: 'View', XStack: 'XStack' }));
 
 setupReactTestEnvironment();
+
+it('keeps one create-chat form when the inbox moves to and from the cover', () => {
+  const layoutBefore = { ...layout };
+  const observeSheet = vi.fn();
+  function Launcher() {
+    observeSheet(useContext(SplitCreateChatContext));
+    return null;
+  }
+  const view = () => (
+    <SplitFrame
+      navigation={{} as never}
+      route={{ key: 'home', name: 'MainTabs' }}
+    >
+      <Launcher />
+    </SplitFrame>
+  );
+  const setWidth = (pane: number, mode = 'passportSplit') => {
+    Object.assign(layout, { pane, mode, gap: 0 });
+    act(() => renderer.update(view()));
+  };
+  let renderer!: ReactTestRenderer;
+  Object.assign(layout, { pane: 280, mode: 'passportSplit', gap: 0 });
+  act(() => {
+    renderer = create(view());
+  });
+  try {
+    const form = () => renderer.root.findByType('CreateChatSheet' as never);
+    const first = form();
+    const shared = observeSheet.mock.lastCall?.[0];
+    expect(shared).toBeTruthy();
+    for (const width of [0, 280]) {
+      setWidth(width);
+      expect(form()).toBe(first);
+      expect(observeSheet).toHaveBeenLastCalledWith(shared);
+    }
+    setWidth(0, 'off');
+    expect(
+      renderer.root.findAllByType('CreateChatSheet' as never)
+    ).toHaveLength(0);
+    expect(observeSheet).toHaveBeenLastCalledWith(null);
+  } finally {
+    act(() => renderer.unmount());
+    Object.assign(layout, layoutBefore);
+  }
+});
 
 it('resizes the same navigator across inbox, rail, cover, editor and book postures', () => {
   const mounted = vi.fn();
