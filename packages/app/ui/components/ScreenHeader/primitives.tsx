@@ -189,17 +189,26 @@ export function ScreenHeaderItemElements({
           );
         }
         return (
-          <View key={action.id} position="relative">
+          <TlonPressable
+            key={action.id}
+            position="relative"
+            accessibilityRole="button"
+            accessibilityLabel={action.label}
+            accessibilityState={{ disabled: !!action.disabled }}
+            disabled={action.disabled}
+            onPress={action.disabled ? undefined : action.onPress}
+            hitSlop={6}
+            pressStyle={{ opacity: 0.5 }}
+            testID={action.testID ?? action.id}
+          >
             <HeaderIconButton
               type={action.icon}
+              pointerEvents="none"
               disabled={action.disabled}
-              onPress={action.disabled ? undefined : action.onPress}
               color={(action.tint as ColorTokens) ?? '$primaryText'}
               backgroundColor={
                 (action.backgroundTint as ColorTokens) ?? 'transparent'
               }
-              testID={action.testID ?? action.id}
-              aria-label={action.label}
             />
             {action.badge != null && (
               <HeaderIconBadge
@@ -211,7 +220,7 @@ export function ScreenHeaderItemElements({
                 testID={`${action.testID ?? action.id}-badge`}
               />
             )}
-          </View>
+          </TlonPressable>
         );
       })}
     </XStack>
