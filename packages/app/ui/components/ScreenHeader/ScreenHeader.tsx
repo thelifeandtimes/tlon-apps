@@ -61,6 +61,8 @@ interface SharedScreenHeaderProps {
   title?: string | ReactNode;
   animateTitleChanges?: boolean;
   titleIcon?: ReactNode;
+  /** Let UIKit use the room between asymmetric groups of actions. */
+  allowTitleShift?: boolean;
   /** Shown right after the title, before the chevron (e.g. a status badge). */
   titleBadge?: ReactNode;
   subtitle?: string | ReactNode;
@@ -106,6 +108,7 @@ export const ScreenHeaderComponent = ({
   title,
   animateTitleChanges = false,
   titleIcon,
+  allowTitleShift,
   titleBadge,
   subtitle,
   showSubtitle = false,
@@ -233,7 +236,7 @@ export const ScreenHeaderComponent = ({
     ? getNativeTitleMaxWidth({
         width: screenWidth - leftInset - rightInset,
         verticalBar,
-        hasTitleIcon: titleIcon != null,
+        allowTitleShift,
         requireCentered: !!division,
         fontScale,
         platform: Platform.OS,

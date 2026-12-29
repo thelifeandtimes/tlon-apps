@@ -13,7 +13,7 @@ export function getNativeTitleMaxWidth({
   fontScale,
   platform,
   verticalBar = false,
-  hasTitleIcon = false,
+  allowTitleShift = false,
   requireCentered = false,
   left,
   right,
@@ -22,7 +22,7 @@ export function getNativeTitleMaxWidth({
   fontScale: number;
   platform: string;
   verticalBar?: boolean;
-  hasTitleIcon?: boolean;
+  allowTitleShift?: boolean;
   requireCentered?: boolean;
   left: ScreenHeaderAction[];
   right: ScreenHeaderAction[];
@@ -67,17 +67,9 @@ export function getNativeTitleMaxWidth({
   const centered = Math.max(0, width - 2 * Math.max(leftWidth, rightWidth));
   if (requireCentered) return centered;
   const between = Math.max(0, width - leftWidth - rightWidth);
-  // Back and a second leading button leave just 134pt centered on a
-  // 390pt iPhone. An avatar stack and disclosure take most of that.
-  // Let UIKit shift the title into any unused space on the trailing side.
-  if (
-    platform === 'ios' &&
-    hasTitleIcon &&
-    leftWidth > rightWidth &&
-    visibleScreenHeaderActions(left).length > 1
-  ) {
-    return between;
-  }
+  // On a 390pt iPhone two buttons on either side leave just 134pt for a
+  // centered title. A panel header can use the spare room on the other side.
+  if (platform === 'ios' && allowTitleShift) return between;
   // With leading buttons a centered title is worth some clipping, but not
   // most of the title: three trailing buttons on a phone leave a centered
   // slot of a few points. Once centering would cost more than half the room

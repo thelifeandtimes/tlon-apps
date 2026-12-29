@@ -581,15 +581,16 @@ export function ChannelHeader({
   if (usesNavigationHeader) {
     // Native navigation headers accept declarative actions only. Element-style
     // registrations are reserved for inline bulletin and gallery headers.
-    // On iOS the scroll-edge fade can follow the shortcuts instead of
-    // the messages. Keep the title legible over either scrolling pane.
+    // The iOS scroll-edge fade can follow the shortcuts instead of the
+    // messages. Protect the title with panel controls on either side.
+    const panelHeader =
+      Platform.OS === 'ios' && !!(leadingAction || threadAction);
     return (
       <ScreenHeader
         {...headerProps}
         placement="navigation"
-        backgroundColor={
-          Platform.OS === 'ios' && leadingAction ? '$background' : undefined
-        }
+        backgroundColor={panelHeader ? '$background' : undefined}
+        allowTitleShift={panelHeader}
         backAction={goBack}
         rightActions={rightActions}
       />

@@ -36,19 +36,39 @@ describe('native header title space', () => {
         { id: 'passport', icon: 'Pin', label: 'Show Dock' } as const,
       ],
       right: [menu],
-      hasTitleIcon: true,
+      allowTitleShift: true,
     };
     // 100pt button group on the left, 44pt on the right, plus both gaps.
     expect(getNativeTitleMaxWidth(options)).toBe(390 - 128 - 72);
     expect(getNativeTitleMaxWidth({ ...options, requireCentered: true })).toBe(
       134
     );
-    expect(getNativeTitleMaxWidth({ ...options, hasTitleIcon: false })).toBe(
+    expect(getNativeTitleMaxWidth({ ...options, allowTitleShift: false })).toBe(
       134
     );
     expect(getNativeTitleMaxWidth({ ...options, platform: 'android' })).toBe(
       182
     );
+  });
+
+  it('makes room for the chat title with Threads next to the menu on the right', () => {
+    const split = {
+      width: 390,
+      platform: 'ios',
+      fontScale: 1,
+      left: [back],
+      right: [
+        { id: 'split-threads', icon: 'Reply', label: 'Threads' } as const,
+        menu,
+      ],
+      allowTitleShift: true,
+    };
+    expect(getNativeTitleMaxWidth(split)).toBe(190);
+    expect(getNativeTitleMaxWidth({ ...split, requireCentered: true })).toBe(
+      134
+    );
+    expect(getNativeTitleMaxWidth({ ...split, width: 360 })).toBe(160);
+    expect(getNativeTitleMaxWidth({ ...split, platform: 'android' })).toBe(182);
   });
 
   it('fits a title and its tap target beside an off-center hinge', () => {
