@@ -303,10 +303,19 @@ describe('AttachmentSheet modal handoffs', () => {
     expect(tools.props.bottom).toBe(6);
     act(() => tools.props.onPress());
     const menu = tree.root.findByType(InputToolbar).parent!.props;
-    expect(menu.maxWidth + menu.right).toBe(320 - 8);
+    expect(menu.width + menu.right).toBe(320 - 8);
     expect(menu.right).toBe(tools.props.width + tools.props.right + 8);
+    resize(355, 58);
+    const compactMenu = tree.root.findByType(InputToolbar).parent!.props;
+    expect(editor.parent?.props.paddingRight).toBe(
+      compactMenu.width + compactMenu.right
+    );
+    expect(355 - editor.parent?.props.paddingRight).toBeGreaterThan(128);
+    act(() => tools.props.onPress());
+    expect(editor.parent?.props.paddingRight).toBe(64);
     mocks.keyboard = false;
     resize(872, 544);
+    expect(editor.parent?.props.paddingRight).toBe(0);
     expect(title().props.value).toBe('My draft');
     expect(title().parent?.props.flexDirection).toBe('column');
     expect(tree.root.findByType(MessageInput)).toBe(editor);

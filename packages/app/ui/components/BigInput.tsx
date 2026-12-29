@@ -640,6 +640,18 @@ export function BigInput({
     setShouldBlur,
   ]);
 
+  // When the keyboard leaves only one line, give the scrolling toolbar
+  // the end of that line. Keep the editor and its selection mounted.
+  const singleLine =
+    channelType === 'notebook' &&
+    keyboardVisible &&
+    room.tight &&
+    !titleFocused;
+  const menuWidth = Math.min(
+    isMarkdownMode ? 180 : 310,
+    singleLine ? Math.floor(room.width * 0.4) : Math.max(0, room.width - 80)
+  );
+
   return (
     <KeyboardAvoidingView
       behavior="padding"
@@ -713,7 +725,10 @@ export function BigInput({
           </View>
         )}
 
-        <View flex={1}>
+        <View
+          flex={1}
+          paddingRight={singleLine ? (showFormatMenu ? 72 + menuWidth : 64) : 0}
+        >
           {!floatingTools && channelType === 'notebook' && (
             <>
               {isMarkdownMode && markdownNotebooksEnabled ? (
@@ -803,8 +818,7 @@ export function BigInput({
                   bottom={toolsBottom}
                   right={72}
                   zIndex={1000}
-                  width={isMarkdownMode ? 180 : 310}
-                  maxWidth={Math.max(0, room.width - 80)}
+                  width={menuWidth}
                   shadowColor={theme.primaryText.val}
                   shadowOffset={{ width: 0, height: 2 }}
                   shadowOpacity={0.1}
