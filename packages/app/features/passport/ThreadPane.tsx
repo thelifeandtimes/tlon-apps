@@ -13,11 +13,12 @@ import {
   useContactIndex,
   useCurrentUserId,
 } from '../../ui/contexts/appDataContext';
-import { threadCandidateIds, threadDestinations } from './destinations';
+import { threadDestinations } from './destinations';
 
 type Props = {
   canReply: boolean;
-  posts: db.Post[] | null;
+  postIds: string[];
+  selectedId?: string;
   channelId: string;
   hostUserId?: string | null;
   onPress: (post: db.Post) => void;
@@ -25,7 +26,8 @@ type Props = {
 
 export const ThreadPane = memo(function ThreadPane({
   canReply,
-  posts,
+  postIds,
+  selectedId,
   channelId,
   hostUserId,
   onPress,
@@ -33,11 +35,7 @@ export const ThreadPane = memo(function ThreadPane({
   const currentUser = useCurrentUserId();
   const contacts = useContactIndex();
   const focused = useIsFocused();
-  const ids = useMemo(
-    () => (focused ? threadCandidateIds(posts, channelId) : []),
-    [posts, channelId, focused]
-  );
-  const { data: currentPosts } = usePostsByIds(ids);
+  const { data: currentPosts } = usePostsByIds(focused ? postIds : []);
   const sections = useMemo(() => {
     const { active, recent } = threadDestinations(
       currentPosts ?? null,
@@ -70,7 +68,13 @@ export const ThreadPane = memo(function ThreadPane({
           {section.title}
         </Text>
       )}
-      renderItem={({ item }) => <ThreadRow post={item} onPress={onPress} />}
+      renderItem={({ item }) => (
+        <ThreadRow
+          post={item}
+          selected={item.id === selectedId}
+          onPress={onPress}
+        />
+      )}
       ListEmptyComponent={
         currentPosts && (
           <YStack padding="$l" gap="$m">
@@ -87,20 +91,23 @@ export const ThreadPane = memo(function ThreadPane({
 
 function ThreadRow({
   post,
+  selected,
   onPress,
-}: Pick<Props, 'onPress'> & { post: db.Post }) {
+}: Pick<Props, 'onPress'> & { post: db.Post; selected: boolean }) {
   const author = useContactName(post.authorId);
   const count = post.replyCount ?? 0;
   return (
     <Pressable
       testID={`ThreadShortcut-${post.id}`}
       accessibilityRole="button"
+      accessibilityState={{ selected }}
       accessibilityHint={count ? 'Open thread' : 'Start a thread'}
       onPress={() => onPress(post)}
       minHeight={48}
       borderRadius="$l"
       padding="$m"
       gap="$s"
+      backgroundColor={selected ? '$positiveBackground' : 'transparent'}
       pressStyle={{ backgroundColor: '$secondaryBackground' }}
     >
       <XStack alignItems="center" gap="$s">

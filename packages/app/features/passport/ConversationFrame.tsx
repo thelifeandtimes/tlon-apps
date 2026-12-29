@@ -42,7 +42,8 @@ type Props = {
   panel: PassportPanel;
   channel: db.Channel;
   hostUserId?: string | null;
-  posts: db.Post[] | null;
+  threadPage?: string[];
+  currentThreadId?: string;
   onOpenPost: (post: db.Post) => void;
   topInset: number;
   bottomInset: number;
@@ -55,7 +56,8 @@ export function ConversationFrame({
   panel,
   channel,
   hostUserId,
-  posts,
+  threadPage,
+  currentThreadId,
   onOpenPost,
   topInset,
   bottomInset,
@@ -69,9 +71,9 @@ export function ConversationFrame({
     (post: db.Post) => {
       Keyboard.dismiss();
       closeSheet();
-      onOpenPost(post);
+      if (post.id !== currentThreadId) onOpenPost(post);
     },
-    [onOpenPost, closeSheet]
+    [onOpenPost, closeSheet, currentThreadId]
   );
 
   // Keep the same native parent even in Standard. A pinned tab can have
@@ -80,7 +82,8 @@ export function ConversationFrame({
 
   const content = threads ? (
     <ThreadPane
-      posts={posts}
+      postIds={threadPage ?? []}
+      selectedId={currentThreadId}
       canReply={panel.canReply}
       channelId={channel.id}
       hostUserId={hostUserId}

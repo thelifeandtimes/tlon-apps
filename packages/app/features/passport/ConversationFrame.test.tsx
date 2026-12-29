@@ -76,7 +76,8 @@ function TestChat() {
     <ConversationFrame
       panel={current}
       channel={{ id: '~nec' } as db.Channel}
-      posts={null}
+      threadPage={['first', 'second']}
+      currentThreadId="first"
       onOpenPost={open}
       topInset={60}
       bottomInset={32}
@@ -171,6 +172,18 @@ it('yields the dock to the keyboard and uses a sheet on a very short cover', () 
   resize(76);
   expect(panel.side).toBe(76);
   expect(mounted).toHaveBeenCalledTimes(1);
+});
+
+it('keeps the current reply draft when its selected shortcut is pressed', () => {
+  state.mode = 'passportThreads';
+  resize(280);
+  const pane = renderer.root.findByType('ThreadPane' as never);
+  expect(pane.props.selectedId).toBe('first');
+  expect(pane.props.postIds).toEqual(['first', 'second']);
+  act(() => pane.props.onPress({ id: 'first' }));
+  expect(open).not.toHaveBeenCalled();
+  act(() => pane.props.onPress({ id: 'second' }));
+  expect(open).toHaveBeenCalledWith({ id: 'second' });
 });
 
 it('closes the thread picker when the channel is no longer readable', () => {

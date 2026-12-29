@@ -9,10 +9,12 @@ export function usePassportPanel({
   enabled,
   inView,
   threads,
+  threadOnly = false,
 }: {
   enabled: boolean;
   inView: boolean;
   threads: 'reply' | 'read' | 'none';
+  threadOnly?: boolean;
 }) {
   const { mode, pane, left, right, width } = usePassportLayout();
   const { height } = useWindowDimensions();
@@ -26,6 +28,7 @@ export function usePassportPanel({
 
   const active =
     enabled &&
+    (!threadOnly || mode === 'passportThreads') &&
     mode !== 'off' &&
     (mode !== 'passportThreads' || threads !== 'none');
   const wide = active && pane > 0;

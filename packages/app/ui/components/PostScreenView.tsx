@@ -67,6 +67,7 @@ import { ScrollAnchor } from './Channel/Scroller';
 import { DetailView } from './DetailView';
 import { FileDrop } from './FileDrop';
 import { GroupPreviewAction, GroupPreviewSheet } from './GroupPreviewSheet';
+import type { ScreenHeaderAction } from './ScreenHeader';
 import { useMarkReadInView } from './Channel/useMarkReadInView';
 import { useConversationInsets } from './conversationScrollChrome';
 import { DraftInputContext } from './draftInputs';
@@ -223,6 +224,7 @@ function PostScreenViewContent({
   channel,
   group,
   parentPost: routePost,
+  threadReader,
   goBack,
   handleGoToImage,
   handleGoToUserProfile,
@@ -239,6 +241,7 @@ function PostScreenViewContent({
 }: {
   channel: db.Channel;
   parentPost: db.Post | null;
+  threadReader?: { action?: ScreenHeaderAction };
   goBack?: () => void;
   handleGoToImage?: (post: db.Post, uri?: string) => void;
   handleGoToUserProfile: (userId: string) => void;
@@ -430,9 +433,14 @@ function PostScreenViewContent({
               dropEnabled={!!isEditingParent && channel.type === 'gallery'}
               onAssetsDropped={attachAssets}
             >
-              <View flex={1} paddingLeft={left} paddingRight={right}>
+              <View
+                flex={1}
+                paddingLeft={threadReader ? 0 : left}
+                paddingRight={threadReader ? 0 : right}
+              >
                 <YStack flex={1} backgroundColor={'$background'}>
                   <ConnectedHeader
+                    leadingAction={threadReader?.action}
                     channel={channel}
                     group={group}
                     goBack={handleGoBack}

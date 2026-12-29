@@ -1,6 +1,7 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   AnalyticsEvent,
+  isChatChannel,
   configurationFromChannel,
   trackEvent,
 } from '@tloncorp/shared';
@@ -20,6 +21,8 @@ import {
   PostScreenView,
   useCurrentUserId,
 } from '../../ui';
+import { ThreadReader } from '../passport/ThreadReader';
+import { readerThreadPage } from '../passport/destinations';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Post'>;
 
@@ -60,6 +63,7 @@ export default function PostScreen(props: Props) {
         {post && (
           <PostScreenContent
             post={post}
+            threadPage={readerThreadPage(props.route.params.threadPage, postId)}
             channelId={channelId}
             authorId={authorId}
             selectedPostId={selectedPostId}
@@ -72,10 +76,12 @@ export default function PostScreen(props: Props) {
 
 function PostScreenContent({
   post,
+  threadPage,
   channelId,
   selectedPostId,
 }: {
   post: db.Post;
+  threadPage?: string[];
   authorId: string;
   channelId: string;
   selectedPostId?: string | null;
@@ -175,26 +181,30 @@ function PostScreenContent({
     navigateBackFromPost(channel!, postId);
   }, [channel, postId, navigation, navigateBackFromPost]);
 
-  return currentUserId && channel && post && !shouldHideDeletedPost ? (
-    <PostScreenView
-      handleGoToUserProfile={handleGoToUserProfile}
-      parentPost={post}
-      channel={channel}
-      goBack={handleGoBack}
-      group={group}
-      handleGoToImage={navigateToImage}
-      onPressDelete={handleDeletePost}
-      onPressRetry={handleRetrySend}
-      onGroupAction={performGroupAction}
-      goToDm={handleGoToDm}
-      goToContextLensRuns={navigateToContextLensRuns}
-      goToContextLensRun={navigateToContextLensRun}
-      negotiationMatch={negotiationStatus.matchedOrPending}
-      selectedPostId={selectedPostId}
-      // NB: If we're showing posts in a carousel, all carousel items share the
-      // same editingPost.
-      editingPost={editingPost}
-      setEditingPost={setEditingPost}
-    />
-  ) : null;
+  if (!currentUserId || !channel || !post || shouldHideDeletedPost) return null;
+
+  const viewProps = {
+    handleGoToUserProfile,
+    parentPost: post,
+    channel,
+    goBack: handleGoBack,
+    group,
+    handleGoToImage: navigateToImage,
+    onPressDelete: handleDeletePost,
+    onPressRetry: handleRetrySend,
+    onGroupAction: performGroupAction,
+    goToDm: handleGoToDm,
+    goToContextLensRuns: navigateToContextLensRuns,
+    goToContextLensRun: navigateToContextLensRun,
+    negotiationMatch: negotiationStatus.matchedOrPending,
+    selectedPostId,
+    // All posts in a carousel share the same edit.
+    editingPost,
+    setEditingPost,
+  };
+  return threadPage && !isWeb && isChatChannel(channel) ? (
+    <ThreadReader {...viewProps} threadPage={threadPage} />
+  ) : (
+    <PostScreenView {...viewProps} />
+  );
 }

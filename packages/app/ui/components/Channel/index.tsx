@@ -40,6 +40,7 @@ import {
   CoverDock,
   DOCK_HEIGHT,
 } from '../../../features/passport/ConversationFrame';
+import { threadCandidateIds } from '../../../features/passport/destinations';
 import { usePassportPanel } from '../../../features/passport/usePassportPanel';
 import { useBotSettingsDraftStore } from '../../../features/settings/bot/botSettingsDraftStore';
 import { useIsUserActive } from '../../../hooks/useUserActivity';
@@ -312,7 +313,7 @@ interface ChannelProps {
   suppressAnimatedSendScroll?: boolean;
   pendingThinkingLabel?: string;
   goToChatDetails?: () => void;
-  goToPost: (post: db.Post) => void;
+  goToPost: (post: db.Post, options?: { threadPage: string[] }) => void;
   goToDm: (participants: string[]) => void;
   goToGroupSettings: () => void;
   goToMediaViewer: (post: db.Post, imageUri?: string) => void;
@@ -379,7 +380,7 @@ export function Channel({
   goToContextLensRuns,
   goToContextLensRun,
   goToMediaViewer,
-  goToPost,
+  goToPost: navigateToPost,
   goToDm,
   goToUserProfile,
   goToGroupSettings,
@@ -991,6 +992,22 @@ export function Channel({
         ? 'read'
         : 'none',
   });
+  const showThreads =
+    panel.mode === 'passportThreads' && !!panel.action && inView;
+  const threadPage = useMemo(
+    () => (showThreads ? threadCandidateIds(posts, channel.id) : undefined),
+    [showThreads, posts, channel.id]
+  );
+  const goToPost = useCallback(
+    (post: db.Post) => {
+      if (threadPage?.includes(post.id)) {
+        navigateToPost(post, { threadPage });
+      } else {
+        navigateToPost(post);
+      }
+    },
+    [navigateToPost, threadPage]
+  );
   const dockFloats = usesBotBauble || usesFloatingPinnedPostBanner;
   const floatingBannersHeight =
     pinnedClearance + (dockFloats && panel.showStrip ? DOCK_HEIGHT : 0);
@@ -1390,7 +1407,7 @@ export function Channel({
       panel={panel}
       channel={channel}
       hostUserId={group?.hostUserId}
-      posts={posts}
+      threadPage={threadPage}
       onOpenPost={goToPost}
       topInset={floatingHeaderHeight}
       bottomInset={isTopLevelTab ? tabBarClearance : 0}

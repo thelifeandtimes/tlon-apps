@@ -50,9 +50,9 @@ it('follows replies, edits and hides without copying stale text from a loaded pa
     channelId: '~mar',
     textContent: 'original',
   } as db.Post;
-  const page = [original];
+  const page = [original.id];
   const view = () => (
-    <ThreadPane channelId="~mar" posts={page} canReply onPress={vi.fn()} />
+    <ThreadPane channelId="~mar" postIds={page} canReply onPress={vi.fn()} />
   );
   let renderer!: ReactTestRenderer;
   const sections = () =>
