@@ -3,6 +3,10 @@ import { Pressable, Text } from '@tloncorp/ui';
 import { memo } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
+import {
+  type WorkspacePreview,
+  useWorkspacePreview,
+} from '../../hooks/useWorkspacePreview';
 import { Badge } from '../../ui/components/Badge';
 import { ListItem } from '../../ui/components/ListItem';
 import { UnreadDot } from '../../ui/components/UnreadDot';
@@ -13,27 +17,47 @@ export type ChatActions = {
   onLongPress?: (chat: db.Chat) => void;
 };
 
-export const ChatShortcut = memo(function ChatShortcut({
+type Props = ChatActions & {
+  chat: db.Chat;
+  variant: 'dock' | 'icon' | 'compact' | 'row' | 'card';
+  selected?: boolean;
+};
+
+export const ChatShortcut = memo(function ChatShortcut(props: Props) {
+  return props.chat.type === 'group' ? (
+    <WorkspaceShortcut {...props} group={props.chat.group} />
+  ) : (
+    <Shortcut {...props} />
+  );
+});
+
+// Show the same activity and unread count as the main chat this opens.
+// Direct messages don't need workspace activity subscriptions.
+function WorkspaceShortcut({ group, ...props }: Props & { group: db.Group }) {
+  const preview = useWorkspacePreview(group);
+  return <Shortcut {...props} preview={preview} />;
+}
+
+function Shortcut({
   chat,
   variant,
   selected = false,
   onPress,
   onLongPress,
-}: ChatActions & {
-  chat: db.Chat;
-  variant: 'dock' | 'icon' | 'compact' | 'row' | 'card';
-  selected?: boolean;
-}) {
+  preview,
+}: Props & { preview?: WorkspacePreview | null }) {
   const group = chat.type === 'group' ? chat.group : null;
   const channel = chat.type === 'channel' ? chat.channel : null;
   const title = useChatTitle(channel, group) || chat.id;
-  const lastPost = group?.lastPost ?? channel?.lastPost;
-  const count = chat.unreadCount;
-  const notify = (group ?? channel)?.unread?.notify;
+  const lastPost = preview
+    ? preview.post
+    : (group?.lastPost ?? channel?.lastPost);
+  const count = preview?.unreadCount ?? chat.unreadCount;
+  const notify = preview?.notify ?? (group ?? channel)?.unread?.notify;
   const dock = variant === 'dock' || variant === 'icon';
   const card = variant === 'card';
   const compact = variant === 'compact';
-  const size = variant === 'dock' ? '$4xl' : compact ? '$2xl' : '$3xl';
+  const size = dock ? '$4xl' : compact ? '$2xl' : '$3xl';
 
   return (
     <Pressable
@@ -43,15 +67,17 @@ export const ChatShortcut = memo(function ChatShortcut({
       testID={`PassportChat-${chat.id}`}
       onPress={() => onPress(chat)}
       onLongPress={onLongPress && (() => onLongPress(chat))}
-      minHeight={48}
-      width={variant === 'icon' ? 48 : dock ? 60 : '100%'}
+      minHeight={variant === 'icon' ? 52 : 48}
+      width={variant === 'icon' ? 52 : dock ? 60 : '100%'}
       alignItems="center"
       flexDirection={dock ? 'column' : 'row'}
       justifyContent={dock ? 'center' : 'flex-start'}
       gap={dock ? '$xs' : '$m'}
-      paddingVertical={card ? '$l' : '$m'}
+      paddingVertical={variant === 'icon' ? 0 : card ? '$l' : '$m'}
       paddingHorizontal={dock ? 0 : '$m'}
       borderRadius="$l"
+      borderWidth={dock ? 1 : 0}
+      borderColor={selected ? '$positiveActionText' : '$transparent'}
       backgroundColor={
         selected
           ? '$positiveBackground'
@@ -63,7 +89,11 @@ export const ChatShortcut = memo(function ChatShortcut({
     >
       <View flexShrink={0}>
         {group ? (
-          <ListItem.GroupIcon model={group} size={size} />
+          <ListItem.GroupIcon
+            model={group}
+            size={size}
+            membersLayout={dock ? 'compact' : 'default'}
+          />
         ) : channel ? (
           <ListItem.ChannelIcon model={channel} size={size} />
         ) : null}
@@ -105,11 +135,14 @@ export const ChatShortcut = memo(function ChatShortcut({
               />
             )}
           </XStack>
-          {(card || variant === 'row') && !!lastPost && !lastPost.isDeleted && (
-            <ListItem.PostPreview post={lastPost} showAuthor={false} chat />
-          )}
+          {(card || variant === 'row') &&
+            (preview?.line ? (
+              <ListItem.ChatSubtitle>{preview.line}</ListItem.ChatSubtitle>
+            ) : lastPost && !lastPost.isDeleted ? (
+              <ListItem.PostPreview post={lastPost} showAuthor={false} chat />
+            ) : null)}
         </YStack>
       )}
     </Pressable>
   );
-});
+}
