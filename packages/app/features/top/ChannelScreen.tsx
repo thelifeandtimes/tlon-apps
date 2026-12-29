@@ -1044,9 +1044,10 @@ export default function ChannelScreen(props: Props) {
   // another channel is picked.
   const panelGroupId = groupId ?? (isTabRoot ? undefined : routeGroupId);
   const panelBottomInset = useTopLevelTabBarClearance();
+  const panelHeader = nativeHeaderMode === 'hidden' ? 'inline' : 'native';
   const renderProjectPanel = () =>
     panelGroupId ? (
-      <InlineScreenHeaderProvider value={nativeHeaderMode === 'hidden'}>
+      <InlineScreenHeaderProvider value={panelHeader === 'inline'}>
         <ProjectPanelContent
           groupId={panelGroupId}
           channelId={panelPick?.from ?? currentChannelId}
@@ -1054,7 +1055,7 @@ export default function ChannelScreen(props: Props) {
           navigation={navigation}
           onBack={closeProjectPanel}
           onSelectChannel={handleSelectPanelChannel}
-          sidebar={split}
+          sidebar={split ? panelHeader : undefined}
           ownsHeader={projectPanelOpen}
           topInset={panelTopInset}
           bottomInset={panelBottomInset}

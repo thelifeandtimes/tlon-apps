@@ -50,7 +50,11 @@ vi.mock('./SystemNotices', () => ({
 setupReactTestEnvironment();
 
 it('moves workspace actions out of the Split channel list and leaves the standard page intact', () => {
-  const channel = { id: 'chat/~zod/news', type: 'chat' } as db.Channel;
+  const channel = {
+    id: 'chat/~zod/news',
+    type: 'chat',
+    title: 'Updates',
+  } as db.Channel;
   const props = {
     group: { id: '~zod/studio' } as db.Group,
     currentChannelId: channel.id,
@@ -70,7 +74,7 @@ it('moves workspace actions out of the Split channel list and leaves the standar
   };
   let tree!: ReactTestRenderer;
   act(() => {
-    tree = create(<ProjectPanel {...props} sidebar />);
+    tree = create(<ProjectPanel {...props} sidebar="native" />);
   });
   const buttons = () =>
     tree.root
@@ -81,7 +85,7 @@ it('moves workspace actions out of the Split channel list and leaves the standar
   expect(buttons()).toEqual([
     'ProjectPanelEditChannels',
     'CloseChannelSidebar',
-    'ProjectPanelChannel-Home',
+    'ProjectPanelChannel-Updates',
     'ProjectPanelAddChannel',
   ]);
   expect(actions()).toMatchObject([
@@ -93,11 +97,18 @@ it('moves workspace actions out of the Split channel list and leaves the standar
   );
   expect(props.onPressBack).toHaveBeenCalledOnce();
   act(() =>
-    tree.update(<ProjectPanel {...props} sidebar canEditChannels={false} />)
+    tree.update(
+      <ProjectPanel {...props} sidebar="inline" canEditChannels={false} />
+    )
   );
+  expect(tree.root.findByType('ScreenHeader' as never).props).toMatchObject({
+    backAction: undefined,
+    titleIcon: undefined,
+    useHorizontalTitleLayout: true,
+  });
   expect(buttons()).toEqual([
     'CloseChannelSidebar',
-    'ProjectPanelChannel-Home',
+    'ProjectPanelChannel-Updates',
   ]);
   act(() => tree.update(<ProjectPanel {...props} />));
   expect(buttons()).toEqual([

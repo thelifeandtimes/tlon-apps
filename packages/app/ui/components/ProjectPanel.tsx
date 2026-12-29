@@ -27,8 +27,9 @@ const ROW_EDGE = 10;
 
 export interface ProjectPanelProps {
   onPressBack: () => void;
-  /** The narrow right-hand panel in Split view. */
-  sidebar?: boolean;
+  /** A Split sidebar borrows the chat toolbar. Galleries and notebooks
+   * draw the header inside the narrower sidebar instead. */
+  sidebar?: 'native' | 'inline';
   /**
    * Whether the panel has the screen's native header now. A panel over a chat
    * takes it only while it is open.
@@ -57,7 +58,7 @@ export interface ProjectPanelProps {
 
 export function ProjectPanel({
   onPressBack,
-  sidebar = false,
+  sidebar,
   ownsHeader = true,
   topInset = 0,
   bottomInset = 0,
@@ -78,13 +79,16 @@ export function ProjectPanel({
 }: ProjectPanelProps) {
   const insets = useSafeAreaInsets();
   const title = useGroupTitle(group);
+  const inline = sidebar === 'inline';
 
   const renderChannel = (channel: db.Channel) => (
     <PanelChannelRow
       key={channel.id}
       channel={channel}
       group={group}
-      isMainChat={channel.id === mainChat?.id}
+      showAsHome={
+        channel.id === mainChat?.id && (!sidebar || !channel.title?.trim())
+      }
       selected={channel.id === currentChannelId}
       onPress={onPressChannel}
     />
@@ -97,11 +101,14 @@ export function ProjectPanel({
       <ScreenHeaderPausedProvider value={!ownsHeader}>
         <ScreenHeader
           title={title ?? undefined}
-          titleIcon={<GroupAvatar model={group} size="$2xl" />}
+          titleIcon={
+            inline ? undefined : <GroupAvatar model={group} size="$2xl" />
+          }
           testID="ProjectPanelInfo"
           onTitlePress={onPressInfo}
-          backAction={onPressBack}
-          allowTitleShift={sidebar}
+          backAction={inline ? undefined : onPressBack}
+          useHorizontalTitleLayout={inline}
+          allowTitleShift={!!sidebar}
           backgroundColor={sidebar ? '$background' : undefined}
           rightActions={
             sidebar
@@ -320,19 +327,19 @@ function PanelSearchRow({ onPress }: { onPress: () => void }) {
 function PanelChannelRow({
   channel,
   group,
-  isMainChat,
+  showAsHome,
   selected,
   onPress,
 }: {
   channel: db.Channel;
   group: db.Group;
-  isMainChat: boolean;
+  showAsHome: boolean;
   selected: boolean;
   onPress: (channel: db.Channel) => void;
 }) {
   const menuItems = useProjectChannelMenu({ channel, group, from: 'panel' });
   const channelTitle = useChannelTitle(channel) ?? '';
-  const title = isMainChat ? 'Home' : channelTitle;
+  const title = showAsHome ? 'Home' : channelTitle;
   const unreadCount = channel.unread?.count ?? 0;
   const row = {
     icon:

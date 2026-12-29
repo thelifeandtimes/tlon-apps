@@ -44,7 +44,7 @@ function PanelFixture({
       <FixtureWrapper fillWidth fillHeight backgroundColor="$background">
         <ProjectPanel
           onPressBack={() => {}}
-          sidebar={sidebar}
+          sidebar={sidebar ? 'inline' : undefined}
           group={fakeGroup}
           mainChat={main}
           sections={[

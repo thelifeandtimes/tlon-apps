@@ -121,7 +121,13 @@ export const HomeRow = memo(function HomeRow({
       backgroundColor={unread ? '$secondaryBackground' : undefined}
       pressStyle={{ opacity: 0.65 }}
     >
-      <ListItem.ChannelIcon model={channel} size="$3xl" />
+      {/* Lots of workspaces have a General channel. When it lacks its
+          own icon, use the workspace image or initial to distinguish it. */}
+      {channel.group && !channel.iconImage ? (
+        <ListItem.GroupIcon model={channel.group} size="$3xl" />
+      ) : (
+        <ListItem.ChannelIcon model={channel} size="$3xl" />
+      )}
       <YStack flex={1} minWidth={0} key={textKey} gap="$s">
         <XStack alignItems="center" gap="$s">
           <Text
