@@ -18,6 +18,7 @@ import {
   useMemo,
   useState,
 } from 'react';
+import { Platform } from 'react-native';
 import { View } from 'tamagui';
 
 import { useShipConnectionStatus } from '../../../features/top/useShipConnectionStatus';
@@ -565,10 +566,15 @@ export function ChannelHeader({
   if (usesNavigationHeader) {
     // Native navigation headers accept declarative actions only. Element-style
     // registrations are reserved for inline bulletin and gallery headers.
+    // On iOS the scroll-edge fade can follow the shortcuts instead of
+    // the messages. Keep the title legible over either scrolling pane.
     return (
       <ScreenHeader
         {...headerProps}
         placement="navigation"
+        backgroundColor={
+          Platform.OS === 'ios' && leadingAction ? '$background' : undefined
+        }
         backAction={goBack}
         rightActions={rightActions}
       />

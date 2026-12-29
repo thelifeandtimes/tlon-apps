@@ -233,6 +233,7 @@ export const ScreenHeaderComponent = ({
     ? getNativeTitleMaxWidth({
         width: screenWidth - leftInset - rightInset,
         verticalBar,
+        hasTitleIcon: titleIcon != null,
         requireCentered: !!division,
         fontScale,
         platform: Platform.OS,

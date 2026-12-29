@@ -26,6 +26,31 @@ const clock: ScreenHeaderAction = {
 };
 
 describe('native header title space', () => {
+  it('fits an avatar and name between the iOS panel shortcut and menu', () => {
+    const options = {
+      width: 390,
+      platform: 'ios',
+      fontScale: 1,
+      left: [
+        back,
+        { id: 'passport', icon: 'Pin', label: 'Show Dock' } as const,
+      ],
+      right: [menu],
+      hasTitleIcon: true,
+    };
+    // 100pt button group on the left, 44pt on the right, plus both gaps.
+    expect(getNativeTitleMaxWidth(options)).toBe(390 - 128 - 72);
+    expect(getNativeTitleMaxWidth({ ...options, requireCentered: true })).toBe(
+      134
+    );
+    expect(getNativeTitleMaxWidth({ ...options, hasTitleIcon: false })).toBe(
+      134
+    );
+    expect(getNativeTitleMaxWidth({ ...options, platform: 'android' })).toBe(
+      182
+    );
+  });
+
   it('fits a title and its tap target beside an off-center hinge', () => {
     const fold = { left: 410, right: 430, width: 872 };
     const center = 426;
