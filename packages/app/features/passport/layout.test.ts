@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   layoutFlags,
+  paneGeometry,
   paneWidth,
   passportModes,
   selectedLayout,
@@ -25,6 +26,38 @@ describe('passport preferences', () => {
 });
 
 describe('adaptive widths', () => {
+  const fold = { left: 410, right: 430, width: 872 };
+  const cutouts = { left: 16, right: 36 };
+  it.each(passportModes)(
+    'fits %s to the actual pages of a book, including cutouts',
+    (mode) => {
+      expect(paneGeometry(mode, 872, 1, cutouts, fold)).toEqual({
+        width: 820,
+        pane: mode === 'passportThreads' ? 398 : 386,
+        gap: 36,
+      });
+    }
+  );
+
+  it('ignores a stale fold event, skips Standard and keeps a narrow page usable', () => {
+    expect(paneGeometry('passportInbox', 780, 1, cutouts, fold)).toEqual({
+      width: 728,
+      pane: paneWidth('passportInbox', 728, 1),
+      gap: 0,
+    });
+    expect(paneGeometry('off', 872, 1, cutouts, fold).pane).toBe(0);
+    expect(
+      paneGeometry('passportInbox', 872, 1, cutouts, {
+        left: 550,
+        right: 550,
+        width: 872,
+      }).pane
+    ).toBe(0);
+    expect(paneGeometry('passportThreads', 872, 1.5, cutouts, fold).pane).toBe(
+      0
+    );
+  });
+
   it('never takes space in the default layout', () => {
     expect(paneWidth('off', 1200, 1)).toBe(0);
   });

@@ -2,7 +2,8 @@ import { Platform, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useFeatureFlagStore } from '../../lib/featureFlags';
-import { paneWidth, selectedLayout } from './layout';
+import { paneGeometry, selectedLayout } from './layout';
+import { useBookFold } from './useBookFold';
 
 export function usePassportLayout() {
   const { width, fontScale } = useWindowDimensions();
@@ -10,12 +11,11 @@ export function usePassportLayout() {
   const mode = useFeatureFlagStore(({ flags }) =>
     Platform.OS === 'web' ? 'off' : selectedLayout(flags)
   );
-  const available = Math.max(0, width - left - right);
+  const fold = useBookFold(mode !== 'off');
   return {
     mode,
-    width: available,
     left,
     right,
-    pane: paneWidth(mode, available, fontScale),
+    ...paneGeometry(mode, width, fontScale, { left, right }, fold),
   };
 }

@@ -27,6 +27,9 @@ export const passportFeatures = {
 } as const;
 
 export type PassportMode = keyof typeof passportFeatures | 'off';
+
+/** Android window coordinates in logical pixels, before safe-area padding. */
+export type BookFold = { left: number; right: number; width: number };
 export const passportModes = Object.keys(
   passportFeatures
 ) as (keyof typeof passportFeatures)[];
@@ -68,4 +71,32 @@ export function paneWidth(
     width - minimumChat,
     Math.max(minimumList, Math.min(340, Math.round(width * 0.35)))
   );
+}
+
+export function paneGeometry(
+  mode: PassportMode,
+  windowWidth: number,
+  fontScale: number,
+  { left, right }: { left: number; right: number },
+  fold: BookFold | null
+) {
+  const width = Math.max(0, windowWidth - left - right);
+  const pane = paneWidth(mode, width, fontScale);
+  // Posture and dimensions arrive independently during a display handoff.
+  if (!pane || !fold || Math.abs(fold.width - windowWidth) > 1) {
+    return { width, pane, gap: 0 };
+  }
+  const leftPage = Math.floor(fold.left - left - 8);
+  const rightPage = Math.floor(windowWidth - right - fold.right - 8);
+  const [list, chat] =
+    mode === 'passportThreads' ? [rightPage, leftPage] : [leftPage, rightPage];
+  // Keep both lists clear of the bend even on zero-width creases. Use
+  // the compact controls if one page cannot fit its own content.
+  if (
+    chat < Math.max(320, 300 * fontScale) ||
+    list < Math.max(240, 200 * fontScale)
+  ) {
+    return { width, pane: 0, gap: 0 };
+  }
+  return { width, pane: list, gap: width - chat - list };
 }
