@@ -489,6 +489,10 @@ export function ChatListScreenView({
                     onPressFilter={handlePressFilter}
                   />
                   <ChatList
+                    // Pins wrap to a different number of rows when a display
+                    // changes. Anchoring the first unpinned item can scroll
+                    // the whole grid out of view during that resize.
+                    disableScrollAnchoring={layout.mode === 'passportSplit'}
                     pinnedLayout={
                       sidebar
                         ? {
