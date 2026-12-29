@@ -12,12 +12,14 @@ export function ChatListFilterTabs({
   onPressFilter,
   filters,
   adaptive,
+  compact,
 }: {
   activeFilter: ChatListFilter;
   onPressFilter: (filter: ChatListFilter) => void;
   /** The chips to offer, in order. */
   filters: ChatListFilter[];
   adaptive?: boolean;
+  compact?: boolean;
 }) {
   if (adaptive) {
     // Fit the labels at their natural width. Large type and very narrow
@@ -41,13 +43,13 @@ export function ChatListFilterTabs({
               flexGrow={1}
               alignItems="center"
               justifyContent="center"
-              paddingHorizontal="$l"
+              paddingHorizontal={compact ? '$s' : '$l'}
               paddingVertical="$s"
               borderBottomWidth={1}
               borderColor={selected ? '$primaryText' : '$border'}
             >
               <Text
-                size="$label/m"
+                size={compact ? '$label/s' : '$label/m'}
                 color={selected ? '$primaryText' : '$secondaryText'}
               >
                 {CHAT_LIST_FILTER_LABELS[filter]}

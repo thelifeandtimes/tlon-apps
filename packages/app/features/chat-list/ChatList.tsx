@@ -17,6 +17,7 @@ import {
   useChatOptions,
 } from '../../ui';
 import { PinnedShortcuts } from '../passport/PinnedShortcuts';
+import { ChatShortcut } from '../passport/ChatShortcut';
 import type { PassportMode } from '../passport/layout';
 import {
   ChatListItemData,
@@ -56,9 +57,12 @@ export const ChatList = React.memo(function ChatListComponent({
     width: number;
     pane: number;
     gap: number;
+    selectedChatId?: string;
   };
 }) {
   const bottomContentInset = useTopLevelTabBarContentInset();
+  const compact = pinnedLayout?.mode === 'passportSplit';
+  const selectedChatId = pinnedLayout?.selectedChatId;
   // The pinned section renders as the FlashList ListHeaderComponent (sortable),
   // and only the non-pinned sections feed the virtualized list (TLON-5948 §5.5).
   const { pinned, rest } = useMemo(() => splitPinnedSection(data), [data]);
@@ -99,7 +103,7 @@ export const ChatList = React.memo(function ChatListComponent({
   // peg the CPU and freeze the app on web
   // see: https://github.com/Shopify/flash-list/pull/852
   const contentContainerStyle = {
-    padding: getTokenValue('$l', 'size'),
+    padding: getTokenValue(compact ? '$s' : '$l', 'size'),
     paddingBottom: bottomContentInset,
   };
 
@@ -118,6 +122,17 @@ export const ChatList = React.memo(function ChatListComponent({
   // rendered title and with `GroupListItem`.
   const renderChat = useCallback(
     (item: db.Chat) => {
+      if (compact && onPressItem) {
+        return (
+          <ChatShortcut
+            chat={item}
+            variant="row"
+            selected={item.id === selectedChatId}
+            onPress={onPressItem}
+            onLongPress={handleLongPress}
+          />
+        );
+      }
       if (item.type === 'channel' && !item.isPending) {
         return (
           <InteractableChatListItem
@@ -150,7 +165,7 @@ export const ChatList = React.memo(function ChatListComponent({
         );
       }
     },
-    [onPressItem, handleLongPress, listItemHoverStyle]
+    [onPressItem, handleLongPress, listItemHoverStyle, compact, selectedChatId]
   );
 
   const renderItem: ListRenderItem<ChatListItemData> = useCallback(
@@ -170,6 +185,7 @@ export const ChatList = React.memo(function ChatListComponent({
   // Move pins out of the scrolling header only if there is a second list
   // to read alongside them. Keep the main FlashList mounted across resizes.
   const split =
+    !compact &&
     !!pinnedLayout?.pane &&
     pinned.length > 0 &&
     listItems.some((item) => !isSectionHeader(item));
@@ -227,6 +243,7 @@ export const ChatList = React.memo(function ChatListComponent({
         ) : pinnedLayout && onPressItem ? (
           <PinnedShortcuts
             mode={pinnedLayout.mode}
+            selectedChatId={pinnedLayout.selectedChatId}
             width={pinnedLayout.width}
             inPane={split}
             pinned={pinned}

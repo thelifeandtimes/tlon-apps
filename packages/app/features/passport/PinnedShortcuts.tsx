@@ -10,6 +10,7 @@ type Props = ChatActions & {
   mode: PassportMode;
   inPane: boolean;
   width: number;
+  selectedChatId?: string;
 };
 
 /** Sort mode still uses the original single-column drag list and its order. */
@@ -18,9 +19,32 @@ export function PinnedShortcuts({
   mode,
   inPane,
   width,
+  selectedChatId,
   ...actions
 }: Props) {
   const { fontScale } = useWindowDimensions();
+  if (mode === 'passportSplit') {
+    // Keep a labelled avatar grid in the same scroll view as the other
+    // chats so a long set of pins never strands the inbox below it.
+    const columns = Math.max(
+      1,
+      Math.floor((width - 20) / (60 * Math.max(1, fontScale)))
+    );
+    return (
+      <XStack flexWrap="wrap" testID="SplitPins">
+        {pinned.map((chat) => (
+          <View key={chat.id} width={`${100 / columns}%`} alignItems="center">
+            <ChatShortcut
+              chat={chat}
+              variant="dock"
+              selected={selectedChatId === chat.id}
+              {...actions}
+            />
+          </View>
+        ))}
+      </XStack>
+    );
+  }
   if (mode === 'passportDock') {
     const avatars = pinned.map((chat) => (
       <ChatShortcut key={chat.id} chat={chat} variant="dock" {...actions} />
