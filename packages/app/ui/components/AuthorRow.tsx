@@ -4,6 +4,7 @@ import { Text } from '@tloncorp/ui';
 import { ComponentProps } from 'react';
 import { ColorTokens, View, XStack } from 'tamagui';
 
+import { useAndroidTextKey } from '../../features/passport/windowLayout';
 import { useNavigation } from '../contexts/navigation';
 import { ContactAvatar } from './Avatar';
 import { BotBadge } from './BotBadge';
@@ -86,6 +87,7 @@ export function DetailViewAuthorRow({
   isBot?: boolean;
 } & ComponentProps<typeof XStack>) {
   const openProfile = useNavigateToProfile(authorId);
+  const textKey = useAndroidTextKey();
   const deliveryFailed =
     deliveryStatus === 'failed' ||
     editStatus === 'failed' ||
@@ -107,6 +109,7 @@ export function DetailViewAuthorRow({
         onPress={openProfile}
       />
       <Text
+        key={textKey}
         size="$label/l"
         numberOfLines={1}
         maxWidth={shouldTruncate ? '55%' : '100%'}
@@ -135,6 +138,7 @@ export function ChatAuthorRow({
   ...props
 }: AuthorRowProps) {
   const openProfile = useNavigateToProfile(authorId);
+  const textKey = useAndroidTextKey();
   const firstRole = roles?.[0];
 
   const deliveryFailed =
@@ -158,7 +162,7 @@ export function ChatAuthorRow({
         size="$2xl"
         contactId={authorId}
       />
-      <XStack gap="$l" alignItems="center" flex={1}>
+      <XStack key={textKey} gap="$l" alignItems="center" flex={1}>
         <Text
           size="$label/2xl"
           numberOfLines={1}

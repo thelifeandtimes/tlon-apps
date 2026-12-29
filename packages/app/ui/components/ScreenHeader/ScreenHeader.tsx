@@ -41,6 +41,7 @@ import {
 
 import {
   BookTitlePage,
+  useAndroidTextKey,
   useWindowLayout,
 } from '../../../features/passport/windowLayout';
 import { LongPressDisclosure } from '../LongPressDisclosure';
@@ -128,6 +129,7 @@ export const ScreenHeaderComponent = ({
   const { top, left: leftInset, right: rightInset } = useSafeAreaInsets();
   const { width: screenWidth } = useSafeAreaFrame();
   const { verticalBar, fold } = useWindowLayout();
+  const textKey = useAndroidTextKey();
   const page = useContext(BookTitlePage);
   const { fontScale } = useWindowDimensions();
   const isNativeNavigationHeader =
@@ -315,6 +317,7 @@ export const ScreenHeaderComponent = ({
       {titleIcon}
       {shouldUseAnimatedTitleLayout ? (
         <HeaderAnimatedTitle
+          key={textKey}
           title={title}
           animateTitleChanges={animateTitleChanges}
           isLoading={isLoadingActive}

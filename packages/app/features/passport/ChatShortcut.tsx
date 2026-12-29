@@ -11,6 +11,7 @@ import { Badge } from '../../ui/components/Badge';
 import { ListItem } from '../../ui/components/ListItem';
 import { UnreadDot } from '../../ui/components/UnreadDot';
 import { useChatTitle } from '../../ui/utils/channelUtils';
+import { useAndroidTextKey } from './windowLayout';
 
 export type ChatActions = {
   onPress: (chat: db.Chat) => void;
@@ -47,6 +48,7 @@ function Shortcut({
   preview,
 }: Props & { preview?: WorkspacePreview | null }) {
   const group = chat.type === 'group' ? chat.group : null;
+  const textKey = useAndroidTextKey();
   const channel = chat.type === 'channel' ? chat.channel : null;
   const invite = chat.isPending || channel?.isDmInvite;
   const title = useChatTitle(channel, group) || chat.id;
@@ -116,6 +118,7 @@ function Shortcut({
       </View>
       {variant !== 'icon' && (
         <YStack
+          key={textKey}
           flex={dock ? undefined : 1}
           maxWidth="100%"
           minWidth={0}
