@@ -64,6 +64,7 @@ import {
   usesProjectPanelDrawer,
 } from '../../ui/components/ProjectPanelDrawer';
 import { ProjectPanelContent } from './ProjectPanelContent';
+import { usePassportMode } from '../passport/usePassportLayout';
 import { postCursorFor } from './channelCursor';
 import { shouldAutoLoadOlderPosts } from './channelPagination';
 import {
@@ -836,9 +837,11 @@ export default function ChannelScreen(props: Props) {
       },
     });
   }, [groupId, onPressManageChannels, usesRootStack]);
+  const split = usePassportMode() === 'passportSplit';
   const project = useChannelProject({
     channel,
     group,
+    split,
     onPressAddChannel: handleAddProjectChannel,
     // Wide web lists a workspace's channels in its sidebar.
     onPressPanel: usesRootStack ? openProjectPanel : undefined,

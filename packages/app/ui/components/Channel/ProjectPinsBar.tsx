@@ -29,6 +29,8 @@ export interface ChannelProject {
   /** Absent where there is no side panel, as on desktop. */
   panel?: {
     onPress: () => void;
+    /** In Split view the chat toolbar can search the whole workspace. */
+    onSearch?: () => void;
     /** Unreads beyond the pins, which show their own. */
     unreads: 'notify' | 'quiet' | null;
   };

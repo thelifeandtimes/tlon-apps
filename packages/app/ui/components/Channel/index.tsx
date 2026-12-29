@@ -1207,7 +1207,7 @@ export function Channel({
                             showSpinner={
                               showHeaderLoading && !showConversationSkeleton
                             }
-                            // A workspace's panel has the search row.
+                            // A workspace supplies its own scoped search.
                             showSearchButton={isChatChannel && !project?.panel}
                           />
                         )}
