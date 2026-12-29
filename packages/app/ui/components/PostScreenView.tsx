@@ -262,7 +262,17 @@ function PostScreenViewContent({
   // A swipe changes which post owns the header, body, edit and reply draft.
   // Retain it when unfolding switches the carousel to the single post view.
   const [swipedPost, setFocusedPost] = useState<db.Post | null>(null);
-  const parentPost = swipedPost ?? routePost;
+  const selected = swipedPost?.id !== routePost?.id ? swipedPost : null;
+  // A gallery page can unmount when we unfold. Follow the selected item's
+  // per-post updates even then, and only use the page while the query loads.
+  const { data: liveSelection } = store.usePostWithRelations(
+    selected ? { id: selected.id } : null
+  );
+  const parentPost = selected
+    ? liveSelection === undefined
+      ? selected
+      : liveSelection
+    : routePost;
   const {
     ownedBotShips,
     contextLensAvailable,
@@ -278,7 +288,7 @@ function PostScreenViewContent({
 
   const [galleryEditShouldBlur, setGalleryEditShouldBlur] = useState(false);
 
-  const mode: 'single' | 'carousel' = useMemo(() => {
+  const preferredMode = useMemo(() => {
     if (Platform.OS === 'web' || !isWindowNarrow) {
       return 'single';
     }
@@ -292,6 +302,11 @@ function PostScreenViewContent({
     return ['gallery'].includes(channel?.type) ? 'carousel' : 'single';
   }, [channel, parentPost, isWindowNarrow]);
 
+  // An unsaved reply edit belongs to the mounted input. Its attachment
+  // owner is also temporary. Defer swapping readers until save or cancel.
+  const [mode, setMode] = useState<'single' | 'carousel'>(preferredMode);
+  if (!editingPost && mode !== preferredMode) setMode(preferredMode);
+
   const showEdit = useMemo(() => {
     // For notebook posts, only show edit button in single mode
     if (channel.type === 'notebook' && mode !== 'single') {
@@ -302,6 +317,8 @@ function PostScreenViewContent({
     // since we're editing the currently focused post in the carousel
     if (channel.type === 'gallery' || mode === 'single') {
       return (
+        !!parentPost &&
+        !parentPost.isDeleted &&
         !editingPost &&
         negotiationMatch &&
         (channel.type === 'notebook' || channel.type === 'gallery') &&
@@ -315,6 +332,7 @@ function PostScreenViewContent({
     editingPost,
     negotiationMatch,
     channel.type,
+    parentPost?.isDeleted,
     parentPost?.authorId,
     currentUserId,
     currentUserIsAdmin,

@@ -22,6 +22,8 @@ const mocks = vi.hoisted(() => ({
   isWeb: false,
   realFileDrop: false,
   isWindowNarrow: true,
+  liveSelection: undefined as Post | null | undefined,
+  setEditingPost: vi.fn(),
   uploadSubscriptions: 0,
   input: {
     focus: vi.fn(),
@@ -76,6 +78,9 @@ vi.mock('@tloncorp/shared/db', () => ({
 }));
 vi.mock('@tloncorp/shared/logic', () => ({}));
 vi.mock('@tloncorp/shared/store', () => ({
+  usePostWithRelations: (options: { id: string } | null) => ({
+    data: options ? mocks.liveSelection : undefined,
+  }),
   useOwnBot: () => ({
     botId: null,
     hasBot: false,
@@ -285,6 +290,7 @@ vi.mock('../DetailView', () => ({
   DetailView: ({ post }: { post: Post }) =>
     React.createElement('DetailView', {
       postId: post.id,
+      caption: post.textContent,
       attachments: useAttachmentContext(),
     }),
 }));
@@ -329,6 +335,7 @@ beforeEach(() => {
   mocks.isWeb = false;
   mocks.realFileDrop = false;
   mocks.isWindowNarrow = true;
+  mocks.liveSelection = undefined;
   mocks.deferredRead = null;
   uploadAsset.mockImplementation(async () => {});
   mocks.transcribe.mockImplementation(async () => null);
@@ -552,12 +559,14 @@ const mediaAttachments: Attachment[] = [
   { type: 'voicememo', localUri: 'file:///draft.m4a', size: 123, duration: 2 },
 ];
 
-function postScreen(currentChannel = channel) {
+function postScreen(currentChannel = channel, editingPost?: Post) {
   return (
     <AttachmentProvider canUpload uploadAsset={uploadAsset}>
       <PostScreenView
         channel={currentChannel}
         parentPost={posts[0]}
+        editingPost={editingPost}
+        setEditingPost={mocks.setEditingPost}
         group={null}
         negotiationMatch
         onPressDelete={mocks.noop}
@@ -674,6 +683,61 @@ test.each(mediaAttachments)(
     expect(mocks.finalizeAndSendPost).toHaveBeenCalledWith(
       expect.objectContaining({ replyToPostId: 'first', attachments: saved }),
       expect.anything()
+    );
+  }
+);
+
+test('keeps the swiped caption and Edit action current after unfolding', async () => {
+  await act(async () => {
+    renderer = create(postScreen(), { createNodeMock: () => mocks.input });
+  });
+  await act(async () =>
+    renderer.root
+      .findByType('Carousel' as React.ElementType)
+      .props.onVisibleIndexChange(1)
+  );
+  mocks.isWindowNarrow = false;
+  await act(async () => renderer.update(postScreen()));
+  mocks.liveSelection = { ...posts[1], textContent: 'New caption' };
+  await act(async () => renderer.update(postScreen()));
+  expect(
+    renderer.root.findByType('DetailView' as React.ElementType).props.caption
+  ).toBe('New caption');
+  act(() =>
+    renderer.root
+      .findByType('ChannelHeader' as React.ElementType)
+      .props.goToEdit()
+  );
+  expect(mocks.setEditingPost).toHaveBeenCalledWith(mocks.liveSelection);
+});
+
+test.each([true, false])(
+  'keeps a reply edit mounted across a resize from narrow=%s',
+  async (narrow) => {
+    const edit = { ...posts[0], id: 'reply', parentId: 'first', content: '[]' };
+    mocks.hydrateEditPost.mockReturnValue({
+      story: [],
+      attachments: [],
+      isEmpty: true,
+    });
+    mocks.isWindowNarrow = narrow;
+    await act(async () => {
+      renderer = create(postScreen(channel, edit), {
+        createNodeMock: () => mocks.input,
+      });
+    });
+    const editor = composer(0);
+    act(() => {
+      attachmentState(0).addAttachment(reference);
+    });
+    mocks.isWindowNarrow = !narrow;
+    await act(async () => renderer.update(postScreen(channel, edit)));
+    expect(composer(0)).toBe(editor);
+    expect(attachmentState(0).attachments).toEqual([reference]);
+    expect(mocks.hydrateEditPost).toHaveBeenCalledTimes(1);
+    await act(async () => renderer.update(postScreen()));
+    expect(renderer.root.findAllByType(BareChatInput)).toHaveLength(
+      narrow ? 1 : 2
     );
   }
 );
