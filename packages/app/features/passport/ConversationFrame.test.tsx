@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
   height: 660,
   keyboard: false,
   focused: true,
+  editing: false,
   threads: 'reply' as 'reply' | 'read' | 'none',
 }));
 vi.mock('react-native', () => ({
@@ -66,6 +67,7 @@ let panel: ReturnType<typeof usePassportPanel>;
 function TestChat() {
   const current = usePassportPanel({
     enabled: true,
+    editing: state.editing,
     inView: state.focused,
     threads: state.threads,
   });
@@ -100,6 +102,7 @@ beforeEach(() => {
     height: 660,
     keyboard: false,
     focused: true,
+    editing: false,
     threads: 'reply',
   });
   act(() => {
@@ -173,6 +176,26 @@ it('yields the dock to the keyboard and uses a sheet on a very short cover', () 
   expect(panel.side).toBe(76);
   expect(mounted).toHaveBeenCalledTimes(1);
 });
+
+it.each(['passportInbox', 'passportDock', 'passportThreads'] as const)(
+  'waits for an edit to finish before switching in %s',
+  (mode) => {
+    state.mode = mode;
+    resize(280);
+    expect(panel.side).toBe(280);
+    state.editing = true;
+    resize(280);
+    expect(panel.side).toBe(0);
+    expect(panel.action).toBeUndefined();
+    resize(0);
+    expect(panel.showStrip || panel.showSheet).toBe(false);
+    expect(panel.action).toBeUndefined();
+    state.editing = false;
+    resize(280);
+    expect(panel.side).toBe(280);
+    expect(mounted).toHaveBeenCalledTimes(1);
+  }
+);
 
 it('keeps the current reply draft when its selected shortcut is pressed', () => {
   state.mode = 'passportThreads';

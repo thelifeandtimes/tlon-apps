@@ -30,6 +30,7 @@ export function ThreadReader({
       !channel.isDmInvite
     ),
     inView,
+    editing: !!postProps.editingPost,
     threads: canWrite ? 'reply' : 'read',
     threadOnly: true,
   });

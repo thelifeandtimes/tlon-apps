@@ -7,11 +7,13 @@ import { usePassportLayout } from './usePassportLayout';
 
 export function usePassportPanel({
   enabled,
+  editing,
   inView,
   threads,
   threadOnly = false,
 }: {
   enabled: boolean;
+  editing: boolean;
   inView: boolean;
   threads: 'reply' | 'read' | 'none';
   threadOnly?: boolean;
@@ -26,8 +28,11 @@ export function usePassportPanel({
   const collapsed = collapsedMode === mode;
   if (collapsedMode && !collapsed) setCollapsedMode(null);
 
+  // An edit is temporary and belongs to the mounted conversation. Wait
+  // for save/cancel before offering shortcuts that can replace its route.
   const active =
     enabled &&
+    !editing &&
     (!threadOnly || mode === 'passportThreads') &&
     mode !== 'off' &&
     (mode !== 'passportThreads' || threads !== 'none');

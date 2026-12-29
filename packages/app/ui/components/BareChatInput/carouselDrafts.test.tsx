@@ -7,6 +7,7 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import BareChatInput from './index';
+import { ThreadAttachments } from '../../../features/passport/ThreadAttachments';
 import {
   PostScreenView,
   PresentationalCarouselPostScreenContent,
@@ -558,6 +559,47 @@ const mediaAttachments: Attachment[] = [
   },
   { type: 'voicememo', localUri: 'file:///draft.m4a', size: 123, duration: 2 },
 ];
+
+test.each(mediaAttachments)(
+  'a $type reply stays with its own thread when a sibling reuses the route',
+  async (attachment) => {
+    const reader = (post: Post) => (
+      <AttachmentDraftsProvider canUpload uploadAsset={uploadAsset}>
+        <ThreadAttachments channelId={post.channelId} postId={post.id}>
+          <PostScreenView
+            channel={{ ...channel, type: 'chat' }}
+            parentPost={post}
+            setEditingPost={mocks.setEditingPost}
+            group={null}
+            negotiationMatch
+            onPressDelete={mocks.noop}
+            handleGoToUserProfile={mocks.noop}
+            onGroupAction={mocks.noop}
+            goToDm={mocks.noop}
+          />
+        </ThreadAttachments>
+      </AttachmentDraftsProvider>
+    );
+    await act(async () => {
+      renderer = create(reader(posts[0]), {
+        createNodeMock: () => mocks.input,
+      });
+    });
+    await act(async () => {
+      attachmentState(0).addAttachment(attachment);
+    });
+    const saved = attachmentState(0).attachments;
+    expect(saved).toHaveLength(1);
+    await act(async () => renderer.update(reader(posts[1])));
+    expect(attachmentState(0).attachments).toEqual([]);
+    await act(async () => renderer.update(reader(posts[0])));
+    expect(attachmentState(0).attachments).toEqual(saved);
+    await act(async () => attachmentState(0).clearAttachments());
+    await act(async () => renderer.update(reader(posts[1])));
+    await act(async () => renderer.update(reader(posts[0])));
+    expect(attachmentState(0).attachments).toEqual([]);
+  }
+);
 
 function postScreen(currentChannel = channel, editingPost?: Post) {
   return (

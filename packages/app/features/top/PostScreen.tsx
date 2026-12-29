@@ -22,6 +22,7 @@ import {
   useCurrentUserId,
 } from '../../ui';
 import { ThreadReader } from '../passport/ThreadReader';
+import { ThreadAttachments } from '../passport/ThreadAttachments';
 import { readerThreadPage } from '../passport/destinations';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Post'>;
@@ -50,26 +51,36 @@ export default function PostScreen(props: Props) {
     }
   }, [post, isLoading, postId, authorId, channelId]);
 
+  const threadPage = isWeb
+    ? undefined
+    : readerThreadPage(props.route.params.threadPage, postId);
+  const content = post && (
+    <PostScreenContent
+      post={post}
+      threadPage={threadPage}
+      channelId={channelId}
+      authorId={authorId}
+      selectedPostId={selectedPostId}
+    />
+  );
   return (
     <ChatOptionsProvider
       initialChat={{ type: 'channel', id: channelId }}
       {...chatOptionsNavProps}
     >
-      <AttachmentProvider
-        key={postId}
-        canUpload={canUpload}
-        uploadAsset={store.uploadAsset}
-      >
-        {post && (
-          <PostScreenContent
-            post={post}
-            threadPage={readerThreadPage(props.route.params.threadPage, postId)}
-            channelId={channelId}
-            authorId={authorId}
-            selectedPostId={selectedPostId}
-          />
-        )}
-      </AttachmentProvider>
+      {threadPage ? (
+        <ThreadAttachments channelId={channelId} postId={postId}>
+          {content}
+        </ThreadAttachments>
+      ) : (
+        <AttachmentProvider
+          key={postId}
+          canUpload={canUpload}
+          uploadAsset={store.uploadAsset}
+        >
+          {content}
+        </AttachmentProvider>
+      )}
     </ChatOptionsProvider>
   );
 }
@@ -202,7 +213,7 @@ function PostScreenContent({
     editingPost,
     setEditingPost,
   };
-  return threadPage && !isWeb && isChatChannel(channel) ? (
+  return threadPage && isChatChannel(channel) ? (
     <ThreadReader {...viewProps} threadPage={threadPage} />
   ) : (
     <PostScreenView {...viewProps} />

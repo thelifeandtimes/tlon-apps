@@ -985,6 +985,7 @@ export function Channel({
   const botBaubleHeight = useBotBaubleHeaderHeight();
   const panel = usePassportPanel({
     enabled: isChatChannel && draftInputPresentationMode !== 'fullscreen',
+    editing: !!editingPost,
     inView,
     threads: canRenderDraftInput
       ? 'reply'

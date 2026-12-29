@@ -53,6 +53,7 @@ export const ThreadPane = memo(function ThreadPane({
     <SectionList
       testID="ThreadPane"
       sections={sections}
+      keyboardShouldPersistTaps="handled"
       keyExtractor={(post) => post.id}
       stickySectionHeadersEnabled={false}
       contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: 12 }}
