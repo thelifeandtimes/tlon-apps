@@ -265,12 +265,10 @@ export function TopLevelTabNavigator() {
   // once the tab appears. Claim it the first time it becomes available, unless
   // the user has already chosen a tab themselves.
   useEffect(() => {
-    if (
-      split ||
-      !botDm.enabled ||
-      focusedBotTab.current ||
-      changedTabs.current
-    ) {
+    // Folding the phone is not another cold start. A later bot sync must
+    // not replace the feed that was deliberately chosen on the inner screen.
+    if (split && !didRestoreNavigation()) focusedBotTab.current = true;
+    if (!botDm.enabled || focusedBotTab.current || changedTabs.current) {
       return;
     }
     // A restored position is a choice the user already made, but a restored

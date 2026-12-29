@@ -15,6 +15,11 @@ const layout = vi.hoisted(() => ({
   right: 8,
 }));
 vi.mock('./usePassportLayout', () => ({ usePassportLayout: () => layout }));
+vi.mock('./windowLayout', () => ({
+  useWindowLayout: () => ({
+    fold: layout.gap ? { left: 399, right: 401, width: 824 } : null,
+  }),
+}));
 vi.mock('./SplitInbox', () => ({ SplitInbox: 'SplitInbox' }));
 vi.mock('@react-navigation/native', () => ({
   NavigationProvider: 'NavigationProvider',

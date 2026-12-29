@@ -317,6 +317,24 @@ describe('getDesktopPostRoute', () => {
 });
 
 describe('isActivityBackTarget', () => {
+  test('returns from a reply to the ChatList feed only in Split view', () => {
+    const parent = { name: 'MainTabs', params: { screen: 'ChatList' } };
+    expect(isActivityBackTarget(parent)).toBe(false);
+    expect(isActivityBackTarget(parent, true)).toBe(true);
+    expect(
+      isActivityBackTarget(
+        {
+          ...parent,
+          state: {
+            index: 1,
+            routes: [{ name: 'ChatList' }, { name: 'PinnedTab1' }],
+          },
+        },
+        true
+      )
+    ).toBe(false);
+  });
+
   test('recognizes the legacy direct Activity route', () => {
     expect(isActivityBackTarget({ name: 'Activity' })).toBe(true);
   });

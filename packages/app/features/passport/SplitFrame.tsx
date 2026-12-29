@@ -16,6 +16,7 @@ import type { RootStackParamList } from '../../navigation/types';
 import { SplitInbox } from './SplitInbox';
 import { SplitEditorContext, SplitWidthContext } from './splitContext';
 import { usePassportLayout } from './usePassportLayout';
+import { useWindowLayout } from './windowLayout';
 
 const destinations = new Set<keyof RootStackParamList>([
   'MainTabs',
@@ -48,9 +49,12 @@ export function SplitFrame({ route, navigation, children }: Props) {
     destinations.has(route.name as keyof RootStackParamList);
   // Keep controls clear of a physical divider even when closing the inbox
   // would otherwise give the conversation more room.
-  const rail = collapsed && !gap;
+  const { fold } = useWindowLayout();
+  const divider = gap > 0 && !!fold && fold.right > fold.left;
+  const rail = collapsed && !divider;
   const inboxWidth = rail ? 56 : pane;
-  const mainWidth = visible ? width - inboxWidth - gap + right : null;
+  const spacing = visible && !rail ? gap : 0;
+  const mainWidth = visible ? width - inboxWidth - spacing + right : null;
   const mainFrame = useMemo(
     () =>
       mainWidth == null
@@ -58,9 +62,9 @@ export function SplitFrame({ route, navigation, children }: Props) {
         : {
             ...frame,
             width: mainWidth,
-            x: frame.x + left + inboxWidth + gap,
+            x: frame.x + left + inboxWidth + spacing,
           },
-    [frame, mainWidth, left, inboxWidth, gap]
+    [frame, mainWidth, left, inboxWidth, spacing]
   );
   const mainInsets = useMemo(
     () => (visible && left ? { ...insets, left: 0 } : insets),
@@ -68,14 +72,14 @@ export function SplitFrame({ route, navigation, children }: Props) {
   );
 
   return (
-    <XStack flex={1} backgroundColor="$background" gap={visible ? gap : 0}>
+    <XStack flex={1} backgroundColor="$background" gap={spacing}>
       {visible && (
         <NavigationProvider navigation={navigation} route={route}>
           <SplitInbox
             route={route}
             width={inboxWidth}
             collapsed={rail}
-            onToggle={gap ? undefined : () => setCollapsed(!collapsed)}
+            onToggle={divider ? undefined : () => setCollapsed(!collapsed)}
           />
         </NavigationProvider>
       )}

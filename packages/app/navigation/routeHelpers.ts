@@ -210,7 +210,7 @@ export function isWorkspaceActivityBackTarget(route: unknown): boolean {
  * exposes Activity directly. Prefer live nested tab state when available;
  * route params are only an initialization fallback.
  */
-export function isActivityBackTarget(route: unknown): boolean {
+export function isActivityBackTarget(route: unknown, split = false): boolean {
   if (typeof route !== 'object' || route === null) {
     return false;
   }
@@ -224,16 +224,18 @@ export function isActivityBackTarget(route: unknown): boolean {
   }
 
   const nestedState = candidate.state;
+  const isFeed = (name: unknown) =>
+    name === 'Activity' || (split && name === 'ChatList');
   if (nestedState?.routes?.length) {
     const activeIndex = nestedState.index ?? 0;
-    return nestedState.routes[activeIndex]?.name === 'Activity';
+    return isFeed(nestedState.routes[activeIndex]?.name);
   }
 
   return (
     typeof candidate.params === 'object' &&
     candidate.params !== null &&
     'screen' in candidate.params &&
-    candidate.params.screen === 'Activity'
+    isFeed(candidate.params.screen)
   );
 }
 
