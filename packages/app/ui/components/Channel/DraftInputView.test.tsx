@@ -56,6 +56,10 @@ vi.mock('react-native-keyboard-controller', async () => ({
   useKeyboardHandler: (handlers: typeof keyboard.handlers) => {
     keyboard.handlers = handlers;
   },
+  useReanimatedKeyboardAnimation: () => ({
+    height: keyboard.providerHeight,
+    progress: keyboard.providerProgress,
+  }),
   useKeyboardState: <T,>(selector: (state: { isVisible: boolean }) => T) =>
     selector({ isVisible: keyboard.visible }),
 }));
@@ -257,6 +261,8 @@ describe.each(['ios', 'android'] as const)('%s', (platform) => {
   it('reserves the current keyboard overlap when a docked conversation mounts with it open', () => {
     keyboard.visible = true;
     keyboard.height = 300;
+    keyboard.providerHeight.value = -300;
+    keyboard.providerProgress.value = 1;
     act(() => {
       renderer = create(
         <ConversationLayout enabled>
@@ -386,6 +392,33 @@ describe('web inline replies', () => {
       )
     ).toHaveLength(0);
     expect(keyboard.handlers).toEqual({});
+  });
+});
+
+describe('Android window handoffs', () => {
+  beforeAll(() => {
+    keyboard.platform = 'android';
+  });
+
+  it('clears a dismissed search keyboard even if navigation missed the final frame', () => {
+    // The global UI-thread provider has finished closing the IME, but
+    // the JS event reporting it closed is still queued behind navigation.
+    keyboard.visible = true;
+    keyboard.height = 300;
+    act(() => {
+      renderer = create(
+        <ConversationLayout enabled>
+          <ConversationComposerPlacement enabled>
+            <input />
+          </ConversationComposerPlacement>
+        </ConversationLayout>
+      );
+    });
+    expectKeyboardClearance(0);
+    emit('onEnd', 300);
+    expectKeyboardClearance(266);
+    emit('onEnd', 0);
+    expectKeyboardClearance(0);
   });
 });
 

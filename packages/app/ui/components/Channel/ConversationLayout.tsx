@@ -9,6 +9,7 @@ import { Platform, StyleSheet } from 'react-native';
 import {
   KeyboardController,
   useKeyboardHandler,
+  useReanimatedKeyboardAnimation,
   type NativeEvent,
 } from 'react-native-keyboard-controller';
 import Animated, {
@@ -101,25 +102,7 @@ function KeyboardResizingConversation({
     [floating, composerHeight]
   );
   const bottomInset = useConversationBottomInset(bottomChromeClearance);
-  const isVisible = KeyboardController.isVisible();
-  const height = useSharedValue(
-    isVisible ? KeyboardController.state().height : 0
-  );
-  const progress = useSharedValue(isVisible ? 1 : 0);
-  const update = (event: NativeEvent) => {
-    'worklet';
-    height.value = event.height;
-    progress.value = event.progress;
-  };
-  useKeyboardHandler(
-    { onMove: update, onInteractive: update, onEnd: update },
-    []
-  );
-  // The composer already clears the home indicator or tab bar. The keyboard
-  // covers that band, so only its remaining overlap needs additional clearance.
-  const lift = useDerivedValue(() =>
-    Math.max(0, height.value - progress.value * bottomInset)
-  );
+  const lift = useKeyboardLift(bottomInset);
   const keyboardStyle = useAnimatedStyle(() => ({
     paddingBottom: resizesForKeyboard ? lift.value : 0,
   }));
@@ -140,6 +123,43 @@ function KeyboardResizingConversation({
     </Animated.View>
   );
 }
+
+// The provider receives every Android IME frame, including a dismissal
+// between selecting a search result and mounting the next conversation.
+// A per-screen listener can miss that last frame and keep the old height.
+function useAndroidKeyboardLift(bottomInset: number) {
+  const { height, progress } = useReanimatedKeyboardAnimation();
+  return useDerivedValue(() =>
+    Math.max(0, -height.value - progress.value * bottomInset)
+  );
+}
+
+// On iOS the provider publishes the target on start. Follow the intermediate
+// native frames so the composer moves with interactive keyboard gestures.
+function useIosKeyboardLift(bottomInset: number) {
+  const isVisible = KeyboardController.isVisible();
+  const height = useSharedValue(
+    isVisible ? KeyboardController.state().height : 0
+  );
+  const progress = useSharedValue(isVisible ? 1 : 0);
+  const update = (event: NativeEvent) => {
+    'worklet';
+    height.value = event.height;
+    progress.value = event.progress;
+  };
+  useKeyboardHandler(
+    { onMove: update, onInteractive: update, onEnd: update },
+    []
+  );
+  // The composer already clears the home indicator or tab bar. The keyboard
+  // covers that band, so only its remaining overlap needs additional clearance.
+  return useDerivedValue(() =>
+    Math.max(0, height.value - progress.value * bottomInset)
+  );
+}
+
+const useKeyboardLift =
+  Platform.OS === 'ios' ? useIosKeyboardLift : useAndroidKeyboardLift;
 
 // Resizing re-lays out the whole conversation on every keyboard frame. iOS
 // keeps the frame fixed: chrome translates and the list animates its insets.
