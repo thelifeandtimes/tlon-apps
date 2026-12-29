@@ -798,7 +798,13 @@ export default function ChannelScreen(props: Props) {
     }
   }, [currentChannelId, groupId, handlePanelOpenChange, navigation]);
   const handlePressProjectPin = useCallback(
-    (pinned: db.Channel) => {
+    (pinned: db.Channel, fromHeader = false) => {
+      if (fromHeader && !isTabRoot) {
+        // Channel tabs replace one another. Don't stack a fresh screen
+        // on every tap while browsing a workspace.
+        navigateToChannel(pinned);
+        return;
+      }
       if (Platform.OS === 'ios') void store.prefetchChannel(pinned.id);
       if (isTabRoot) {
         navigation.navigate('Channel', {

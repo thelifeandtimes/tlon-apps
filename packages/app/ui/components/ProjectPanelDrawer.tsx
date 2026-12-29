@@ -26,6 +26,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useTheme } from 'tamagui';
 
+import { useSplitWidth } from '../../features/passport/splitContext';
 import { ScreenHeaderPausedProvider } from './ScreenHeader';
 import { settleSpring, shouldSettleOpen } from './projectPanelDrag';
 
@@ -52,7 +53,8 @@ export function ProjectPanelDrawer({
   renderPanel: () => ReactNode;
   children: ReactNode;
 }) {
-  const { width } = useWindowDimensions();
+  const { width: windowWidth } = useWindowDimensions();
+  const width = useSplitWidth() ?? windowWidth;
   const background = useTheme().background?.val;
   const reduceMotion = useReducedMotion();
   // 0 is closed and 1 is open.

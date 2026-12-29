@@ -3,6 +3,7 @@ import * as logic from '@tloncorp/shared/logic';
 import { useMemo, useRef } from 'react';
 
 import type { ChannelProject } from '../ui/components/Channel/ProjectPinsBar';
+import { usePassportMode } from '../features/passport/usePassportLayout';
 import { useProjectMainChat } from './useProjectWorkspace';
 
 /** A channel's workspace, or undefined when it isn't in one. */
@@ -17,10 +18,11 @@ export function useChannelProject({
   group: db.Group | null | undefined;
   /** Absent where there is no side panel. */
   onPressPanel?: () => void;
-  onPressPin: (channel: db.Channel) => void;
+  onPressPin: ChannelProject['onPressPin'];
   onPressAddChannel?: () => void;
 }): ChannelProject | undefined {
-  const mainChatId = useProjectMainChat(group)?.id;
+  const mainChat = useProjectMainChat(group);
+  const split = usePassportMode() === 'passportSplit';
   const channelId = channel?.id;
   // Picked once the group is known, so the bar holds still while it is read.
   const autoPins = useRef<{ channelId: string; ids: string[] } | null>(null);
@@ -40,21 +42,31 @@ export function useChannelProject({
     if (!group || !channelId || channel?.groupId !== group.id) {
       return undefined;
     }
-    const isMainChat = channelId === mainChatId;
-    const barChannels = isMainChat
-      ? logic.getProjectBarChannels(group, autoPinIds ?? [])
-      : [];
+    const isMainChat = channelId === mainChat?.id;
+    const barChannels =
+      isMainChat || split
+        ? logic.getProjectBarChannels(group, autoPinIds ?? [])
+        : [];
+    // On a sibling channel, keep a way back to the main chat at the
+    // start. The menu still acts on the canonical pins, in their order.
+    const headerChannels = split
+      ? (mainChat && !isMainChat
+          ? [mainChat, ...barChannels]
+          : barChannels
+        ).filter((pin) => pin.id !== channelId)
+      : undefined;
     return {
       group,
       isMainChat,
       barChannels,
+      headerChannels,
       panel: onPressPanel
         ? {
             onPress: onPressPanel,
             unreads: logic.getProjectUnreads(group, [
               channelId,
               // Pins carry their own dots.
-              ...barChannels.map((pin) => pin.id),
+              ...(headerChannels ?? barChannels).map((pin) => pin.id),
             ]),
           }
         : undefined,
@@ -66,7 +78,8 @@ export function useChannelProject({
     channel?.groupId,
     channelId,
     group,
-    mainChatId,
+    mainChat,
+    split,
     onPressAddChannel,
     onPressPanel,
     onPressPin,

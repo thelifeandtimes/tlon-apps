@@ -23,13 +23,14 @@ export interface ChannelProject {
   isMainChat: boolean;
   /** The main chat's bar: pins, then channels picked when it opened. */
   barChannels: db.Channel[];
+  headerChannels?: db.Channel[];
   /** Absent where there is no side panel, as on desktop. */
   panel?: {
     onPress: () => void;
     /** Unreads beyond the pins, which show their own. */
     unreads: 'notify' | 'quiet' | null;
   };
-  onPressPin: (channel: db.Channel) => void;
+  onPressPin: (channel: db.Channel, fromHeader?: boolean) => void;
   onPressAddChannel?: () => void;
 }
 
@@ -44,8 +45,17 @@ export interface ChannelProject {
  * does, and cancels the press under the finger, so a drag along the row
  * neither opens a pin nor pulls in the panel.
  */
-export function ProjectPinsBar({ project }: { project: ChannelProject }) {
+export const HEADER_CHANNELS_HEIGHT = 48;
+
+export function ProjectPinsBar({
+  project,
+  header = false,
+}: {
+  project: ChannelProject;
+  header?: boolean;
+}) {
   const { group, barChannels, onPressPin } = project;
+  const channels = header ? (project.headerChannels ?? []) : barChannels;
   const barChannelIds = useMemo(
     () => barChannels.map((channel) => channel.id),
     [barChannels]
@@ -54,9 +64,9 @@ export function ProjectPinsBar({ project }: { project: ChannelProject }) {
   const scrollControlVisible =
     useConversationScrollToBottomControl()?.visible ?? false;
   if (
-    barChannels.length === 0 ||
-    keyboardVisible ||
-    (supportsLiquidGlass() && scrollControlVisible)
+    channels.length === 0 ||
+    (!header &&
+      (keyboardVisible || (supportsLiquidGlass() && scrollControlVisible)))
   ) {
     return null;
   }
@@ -67,18 +77,20 @@ export function ProjectPinsBar({ project }: { project: ChannelProject }) {
       alwaysBounceHorizontal
       showsHorizontalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
-      style={styles.scroller}
-      contentContainerStyle={styles.scrollContent}
+      style={header ? styles.headerScroller : styles.scroller}
+      contentContainerStyle={
+        header ? styles.headerContent : styles.scrollContent
+      }
       testID="ProjectPins"
     >
       <GlassSurfaceGroup spacing={metrics.rowGap} style={styles.row}>
-        {barChannels.map((channel) => (
+        {channels.map((channel) => (
           <ProjectPin
             key={channel.id}
             channel={channel}
             group={group}
             barChannelIds={barChannelIds}
-            onPress={onPressPin}
+            onPress={header ? (pin) => onPressPin(pin, true) : onPressPin}
           />
         ))}
       </GlassSurfaceGroup>
@@ -204,6 +216,15 @@ const PIN_HEIGHT = 36;
 const PIN_MAX_WIDTH = 220;
 
 const styles = StyleSheet.create({
+  headerScroller: {
+    flexGrow: 0,
+    height: HEADER_CHANNELS_HEIGHT,
+    overflow: 'hidden',
+  },
+  headerContent: {
+    paddingHorizontal: metrics.rowPaddingHorizontal,
+    alignItems: 'center',
+  },
   scroller: {
     flexGrow: 0,
     // A scroll view clips by default, and iOS then fades the conversation

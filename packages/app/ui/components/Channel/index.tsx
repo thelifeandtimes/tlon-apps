@@ -92,7 +92,11 @@ import { ConversationSkeleton } from './ConversationSkeleton';
 import { PinnedPostBanner } from './PinnedPostBanner';
 import { PostView } from './PostView';
 import { ProjectEmptyChat } from './ProjectEmptyChat';
-import { type ChannelProject, ProjectPinsBar } from './ProjectPinsBar';
+import {
+  type ChannelProject,
+  HEADER_CHANNELS_HEIGHT,
+  ProjectPinsBar,
+} from './ProjectPinsBar';
 import { ReadOnlyNotice } from './ReadOnlyNotice';
 import {
   findAgentOnboardingOrientationCompletePostId,
@@ -1016,8 +1020,23 @@ export function Channel({
     [navigateToPost, threadPage, panel.threadAction]
   );
   const dockFloats = usesBotBauble || usesFloatingPinnedPostBanner;
+  const headerProject =
+    project?.headerChannels?.length &&
+    !panel.keyboardVisible &&
+    !editingPost &&
+    draftInputPresentationMode !== 'fullscreen'
+      ? project
+      : undefined;
+  const composerPins =
+    project?.isMainChat &&
+    !project.headerChannels &&
+    (Platform.OS !== 'web' || isNarrow) ? (
+      <ProjectPinsBar project={project} />
+    ) : undefined;
   const floatingBannersHeight =
-    pinnedClearance + (dockFloats && panel.showStrip ? DOCK_HEIGHT : 0);
+    pinnedClearance +
+    (dockFloats && panel.showStrip ? DOCK_HEIGHT : 0) +
+    (dockFloats && headerProject ? HEADER_CHANNELS_HEIGHT : 0);
   // The same actions the navigation header shows for this conversation.
   const botBaubleActions = useMemo<BotBaubleAction[]>(
     () => [
@@ -1219,6 +1238,23 @@ export function Channel({
                             }}
                           />
                         )}
+                        {headerProject && (
+                          <View
+                            backgroundColor="$background"
+                            height={HEADER_CHANNELS_HEIGHT}
+                            {...(dockFloats
+                              ? ({
+                                  position: 'absolute',
+                                  left: 0,
+                                  right: 0,
+                                  top: floatingHeaderHeight + pinnedClearance,
+                                  zIndex: 2,
+                                } as const)
+                              : {})}
+                          >
+                            <ProjectPinsBar project={headerProject} header />
+                          </View>
+                        )}
                         {panel.showStrip && (
                           <CoverDock
                             channel={channel}
@@ -1347,12 +1383,7 @@ export function Channel({
                                     <DraftInputView
                                       draftInputContext={draftInputContext}
                                       type={draftInputType}
-                                      accessory={
-                                        project?.isMainChat &&
-                                        (Platform.OS !== 'web' || isNarrow) ? (
-                                          <ProjectPinsBar project={project} />
-                                        ) : undefined
-                                      }
+                                      accessory={composerPins}
                                       bottomChromeClearance={
                                         isTopLevelTab ? tabBarClearance : 0
                                       }
@@ -1362,12 +1393,7 @@ export function Channel({
                                   <DraftInputView
                                     draftInputContext={draftInputContext}
                                     type={draftInputType}
-                                    accessory={
-                                      project?.isMainChat &&
-                                      (Platform.OS !== 'web' || isNarrow) ? (
-                                        <ProjectPinsBar project={project} />
-                                      ) : undefined
-                                    }
+                                    accessory={composerPins}
                                     bottomChromeClearance={
                                       isTopLevelTab ? tabBarClearance : 0
                                     }
