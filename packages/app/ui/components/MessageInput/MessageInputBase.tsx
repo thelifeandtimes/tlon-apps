@@ -238,6 +238,7 @@ export const MessageInputContainer = memo(
 
     return (
       <MessageInputChromeRoot
+        frameless={frameless}
         isEditing={isEditing}
         backgroundColor={defaultBackgroundColor}
         editingBackgroundColor={secondaryBackgroundColor}
@@ -322,6 +323,7 @@ export const MessageInputContainer = memo(
           // Note: This **must** be an XStack (not a YStack, View, or Stack), otherwise the WebView in MessageInput will not
           // be interactive on Android.
           <XStack
+            flex={1}
             width="100%"
             backgroundColor="$background"
             onLayout={(event) =>
@@ -365,17 +367,20 @@ const materialSurfaceProps = usesAndroidMaterialChrome
 
 function MessageInputChromeRoot({
   children,
+  frameless,
   isEditing,
   backgroundColor,
   editingBackgroundColor,
 }: PropsWithChildren<{
   isEditing: boolean;
+  frameless: boolean;
   backgroundColor: string;
   editingBackgroundColor: string;
 }>) {
   return (
     <YStack
       width="100%"
+      flex={frameless ? 1 : undefined}
       backgroundColor={
         usesFloatingChrome
           ? 'transparent'

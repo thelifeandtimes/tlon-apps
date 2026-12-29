@@ -1,8 +1,5 @@
 import { useCallback } from 'react';
-import { Dimensions } from 'react-native';
 import { TextArea } from 'tamagui';
-
-const WINDOW_HEIGHT = Dimensions.get('window').height;
 
 export interface MarkdownEditorProps {
   value: string;
@@ -28,7 +25,7 @@ export function MarkdownEditor({
     <TextArea
       flex={1}
       width="100%"
-      minHeight={WINDOW_HEIGHT * 0.75}
+      minHeight={0}
       fontFamily="$mono"
       fontSize="$m"
       color="$primaryText"

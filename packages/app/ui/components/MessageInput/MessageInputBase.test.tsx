@@ -148,6 +148,22 @@ describe.each([
     expect(state.send).toHaveBeenCalledOnce();
   });
 
+  it('lets a full-screen editor resize in place when its available height changes', () => {
+    act(() => {
+      renderer = create(render(false, { frameless: true }));
+    });
+    const draft = renderer.root.findByType('input');
+    const row = renderer.root.findByType('XStack' as never);
+    expect(row.props.flex).toBe(1);
+    expect(row.parent?.props.flex).toBe(1);
+    for (const height of [490, 180, 350, 490]) {
+      act(() => row.props.onLayout({ nativeEvent: { layout: { height } } }));
+      expect(renderer.root.findByType('input')).toBe(draft);
+      expect(draft.props.value).toBe('Keep this draft');
+    }
+    expect(inputMounts).toBe(1);
+  });
+
   it('lifts the mention and slash command popups clear of a model caption', () => {
     const anchors = () =>
       ['InputMentionPopup', 'InputSlashCommandPopup'].map(

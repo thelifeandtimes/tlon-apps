@@ -205,7 +205,7 @@ export function BigInput({
   const [hasContentChanges, setHasContentChanges] = useState(false);
   const [hasTitleChanges, setHasTitleChanges] = useState(false);
   const [hasImageChanges, setHasImageChanges] = useState(false);
-  const [showFormatMenu, setShowFormatMenu] = useState(!isWindowNarrow);
+  const [showFormatMenu, setShowFormatMenu] = useState(false);
   const [isButtonEnabled, setIsButtonEnabled] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const editorRef = useRef<{ editor: TlonEditorBridge | null }>(null);
