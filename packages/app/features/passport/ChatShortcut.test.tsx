@@ -91,7 +91,7 @@ it('summarizes another channel as a workspace activity line and keeps the count 
   act(() => renderer.unmount());
 });
 
-it.each(['row', 'card'] as const)(
+it.each(['row', 'tile'] as const)(
   'keeps a pinned invite actionable without showing its message in a %s',
   (variant) => {
     const chat = {
@@ -112,9 +112,9 @@ it.each(['row', 'card'] as const)(
       );
     });
     expect(renderer.root.findAllByType('PostPreview' as never)).toHaveLength(0);
-    expect(renderer.root.findByType('Badge' as never).props.text).toBe(
-      'Invite'
-    );
+    expect(
+      renderer.root.findByType('Pressable' as never).props.accessibilityLabel
+    ).toContain('Invite');
     act(() => renderer.root.findByType('Pressable' as never).props.onPress());
     expect(press).toHaveBeenCalledWith(chat);
     act(() => renderer.unmount());
@@ -132,7 +132,7 @@ it('uses the direct message without watching any workspace', () => {
   let renderer!: ReactTestRenderer;
   act(() => {
     renderer = create(
-      <ChatShortcut chat={chat} variant="icon" onPress={vi.fn()} />
+      <ChatShortcut chat={chat} variant="tile" onPress={vi.fn()} />
     );
   });
   expect(preview).not.toHaveBeenCalled();

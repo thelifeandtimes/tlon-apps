@@ -20,7 +20,7 @@ export type ChatActions = {
 
 type Props = ChatActions & {
   chat: db.Chat;
-  variant: 'dock' | 'tile' | 'icon' | 'compact' | 'row' | 'card';
+  variant: 'tile' | 'row';
   selected?: boolean;
 };
 
@@ -57,10 +57,8 @@ function Shortcut({
     : (group?.lastPost ?? channel?.lastPost);
   const count = preview?.unreadCount ?? chat.unreadCount;
   const notify = preview?.notify ?? (group ?? channel)?.unread?.notify;
-  const dock = variant === 'dock' || variant === 'tile' || variant === 'icon';
-  const card = variant === 'card';
-  const compact = variant === 'compact';
-  const size = dock ? '$4xl' : compact ? '$2xl' : '$3xl';
+  const tile = variant === 'tile';
+  const size = tile ? '$4xl' : '$3xl';
 
   return (
     <Pressable
@@ -76,17 +74,15 @@ function Shortcut({
       testID={`PassportChat-${chat.id}`}
       onPress={() => onPress(chat)}
       onLongPress={onLongPress && (() => onLongPress(chat))}
-      minHeight={variant === 'icon' ? 52 : 48}
-      flexGrow={card || compact ? 1 : 0}
-      width={variant === 'icon' ? 52 : variant === 'dock' ? 60 : '100%'}
+      minHeight={48}
+      width="100%"
       alignItems="center"
-      flexDirection={dock ? 'column' : 'row'}
-      justifyContent={dock ? 'center' : 'flex-start'}
-      gap={dock ? '$xs' : '$m'}
-      paddingVertical={variant === 'icon' ? 0 : card ? '$l' : '$m'}
-      paddingHorizontal={dock ? 0 : '$m'}
+      flexDirection={tile ? 'column' : 'row'}
+      justifyContent={tile ? 'center' : 'flex-start'}
+      gap={tile ? '$xs' : '$m'}
+      paddingVertical="$m"
+      paddingHorizontal={tile ? 0 : '$m'}
       borderRadius="$l"
-      backgroundColor={card || compact ? '$secondaryBackground' : 'transparent'}
       pressStyle={{ opacity: 0.65 }}
     >
       {/* Mount the fill with its radius so Fabric preserves the corners
@@ -105,12 +101,12 @@ function Shortcut({
           <ListItem.GroupIcon
             model={group}
             size={size}
-            membersLayout={dock || variant === 'row' ? 'compact' : 'default'}
+            membersLayout="compact"
           />
         ) : channel ? (
           <ListItem.ChannelIcon model={channel} size={size} />
         ) : null}
-        {(dock || compact) && count > 0 && (
+        {tile && count > 0 && (
           <UnreadDot
             position="absolute"
             top={-2}
@@ -119,51 +115,48 @@ function Shortcut({
           />
         )}
       </View>
-      {variant !== 'icon' && (
-        <YStack
-          key={textKey}
-          flex={dock ? undefined : 1}
-          maxWidth="100%"
-          minWidth={0}
-          gap={variant === 'row' ? 6 : '$xs'}
+      <YStack
+        key={textKey}
+        flex={tile ? undefined : 1}
+        maxWidth="100%"
+        minWidth={0}
+        gap={variant === 'row' ? 6 : '$xs'}
+      >
+        <XStack
+          alignItems="center"
+          gap="$xs"
+          justifyContent={tile ? 'center' : 'flex-start'}
         >
-          <XStack
-            alignItems="center"
-            gap="$xs"
-            justifyContent={dock ? 'center' : 'flex-start'}
+          <Text
+            numberOfLines={1}
+            size={tile ? '$label/s' : '$label/l'}
+            color={selected ? '$positiveActionText' : '$primaryText'}
+            fontWeight={selected || count > 0 ? '600' : '400'}
+            flexShrink={1}
           >
-            <Text
-              numberOfLines={1}
-              size={dock ? '$label/s' : compact ? '$label/m' : '$label/l'}
-              color={selected ? '$positiveActionText' : '$primaryText'}
-              fontWeight={selected || count > 0 ? '600' : '400'}
-              flexShrink={1}
-            >
-              {title}
-            </Text>
-            {!dock && !compact && invite ? (
-              <Badge text="Invite" />
-            ) : (
-              !dock &&
-              !compact &&
-              count > 0 && (
-                <Badge
-                  size="micro"
-                  type={notify ? 'positive' : 'neutral'}
-                  text={count > 99 ? '99+' : String(count)}
-                />
-              )
-            )}
-          </XStack>
-          {!invite &&
-            (card || variant === 'row') &&
-            (preview?.line ? (
-              <ListItem.ChatSubtitle>{preview.line}</ListItem.ChatSubtitle>
-            ) : lastPost && !lastPost.isDeleted ? (
-              <ListItem.PostPreview post={lastPost} showAuthor={false} chat />
-            ) : null)}
-        </YStack>
-      )}
+            {title}
+          </Text>
+          {!tile && invite ? (
+            <Badge text="Invite" />
+          ) : (
+            !tile &&
+            count > 0 && (
+              <Badge
+                size="micro"
+                type={notify ? 'positive' : 'neutral'}
+                text={count > 99 ? '99+' : String(count)}
+              />
+            )
+          )}
+        </XStack>
+        {!invite &&
+          !tile &&
+          (preview?.line ? (
+            <ListItem.ChatSubtitle>{preview.line}</ListItem.ChatSubtitle>
+          ) : lastPost && !lastPost.isDeleted ? (
+            <ListItem.PostPreview post={lastPost} showAuthor={false} chat />
+          ) : null)}
+      </YStack>
     </Pressable>
   );
 }

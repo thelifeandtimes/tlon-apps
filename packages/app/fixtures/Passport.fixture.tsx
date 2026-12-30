@@ -4,7 +4,6 @@ import { YStack } from 'tamagui';
 
 import { PinnedShortcuts } from '../features/passport/PinnedShortcuts';
 import { HomeRow } from '../features/passport/SplitHome';
-import { passportModes } from '../features/passport/layout';
 import { FixtureWrapper } from './FixtureWrapper';
 import {
   createFakePost,
@@ -34,19 +33,12 @@ function PassportFixture({ inPane }: { inPane: boolean }) {
     <FixtureWrapper fillWidth>
       <ScrollView>
         <YStack gap="$xl" marginHorizontal="$l" width={inPane ? 288 : '100%'}>
-          {passportModes.map((mode) => (
-            <PinnedShortcuts
-              key={mode}
-              pinned={chats}
-              mode={mode}
-              width={inPane ? 288 : 400}
-              selectedChatId={
-                mode === 'passportSplit' && inPane ? chats[0].id : undefined
-              }
-              inPane={inPane}
-              onPress={() => {}}
-            />
-          ))}
+          <PinnedShortcuts
+            pinned={chats}
+            width={inPane ? 288 : 400}
+            selectedChatId={inPane ? chats[0].id : undefined}
+            onPress={() => {}}
+          />
         </YStack>
       </ScrollView>
     </FixtureWrapper>

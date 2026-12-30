@@ -17,7 +17,7 @@ import { useRootNavigation } from '../../navigation/utils';
 import { ScreenHeader, Tabs, View, YStack, useIsWindowNarrow } from '../../ui';
 import { WorkspaceActivityListItem } from '../../ui/components/Activity/WorkspaceActivityListItem';
 import { useGroupTitle } from '../../ui/utils/channelUtils';
-import { usePassportMode } from '../passport/usePassportLayout';
+import { useSplitView } from '../passport/usePassportLayout';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'WorkspaceActivity'>;
 type Tab = 'all' | 'mentions';
@@ -27,7 +27,7 @@ export function WorkspaceActivityScreen({ route, navigation }: Props) {
   const { groupId } = route.params;
   const { data: group } = store.useGroup({ id: groupId });
   const workspace = useGroupTitle(group);
-  const split = usePassportMode() === 'passportSplit';
+  const split = useSplitView();
   const rows = store.useWorkspaceActivity(groupId);
   const unreads = store.useWorkspaceUnreads(groupId);
   const currentUserId = useCurrentUserId();

@@ -3,7 +3,6 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { expect, it, vi } from 'vitest';
 
 import { setupReactTestEnvironment } from '../../test/sheetTestUtils';
-import type { SettingsSectionModel } from '../../ui/components/SettingsList';
 import { FeatureFlagScreen } from './FeatureFlagScreen';
 
 const fixture = vi.hoisted(() => ({
@@ -14,7 +13,11 @@ vi.mock('react-native', () => ({ Platform: fixture.platform }));
 vi.mock('@tloncorp/shared/db', () => ({
   storage: {
     featureFlags: {
-      getValue: async () => ({ markdownNotebooks: true }),
+      getValue: async () => ({
+        markdownNotebooks: true,
+        passportThreads: true,
+        passportSplit: false,
+      }),
       setValue: fixture.save,
     },
   },
@@ -39,9 +42,9 @@ function render(os: string) {
   });
   const screen = renderer.root.findByType('FeatureFlagScreenView' as never);
   return {
-    layout: () =>
-      screen.props.layoutSection as SettingsSectionModel | undefined,
-    flags: screen.props.features,
+    flags: () => screen.props.features,
+    toggle: (enabled: boolean) =>
+      act(() => screen.props.onFlagToggled('passportSplit', enabled)),
     close: () => act(() => renderer.unmount()),
   };
 }
@@ -50,26 +53,21 @@ it.each(['ios', 'android'])(
   'offers one choice on %s without overwriting other experiments',
   (os) => {
     const screen = render(os);
-    const rows = () => screen.layout()!.rows;
-    expect(screen.flags).toEqual([]);
-    expect(rows().map((row) => row.title)).toEqual([
-      'Standard',
-      'Inbox',
-      'Dock',
-      'Threads',
-      'Split view',
+    expect(screen.flags()).toEqual([
+      expect.objectContaining({
+        name: 'passportSplit',
+        label: 'Split view',
+        enabled: true,
+      }),
     ]);
-    for (const index of [1, 2, 3, 4, 0]) {
+    for (const enabled of [false, true]) {
       fixture.save.mockClear();
-      act(() => rows()[index].onPress!());
-      expect(rows().filter((row) => row.selected)).toEqual([rows()[index]]);
+      screen.toggle(enabled);
+      expect(screen.flags()[0].enabled).toBe(enabled);
       expect(fixture.save).toHaveBeenCalledTimes(1);
       expect(fixture.save).toHaveBeenCalledWith({
         markdownNotebooks: true,
-        passportInbox: index === 1,
-        passportDock: index === 2,
-        passportThreads: index === 3,
-        passportSplit: index === 4,
+        passportSplit: enabled,
       });
     }
     screen.close();
@@ -78,7 +76,6 @@ it.each(['ios', 'android'])(
 
 it('leaves desktop and web settings alone', () => {
   const screen = render('web');
-  expect(screen.layout()).toBeUndefined();
-  expect(screen.flags).toEqual([]);
+  expect(screen.flags()).toEqual([]);
   screen.close();
 });

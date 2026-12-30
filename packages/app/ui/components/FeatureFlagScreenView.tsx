@@ -16,7 +16,6 @@ export type FeatureFlagTextSetting = {
 
 export function FeatureFlagScreenView({
   features,
-  layoutSection,
   textSettings,
   onBackPressed,
   onFlagToggled,
@@ -27,14 +26,12 @@ export function FeatureFlagScreenView({
     description?: string;
     enabled: boolean;
   }[];
-  layoutSection?: SettingsSectionModel;
   textSettings?: FeatureFlagTextSetting[];
   onBackPressed: () => void;
   onFlagToggled: (flagName: string, enabled: boolean) => void;
 }) {
   const sections = useMemo<SettingsSectionModel[]>(
     () => [
-      ...(layoutSection ? [layoutSection] : []),
       {
         key: 'flags',
         rows: features.map((feature) => ({
@@ -65,7 +62,7 @@ export function FeatureFlagScreenView({
         ],
       })),
     ],
-    [features, layoutSection, onFlagToggled, textSettings]
+    [features, onFlagToggled, textSettings]
   );
 
   return (

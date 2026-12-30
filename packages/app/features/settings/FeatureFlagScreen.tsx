@@ -6,13 +6,6 @@ import { Platform } from 'react-native';
 import * as featureFlags from '../../lib/featureFlags';
 import type { RootStackParamList } from '../../navigation/types';
 import { FeatureFlagScreenView } from '../../ui';
-import type { SettingsSectionModel } from '../../ui/components/SettingsList';
-import {
-  passportFeatures,
-  passportModes,
-  selectedLayout,
-} from '../passport/layout';
-
 type Props = NativeStackScreenProps<RootStackParamList, 'FeatureFlags'>;
 
 export function FeatureFlagScreen({ navigation }: Props) {
@@ -21,37 +14,6 @@ export function FeatureFlagScreen({ navigation }: Props) {
   }, [navigation]);
 
   const { flags, setEnabled } = featureFlags.useFeatureFlagStore();
-
-  const layout = selectedLayout(flags);
-  const layoutSection = useMemo<SettingsSectionModel | undefined>(() => {
-    if (Platform.OS === 'web') return;
-    return {
-      key: 'passport-layout',
-      title: 'Foldable layout',
-      footer:
-        'Saved for this ship on this device. Split view uses one pane on the cover screen.',
-      rows: [
-        {
-          key: 'off',
-          title: 'Standard',
-          leading: { kind: 'icon', icon: 'Messages' },
-          subtitle: 'Use the original single-column layout.',
-          selected: layout === 'off',
-          testID: 'Layout-off',
-          onPress: () => featureFlags.setPassportLayout('off'),
-        },
-        ...passportModes.map((mode) => ({
-          key: mode,
-          title: passportFeatures[mode].label,
-          leading: { kind: 'icon' as const, icon: passportFeatures[mode].icon },
-          subtitle: passportFeatures[mode].description,
-          selected: layout === mode,
-          testID: `Layout-${mode}`,
-          onPress: () => featureFlags.setPassportLayout(mode),
-        })),
-      ],
-    };
-  }, [layout]);
 
   const handleFeatureFlagToggled = useCallback(
     (name: string, enabled: boolean) => {
@@ -89,7 +51,7 @@ export function FeatureFlagScreen({ navigation }: Props) {
     () => [
       ...Object.entries(featureFlags.featureMeta)
         .filter(([name, meta]) => {
-          if (name in passportFeatures) return false;
+          if (name === 'passportSplit') return Platform.OS !== 'web';
           if (meta.onlyTlon) {
             return isTlonEmployee;
           }
@@ -107,7 +69,6 @@ export function FeatureFlagScreen({ navigation }: Props) {
 
   return (
     <FeatureFlagScreenView
-      layoutSection={layoutSection}
       features={features}
       textSettings={textSettings}
       onBackPressed={handleGoBackPressed}

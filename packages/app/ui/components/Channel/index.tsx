@@ -35,12 +35,7 @@ import {
   useTheme,
 } from 'tamagui';
 
-import {
-  ConversationFrame,
-  CoverDock,
-  DOCK_HEIGHT,
-} from '../../../features/passport/ConversationFrame';
-import { threadCandidateIds } from '../../../features/passport/destinations';
+import { ConversationFrame } from '../../../features/passport/ConversationFrame';
 import { usePassportPanel } from '../../../features/passport/usePassportPanel';
 import { useSplitEditor } from '../../../features/passport/splitContext';
 import { useBotSettingsDraftStore } from '../../../features/settings/bot/botSettingsDraftStore';
@@ -319,7 +314,7 @@ interface ChannelProps {
   suppressAnimatedSendScroll?: boolean;
   pendingThinkingLabel?: string;
   goToChatDetails?: () => void;
-  goToPost: (post: db.Post, options?: { threadPage: string[] }) => void;
+  goToPost: (post: db.Post) => void;
   goToDm: (participants: string[]) => void;
   goToGroupSettings: () => void;
   goToMediaViewer: (post: db.Post, imageUri?: string) => void;
@@ -386,7 +381,7 @@ export function Channel({
   goToContextLensRuns,
   goToContextLensRun,
   goToMediaViewer,
-  goToPost: navigateToPost,
+  goToPost,
   goToDm,
   goToUserProfile,
   goToGroupSettings,
@@ -997,31 +992,11 @@ export function Channel({
     enabled: isChatChannel && draftInputPresentationMode !== 'fullscreen',
     editing: !!editingPost,
     inView,
-    threads: canRenderDraftInput
-      ? 'reply'
-      : !channel.isDmInvite && readOnlyNoticeType === 'read-only'
-        ? 'read'
-        : 'none',
+    threads:
+      canRenderDraftInput ||
+      (!channel.isDmInvite && readOnlyNoticeType === 'read-only'),
   });
-  const showThreads =
-    panel.mode === 'passportThreads' && !!panel.action && inView;
-  const threadPage = useMemo(
-    () => (showThreads ? threadCandidateIds(posts, channel.id) : undefined),
-    [showThreads, posts, channel.id]
-  );
-  const goToPost = useCallback(
-    (post: db.Post) => {
-      if (panel.threadAction) {
-        navigateToPost(post, { threadPage: [post.id] });
-      } else if (threadPage?.includes(post.id)) {
-        navigateToPost(post, { threadPage });
-      } else {
-        navigateToPost(post);
-      }
-    },
-    [navigateToPost, threadPage, panel.threadAction]
-  );
-  const dockFloats = usesBotBauble || usesFloatingPinnedPostBanner;
+  const channelsFloat = usesBotBauble || usesFloatingPinnedPostBanner;
   const headerProject =
     project?.headerChannels?.length &&
     !panel.keyboardVisible &&
@@ -1037,8 +1012,7 @@ export function Channel({
     ) : undefined;
   const floatingBannersHeight =
     pinnedClearance +
-    (dockFloats && panel.showStrip ? DOCK_HEIGHT : 0) +
-    (dockFloats && headerProject ? HEADER_CHANNELS_HEIGHT : 0);
+    (channelsFloat && headerProject ? HEADER_CHANNELS_HEIGHT : 0);
   // The same actions the navigation header shows for this conversation.
   const botBaubleActions = useMemo<BotBaubleAction[]>(
     () => [
@@ -1160,7 +1134,6 @@ export function Channel({
                         {usesBotBauble && dmRecipientId ? (
                           <BotBaubleHeader
                             width={panel.chatWidth}
-                            leadingAction={panel.action}
                             channel={channel}
                             botId={dmRecipientId}
                             restarting={botRestarting}
@@ -1173,7 +1146,6 @@ export function Channel({
                           />
                         ) : (
                           <ChannelHeader
-                            leadingAction={panel.action}
                             threadAction={panel.threadAction}
                             channel={channel}
                             botRestarting={botRestarting}
@@ -1244,7 +1216,7 @@ export function Channel({
                           <View
                             backgroundColor="$background"
                             height={HEADER_CHANNELS_HEIGHT}
-                            {...(dockFloats
+                            {...(channelsFloat
                               ? ({
                                   position: 'absolute',
                                   left: 0,
@@ -1259,14 +1231,6 @@ export function Channel({
                               current={channel.id}
                             />
                           </View>
-                        )}
-                        {panel.showStrip && (
-                          <CoverDock
-                            channel={channel}
-                            top={floatingHeaderHeight + pinnedClearance}
-                            floating={dockFloats}
-                            onPick={panel.closeSheet}
-                          />
                         )}
                         <View flex={1}>
                           <XStack
@@ -1451,10 +1415,7 @@ export function Channel({
       panel={panel}
       channel={channel}
       hostUserId={group?.hostUserId}
-      threadPage={threadPage}
       onOpenPost={goToPost}
-      topInset={floatingHeaderHeight}
-      bottomInset={isTopLevelTab ? tabBarClearance : 0}
     >
       {conversation}
     </ConversationFrame>

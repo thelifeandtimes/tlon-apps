@@ -55,13 +55,12 @@ type Props = ComponentProps<typeof NavigationProvider> & {
 /** Give the entire native stack the right page. Keep the stack in the
  * same child slot even with the inbox closed or on the cover. */
 export function SplitFrame({ route, navigation, children }: Props) {
-  const { mode, pane, gap, width, left, right } = usePassportLayout();
+  const { split, pane, gap, width, left, right } = usePassportLayout();
   const frame = useSafeAreaFrame();
   const insets = useSafeAreaInsets();
   const [collapsed, setCollapsed] = useState(false);
   const [editing, setEditing] = useState(false);
   const createSheet = useRef<CreateChatSheetMethods | null>(null);
-  const split = mode === 'passportSplit';
   const enabled = split && pane > 0;
   const visible =
     enabled &&
@@ -94,7 +93,7 @@ export function SplitFrame({ route, navigation, children }: Props) {
   return (
     // Native controls still need sheets when the whole window exceeds
     // the desktop breakpoint, including while the inbox is collapsed.
-    <CompactLayoutContext.Provider value={mode !== 'off'}>
+    <CompactLayoutContext.Provider value={split}>
       <SplitCreateChatContext.Provider value={split ? createSheet : null}>
         <XStack flex={1} backgroundColor="$background" gap={spacing}>
           {visible && (

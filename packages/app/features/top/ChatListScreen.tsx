@@ -494,7 +494,7 @@ export function ChatListScreenView({
               {hasChats ? (
                 <>
                   <ChatListFilterTabs
-                    adaptive={layout.mode !== 'off'}
+                    adaptive={layout.split}
                     compact={!!sidebar}
                     filters={visibleFilters}
                     activeFilter={listFilter}
@@ -504,19 +504,14 @@ export function ChatListScreenView({
                     // Pins wrap to a different number of rows when a display
                     // changes. Anchoring the first unpinned item can scroll
                     // the whole grid out of view during that resize.
-                    disableScrollAnchoring={layout.mode === 'passportSplit'}
+                    disableScrollAnchoring={layout.split}
                     pinnedLayout={
-                      sidebar
+                      layout.split
                         ? {
-                            ...layout,
-                            width: sidebar.width,
-                            pane: 0,
-                            gap: 0,
+                            width: sidebar?.width ?? layout.width,
                             selectedChatId,
                           }
-                        : layout.mode !== 'off'
-                          ? layout
-                          : undefined
+                        : undefined
                     }
                     data={displayData}
                     allPinnedChats={resolvedChats.pinned}

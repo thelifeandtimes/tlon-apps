@@ -402,7 +402,7 @@ export function useNavigateToPost() {
   return useCallback(
     (
       post: Pick<db.Post, 'id' | 'authorId' | 'channelId' | 'groupId'>,
-      options?: { selectedPostId?: string | null; threadPage?: string[] }
+      options?: { selectedPostId?: string | null }
     ) => {
       const postParams = {
         postId: post.id,
@@ -410,9 +410,6 @@ export function useNavigateToPost() {
         channelId: post.channelId,
         groupId: post.groupId ?? undefined,
         selectedPostId: options?.selectedPostId,
-        ...(usesRootStack && options?.threadPage
-          ? { threadPage: options.threadPage }
-          : {}),
       };
 
       // Evaluate at press time (not hook-render time) against the live parent

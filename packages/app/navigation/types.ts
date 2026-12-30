@@ -86,8 +86,6 @@ export type RootStackParamList = {
     authorId: string;
     groupId?: string;
     selectedPostId?: string | null;
-    /** Bounded parent IDs from the channel page the reader opened. */
-    threadPage?: string[];
   };
   NotesDetail: {
     channelId: string;

@@ -23,10 +23,9 @@ import {
   useCurrentUserId,
 } from '../../ui';
 import { ThreadReader } from '../passport/ThreadReader';
-import { usePassportMode } from '../passport/usePassportLayout';
+import { useSplitView } from '../passport/usePassportLayout';
 import { useSplitEditor } from '../passport/splitContext';
 import { ThreadAttachments } from '../passport/ThreadAttachments';
-import { readerThreadPage } from '../passport/destinations';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Post'>;
 
@@ -56,15 +55,12 @@ export default function PostScreen(props: Props) {
 
   // A push or Activity event can enter a thread without going through
   // a conversation page. Split reads its siblings by channel.
-  const split = usePassportMode() === 'passportSplit';
-  const threadPage = isWeb
-    ? undefined
-    : (readerThreadPage(props.route.params.threadPage, postId) ??
-      (split && post?.type === 'chat' ? [postId] : undefined));
+  const split = useSplitView();
+  const threadReader = split && post?.type === 'chat';
   const content = post && (
     <PostScreenContent
       post={post}
-      threadPage={threadPage}
+      threadReader={threadReader}
       channelId={channelId}
       authorId={authorId}
       selectedPostId={selectedPostId}
@@ -75,7 +71,7 @@ export default function PostScreen(props: Props) {
       initialChat={{ type: 'channel', id: channelId }}
       {...chatOptionsNavProps}
     >
-      {threadPage ? (
+      {threadReader ? (
         <ThreadAttachments channelId={channelId} postId={postId}>
           {content}
         </ThreadAttachments>
@@ -94,12 +90,12 @@ export default function PostScreen(props: Props) {
 
 function PostScreenContent({
   post,
-  threadPage,
+  threadReader,
   channelId,
   selectedPostId,
 }: {
   post: db.Post;
-  threadPage?: string[];
+  threadReader: boolean;
   authorId: string;
   channelId: string;
   selectedPostId?: string | null;
@@ -222,8 +218,8 @@ function PostScreenContent({
     editingPost,
     setEditingPost,
   };
-  return threadPage && isChatChannel(channel) ? (
-    <ThreadReader {...viewProps} threadPage={threadPage} />
+  return threadReader && isChatChannel(channel) ? (
+    <ThreadReader {...viewProps} />
   ) : (
     <PostScreenView {...viewProps} />
   );

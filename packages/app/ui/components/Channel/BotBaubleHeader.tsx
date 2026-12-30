@@ -141,7 +141,6 @@ export interface BotBaubleAction {
  */
 export function BotBaubleHeader({
   width,
-  leadingAction,
   channel,
   botId,
   restarting,
@@ -153,7 +152,6 @@ export function BotBaubleHeader({
   forcedThinkingLabel,
 }: {
   width: number;
-  leadingAction?: BotBaubleAction;
   channel: db.Channel;
   botId: string;
   restarting: boolean;
@@ -207,10 +205,9 @@ export function BotBaubleHeader({
   // name float over the conversation, as in the original bauble.
   const controlsHeight = insets.top + TOP_GAP + CONTROL_SIZE;
   const fadeHeight = controlsHeight + FADE_TAIL;
-  const { edge, panelLeft, actionWidth, tileOffset } = botHeaderLayout(
+  const { edge, actionWidth, tileOffset } = botHeaderLayout(
     width,
-    actions.length,
-    !!goBack
+    actions.length
   );
 
   return (
@@ -254,24 +251,6 @@ export function BotBaubleHeader({
           <Icon type="ChevronLeft" color="$primaryText" />
         </ChromeButton>
       ) : null}
-      {leadingAction && (
-        <ChromeButton
-          label={leadingAction.label}
-          onPress={leadingAction.onPress}
-          style={[
-            styles.control,
-            { top: insets.top + TOP_GAP, left: panelLeft },
-          ]}
-          testID={leadingAction.testID ?? leadingAction.id}
-        >
-          <Icon
-            type={leadingAction.icon}
-            color={
-              leadingAction.active ? '$positiveActionText' : '$primaryText'
-            }
-          />
-        </ChromeButton>
-      )}
       {actions.length > 0 ? (
         <ChromeSurface
           style={[styles.actions, { top: insets.top + TOP_GAP, right: edge }]}

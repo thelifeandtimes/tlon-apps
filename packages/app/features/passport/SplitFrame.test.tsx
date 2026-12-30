@@ -12,7 +12,7 @@ import {
 } from './splitContext';
 
 const layout = vi.hoisted(() => ({
-  mode: 'passportSplit',
+  split: true,
   pane: 280,
   gap: 0,
   width: 800,
@@ -63,12 +63,12 @@ it('keeps one create-chat form when the inbox moves to and from the cover', () =
       <Launcher />
     </SplitFrame>
   );
-  const setWidth = (pane: number, mode = 'passportSplit') => {
-    Object.assign(layout, { pane, mode, gap: 0 });
+  const setWidth = (pane: number, split = true) => {
+    Object.assign(layout, { pane, split, gap: 0 });
     act(() => renderer.update(view()));
   };
   let renderer!: ReactTestRenderer;
-  Object.assign(layout, { pane: 280, mode: 'passportSplit', gap: 0 });
+  Object.assign(layout, { pane: 280, split: true, gap: 0 });
   act(() => {
     renderer = create(view());
   });
@@ -82,7 +82,7 @@ it('keeps one create-chat form when the inbox moves to and from the cover', () =
       expect(form()).toBe(first);
       expect(observeSheet).toHaveBeenLastCalledWith(shared);
     }
-    setWidth(0, 'off');
+    setWidth(0, false);
     expect(
       renderer.root.findAllByType('CreateChatSheet' as never)
     ).toHaveLength(0);
@@ -145,7 +145,7 @@ it('resizes the same navigator across inbox, rail, cover, editor and book postur
   expect(width).toBe(400);
   act(() => renderer.update(view('FeatureFlags')));
   expect(width).toBeNull();
-  layout.mode = 'off';
+  layout.split = false;
   act(() => renderer.update(view('MainTabs')));
   expect(width).toBeNull();
   expect(compact).toBe(false);

@@ -64,7 +64,7 @@ import {
   usesProjectPanelDrawer,
 } from '../../ui/components/ProjectPanelDrawer';
 import { ProjectPanelContent } from './ProjectPanelContent';
-import { usePassportMode } from '../passport/usePassportLayout';
+import { useSplitView } from '../passport/usePassportLayout';
 import { postCursorFor } from './channelCursor';
 import { shouldAutoLoadOlderPosts } from './channelPagination';
 import {
@@ -837,7 +837,7 @@ export default function ChannelScreen(props: Props) {
       },
     });
   }, [groupId, onPressManageChannels, usesRootStack]);
-  const split = usePassportMode() === 'passportSplit';
+  const split = useSplitView();
   const project = useChannelProject({
     channel,
     group,

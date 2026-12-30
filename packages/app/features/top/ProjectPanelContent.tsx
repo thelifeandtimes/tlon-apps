@@ -20,7 +20,7 @@ import {
   type ProjectPanelProps,
 } from '../../ui/components/ProjectPanel';
 import { useShipConnectionStatus } from './useShipConnectionStatus';
-import { usePassportMode } from '../passport/usePassportLayout';
+import { useSplitView } from '../passport/usePassportLayout';
 
 /**
  * A workspace's channels and where each thing in them leads, for the page and
@@ -53,7 +53,7 @@ export function ProjectPanelContent({
   const currentUserId = useCurrentUserId();
   const { group } = useGroupContext({ groupId });
   const mainChat = useProjectMainChat(group);
-  const split = usePassportMode() === 'passportSplit';
+  const split = useSplitView();
   const pins = useShownTabBarPins();
   const { data: unjoinedChannels } = store.useUnjoinedGroupChannels(groupId);
   const isAdmin = useIsAdmin(groupId, currentUserId);

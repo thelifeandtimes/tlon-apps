@@ -179,7 +179,6 @@ export function channelHeaderMode(channel: db.Channel): NativeHeaderMode {
 const hiddenHeaderOptions = { headerShown: false };
 
 export function ChannelHeader({
-  leadingAction,
   threadAction,
   title,
   titleIcon,
@@ -206,7 +205,6 @@ export function ChannelHeader({
   preferProvidedTitle = false,
   post,
 }: {
-  leadingAction?: ScreenHeaderAction;
   threadAction?: ScreenHeaderAction;
   title: string;
   titleIcon?: React.ReactNode;
@@ -463,7 +461,6 @@ export function ChannelHeader({
   }, [channel.type, goToProfile, goToChatDetails]);
 
   const headerProps = {
-    leftActions: leadingAction ? [leadingAction] : undefined,
     title: headerTitle,
     titleIcon: hideIdentity ? null : avatarElement || titleIcon,
     // Only flag a host that can't be reached; a healthy one needs no marker.
@@ -588,8 +585,7 @@ export function ChannelHeader({
     // The iOS scroll-edge fade can follow the shortcuts instead of the
     // messages. Protect the title with panel controls on either side.
     const panelHeader =
-      Platform.OS === 'ios' &&
-      !!(leadingAction || threadAction || workspaceSearch);
+      Platform.OS === 'ios' && !!(threadAction || workspaceSearch);
     return (
       <ScreenHeader
         {...headerProps}

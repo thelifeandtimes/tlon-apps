@@ -21,7 +21,3 @@ export const AndroidTextDensity = createContext<number | undefined>(undefined);
 export function useAndroidTextKey() {
   return useContext(AndroidTextDensity);
 }
-
-// Native navigation owns a single full-width header above both pages.
-// Keep its title on the conversation's page in book posture.
-export const BookTitlePage = createContext<'left' | 'right'>('right');

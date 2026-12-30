@@ -3,7 +3,7 @@ import * as logic from '@tloncorp/shared/logic';
 import * as store from '@tloncorp/shared/store';
 import { useMemo, useState } from 'react';
 
-import { usePassportMode } from '../../../features/passport/usePassportLayout';
+import { useSplitView } from '../../../features/passport/usePassportLayout';
 import { useWorkspaceLineClock } from '../../../hooks/useWorkspaceLineClock';
 import { useCurrentUserId } from '../../contexts/appDataContext';
 import { useProjectMainChat } from '../../../hooks/useProjectWorkspace';
@@ -28,7 +28,7 @@ export function useWorkspaceActivityLines(
   const mainChat = useProjectMainChat(group);
   // Split view has a dedicated workspace Activity destination. Keep sibling
   // summaries out of the message timeline, including on the cover screen.
-  const split = usePassportMode() === 'passportSplit';
+  const split = useSplitView();
   const isMainChat = !split && mainChat?.id === channel.id;
   const postRows = store.useWorkspaceActivity(
     isMainChat ? channel.groupId : null

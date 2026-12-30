@@ -242,7 +242,6 @@ function PostScreenViewContent({
   channel: db.Channel;
   parentPost: db.Post | null;
   threadReader?: {
-    action?: ScreenHeaderAction;
     threadAction?: ScreenHeaderAction;
   };
   goBack?: () => void;
@@ -440,7 +439,6 @@ function PostScreenViewContent({
               >
                 <YStack flex={1} backgroundColor={'$background'}>
                   <ConnectedHeader
-                    leadingAction={threadReader?.action}
                     threadAction={threadReader?.threadAction}
                     channel={channel}
                     group={group}

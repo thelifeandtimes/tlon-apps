@@ -40,7 +40,6 @@ import {
 } from 'tamagui';
 
 import {
-  BookTitlePage,
   useAndroidTextKey,
   useWindowLayout,
 } from '../../../features/passport/windowLayout';
@@ -134,7 +133,6 @@ export const ScreenHeaderComponent = ({
   const { verticalBar, fold } = useWindowLayout();
   const textKey = useAndroidTextKey();
   const [initialDensity] = useState(textKey);
-  const page = useContext(BookTitlePage);
   const { fontScale } = useWindowDimensions();
   const isNativeNavigationHeader =
     placement === 'navigation' &&
@@ -253,7 +251,7 @@ export const ScreenHeaderComponent = ({
     division && availableWidth
       ? bookTitleSlot(
           division,
-          page,
+          'right',
           availableWidth,
           (screenWidth + leftInset - rightInset) / 2
         )

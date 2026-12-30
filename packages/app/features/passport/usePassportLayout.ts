@@ -2,28 +2,28 @@ import { Platform, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useFeatureFlagStore } from '../../lib/featureFlags';
-import { paneGeometry, selectedLayout } from './layout';
+import { paneGeometry } from './layout';
 import { useSplitWidth } from './splitContext';
 import { useWindowLayout } from './windowLayout';
 
-export function usePassportMode() {
-  return useFeatureFlagStore(({ flags }) =>
-    Platform.OS === 'web' ? 'off' : selectedLayout(flags)
+export function useSplitView() {
+  return useFeatureFlagStore(
+    ({ flags }) => Platform.OS !== 'web' && flags.passportSplit
   );
 }
 
 export function usePassportLayout() {
   const { width, fontScale } = useWindowDimensions();
   const { left, right } = useSafeAreaInsets();
-  const mode = usePassportMode();
+  const split = useSplitView();
   const { fold } = useWindowLayout();
   const splitWidth = useSplitWidth();
   return {
-    mode,
+    split,
     left,
     right,
     ...paneGeometry(
-      mode,
+      split,
       splitWidth ?? width,
       fontScale,
       { left, right },
