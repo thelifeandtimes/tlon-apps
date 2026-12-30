@@ -160,8 +160,9 @@ final class MessageRowMeasurer {
     let scale = UIScreen.main.scale
 
     var images: MessageImageFacts?
-    /// The window's size: an image may take up to a share of its height.
-    var windowSize: CGSize = UIScreen.main.bounds.size {
+    /// Conversation width and the height of its owning window. Neither is
+    /// necessarily the size of the physical display on a foldable.
+    var windowSize: CGSize = .zero {
         didSet {
             if windowSize != oldValue { forgetAll() }
         }

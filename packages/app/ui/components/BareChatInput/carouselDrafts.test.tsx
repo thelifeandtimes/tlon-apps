@@ -7,6 +7,7 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import BareChatInput from './index';
+import { ThreadAttachments } from '../../../features/passport/ThreadAttachments';
 import {
   PostScreenView,
   PresentationalCarouselPostScreenContent,
@@ -22,6 +23,8 @@ const mocks = vi.hoisted(() => ({
   isWeb: false,
   realFileDrop: false,
   isWindowNarrow: true,
+  liveSelection: undefined as Post | null | undefined,
+  setEditingPost: vi.fn(),
   uploadSubscriptions: 0,
   input: {
     focus: vi.fn(),
@@ -76,6 +79,9 @@ vi.mock('@tloncorp/shared/db', () => ({
 }));
 vi.mock('@tloncorp/shared/logic', () => ({}));
 vi.mock('@tloncorp/shared/store', () => ({
+  usePostWithRelations: (options: { id: string } | null) => ({
+    data: options ? mocks.liveSelection : undefined,
+  }),
   useOwnBot: () => ({
     botId: null,
     hasBot: false,
@@ -285,6 +291,7 @@ vi.mock('../DetailView', () => ({
   DetailView: ({ post }: { post: Post }) =>
     React.createElement('DetailView', {
       postId: post.id,
+      caption: post.textContent,
       attachments: useAttachmentContext(),
     }),
 }));
@@ -329,6 +336,7 @@ beforeEach(() => {
   mocks.isWeb = false;
   mocks.realFileDrop = false;
   mocks.isWindowNarrow = true;
+  mocks.liveSelection = undefined;
   mocks.deferredRead = null;
   uploadAsset.mockImplementation(async () => {});
   mocks.transcribe.mockImplementation(async () => null);
@@ -552,12 +560,55 @@ const mediaAttachments: Attachment[] = [
   { type: 'voicememo', localUri: 'file:///draft.m4a', size: 123, duration: 2 },
 ];
 
-function postScreen() {
+test.each(mediaAttachments)(
+  'a $type reply stays with its own thread when a sibling reuses the route',
+  async (attachment) => {
+    const reader = (post: Post) => (
+      <AttachmentDraftsProvider canUpload uploadAsset={uploadAsset}>
+        <ThreadAttachments channelId={post.channelId} postId={post.id}>
+          <PostScreenView
+            channel={{ ...channel, type: 'chat' }}
+            parentPost={post}
+            setEditingPost={mocks.setEditingPost}
+            group={null}
+            negotiationMatch
+            onPressDelete={mocks.noop}
+            handleGoToUserProfile={mocks.noop}
+            onGroupAction={mocks.noop}
+            goToDm={mocks.noop}
+          />
+        </ThreadAttachments>
+      </AttachmentDraftsProvider>
+    );
+    await act(async () => {
+      renderer = create(reader(posts[0]), {
+        createNodeMock: () => mocks.input,
+      });
+    });
+    await act(async () => {
+      attachmentState(0).addAttachment(attachment);
+    });
+    const saved = attachmentState(0).attachments;
+    expect(saved).toHaveLength(1);
+    await act(async () => renderer.update(reader(posts[1])));
+    expect(attachmentState(0).attachments).toEqual([]);
+    await act(async () => renderer.update(reader(posts[0])));
+    expect(attachmentState(0).attachments).toEqual(saved);
+    await act(async () => attachmentState(0).clearAttachments());
+    await act(async () => renderer.update(reader(posts[1])));
+    await act(async () => renderer.update(reader(posts[0])));
+    expect(attachmentState(0).attachments).toEqual([]);
+  }
+);
+
+function postScreen(currentChannel = channel, editingPost?: Post) {
   return (
     <AttachmentProvider canUpload uploadAsset={uploadAsset}>
       <PostScreenView
-        channel={channel}
+        channel={currentChannel}
         parentPost={posts[0]}
+        editingPost={editingPost}
+        setEditingPost={mocks.setEditingPost}
         group={null}
         negotiationMatch
         onPressDelete={mocks.noop}
@@ -568,6 +619,18 @@ function postScreen() {
     </AttachmentProvider>
   );
 }
+
+test('a thread in a pending DM cannot offer a reply before acceptance', async () => {
+  await act(async () => {
+    renderer = create(
+      postScreen({ ...channel, type: 'dm', isDmInvite: true }),
+      {
+        createNodeMock: () => mocks.input,
+      }
+    );
+  });
+  expect(renderer.root.findAllByType(BareChatInput)).toHaveLength(0);
+});
 
 test('cancelling a notebook parent edit clears only the edit draft', async () => {
   const replyDraft = {
@@ -665,6 +728,98 @@ test.each(mediaAttachments)(
     );
   }
 );
+
+test('keeps the swiped caption and Edit action current after unfolding', async () => {
+  await act(async () => {
+    renderer = create(postScreen(), { createNodeMock: () => mocks.input });
+  });
+  await act(async () =>
+    renderer.root
+      .findByType('Carousel' as React.ElementType)
+      .props.onVisibleIndexChange(1)
+  );
+  mocks.isWindowNarrow = false;
+  await act(async () => renderer.update(postScreen()));
+  mocks.liveSelection = { ...posts[1], textContent: 'New caption' };
+  await act(async () => renderer.update(postScreen()));
+  expect(
+    renderer.root.findByType('DetailView' as React.ElementType).props.caption
+  ).toBe('New caption');
+  act(() =>
+    renderer.root
+      .findByType('ChannelHeader' as React.ElementType)
+      .props.goToEdit()
+  );
+  expect(mocks.setEditingPost).toHaveBeenCalledWith(mocks.liveSelection);
+});
+
+test.each([true, false])(
+  'keeps a reply edit mounted across a resize from narrow=%s',
+  async (narrow) => {
+    const edit = { ...posts[0], id: 'reply', parentId: 'first', content: '[]' };
+    mocks.hydrateEditPost.mockReturnValue({
+      story: [],
+      attachments: [],
+      isEmpty: true,
+    });
+    mocks.isWindowNarrow = narrow;
+    await act(async () => {
+      renderer = create(postScreen(channel, edit), {
+        createNodeMock: () => mocks.input,
+      });
+    });
+    const editor = composer(0);
+    act(() => {
+      attachmentState(0).addAttachment(reference);
+    });
+    mocks.isWindowNarrow = !narrow;
+    await act(async () => renderer.update(postScreen(channel, edit)));
+    expect(composer(0)).toBe(editor);
+    expect(attachmentState(0).attachments).toEqual([reference]);
+    expect(mocks.hydrateEditPost).toHaveBeenCalledTimes(1);
+    await act(async () => renderer.update(postScreen()));
+    expect(renderer.root.findAllByType(BareChatInput)).toHaveLength(
+      narrow ? 1 : 2
+    );
+  }
+);
+
+test('unfolding after a swipe keeps the visible reply target and restores it when folded', async () => {
+  await act(async () => {
+    renderer = create(postScreen(), { createNodeMock: () => mocks.input });
+  });
+  const carousel = () =>
+    renderer.root.findByType('Carousel' as React.ElementType);
+  await act(async () => carousel().props.onVisibleIndexChange(1));
+  await act(async () => {
+    attachmentState(1).addAttachment(reference);
+  });
+  await act(async () => {
+    mocks.isWindowNarrow = false;
+    renderer.update(postScreen());
+  });
+  expect(attachmentState(0).attachments).toEqual([reference]);
+  await act(async () => {
+    mocks.isWindowNarrow = true;
+    renderer.update(postScreen());
+  });
+  expect(carousel().props.initialVisibleIndex).toBe(1);
+  await act(async () => {
+    mocks.isWindowNarrow = false;
+    renderer.update(postScreen());
+  });
+  await act(async () => {
+    composer(0).props.onPressSend();
+    await vi.advanceTimersByTimeAsync(250);
+  });
+  expect(mocks.finalizeAndSendPost).toHaveBeenCalledWith(
+    expect.objectContaining({
+      replyToPostId: 'second',
+      attachments: [reference],
+    }),
+    expect.anything()
+  );
+});
 
 test('a file dropped in the wide layout is retained in the carousel', async () => {
   mocks.isWindowNarrow = false;

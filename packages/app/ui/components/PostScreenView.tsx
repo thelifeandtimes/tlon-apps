@@ -67,6 +67,7 @@ import { ScrollAnchor } from './Channel/Scroller';
 import { DetailView } from './DetailView';
 import { FileDrop } from './FileDrop';
 import { GroupPreviewAction, GroupPreviewSheet } from './GroupPreviewSheet';
+import type { ScreenHeaderAction } from './ScreenHeader';
 import { useMarkReadInView } from './Channel/useMarkReadInView';
 import { useConversationInsets } from './conversationScrollChrome';
 import { DraftInputContext } from './draftInputs';
@@ -213,7 +214,7 @@ export function PostScreenView(
       <EditingAttachmentProvider
         postId={editingParent ? props.editingPost?.id : undefined}
       >
-        <PostScreenViewContent {...props} />
+        <PostScreenViewContent key={props.parentPost?.id} {...props} />
       </EditingAttachmentProvider>
     </AttachmentDraftsProvider>
   );
@@ -222,7 +223,8 @@ export function PostScreenView(
 function PostScreenViewContent({
   channel,
   group,
-  parentPost,
+  parentPost: routePost,
+  threadReader,
   goBack,
   handleGoToImage,
   handleGoToUserProfile,
@@ -239,6 +241,9 @@ function PostScreenViewContent({
 }: {
   channel: db.Channel;
   parentPost: db.Post | null;
+  threadReader?: {
+    threadAction?: ScreenHeaderAction;
+  };
   goBack?: () => void;
   handleGoToImage?: (post: db.Post, uri?: string) => void;
   handleGoToUserProfile: (userId: string) => void;
@@ -249,14 +254,27 @@ function PostScreenViewContent({
   selectedPostId?: string | null;
 } & ChannelContext) {
   const isWindowNarrow = utils.useIsWindowNarrow();
+  // A wide gallery can show a single post, even on a native stack where
+  // Context Lens still opens its own screen.
+  const inlineContextLens = Platform.OS === 'web' && !isWindowNarrow;
   const currentUserId = useCurrentUserId();
   const currentUserIsAdmin = utils.useIsAdmin(group?.id ?? '', currentUserId);
   const [groupPreview, setGroupPreview] = useState<db.Group | null>(null);
 
-  // If this screen is showing a single post, this is equivalent to `parentPost`.
-  // If this screen is a carousel, this is the currently-focused post
-  // (`parentPost` does not change when swiping).
-  const [focusedPost, setFocusedPost] = useState<db.Post | null>(parentPost);
+  // A swipe changes which post owns the header, body, edit and reply draft.
+  // Retain it when unfolding switches the carousel to the single post view.
+  const [swipedPost, setFocusedPost] = useState<db.Post | null>(null);
+  const selected = swipedPost?.id !== routePost?.id ? swipedPost : null;
+  // A gallery page can unmount when we unfold. Follow the selected item's
+  // per-post updates even then, and only use the page while the query loads.
+  const { data: liveSelection } = store.usePostWithRelations(
+    selected ? { id: selected.id } : null
+  );
+  const parentPost = selected
+    ? liveSelection === undefined
+      ? selected
+      : liveSelection
+    : routePost;
   const {
     ownedBotShips,
     contextLensAvailable,
@@ -272,7 +290,7 @@ function PostScreenViewContent({
 
   const [galleryEditShouldBlur, setGalleryEditShouldBlur] = useState(false);
 
-  const mode: 'single' | 'carousel' = useMemo(() => {
+  const preferredMode = useMemo(() => {
     if (Platform.OS === 'web' || !isWindowNarrow) {
       return 'single';
     }
@@ -286,43 +304,30 @@ function PostScreenViewContent({
     return ['gallery'].includes(channel?.type) ? 'carousel' : 'single';
   }, [channel, parentPost, isWindowNarrow]);
 
-  const showEdit = useMemo(() => {
-    // For notebook posts, only show edit button in single mode
-    if (channel.type === 'notebook' && mode !== 'single') {
-      return false;
-    }
+  // An unsaved reply edit belongs to the mounted input. Its attachment
+  // owner is also temporary. Defer swapping readers until save or cancel.
+  const [mode, setMode] = useState<'single' | 'carousel'>(preferredMode);
+  if (!editingPost && mode !== preferredMode) setMode(preferredMode);
 
-    // For gallery posts, allow editing in both single and carousel modes
-    // since we're editing the currently focused post in the carousel
-    if (channel.type === 'gallery' || mode === 'single') {
-      return (
-        !editingPost &&
-        negotiationMatch &&
-        (channel.type === 'notebook' || channel.type === 'gallery') &&
-        (parentPost?.authorId === currentUserId || currentUserIsAdmin)
-      );
-    }
-
-    return false;
-  }, [
-    mode,
-    editingPost,
-    negotiationMatch,
-    channel.type,
-    parentPost?.authorId,
-    currentUserId,
-    currentUserIsAdmin,
-  ]);
+  // A swipe changes which gallery post the header edits, even before a fold.
+  const showEdit =
+    !!parentPost &&
+    !parentPost.isDeleted &&
+    !editingPost &&
+    negotiationMatch &&
+    (channel.type === 'gallery' ||
+      (channel.type === 'notebook' && mode === 'single')) &&
+    (parentPost.authorId === currentUserId || currentUserIsAdmin);
 
   const handleEditPress = useCallback(() => {
-    setEditingPost?.(focusedPost ?? undefined);
-  }, [focusedPost, setEditingPost]);
+    setEditingPost?.(parentPost ?? undefined);
+  }, [parentPost, setEditingPost]);
 
-  const { bottom } = useSafeAreaInsets();
+  const { bottom, left, right } = useSafeAreaInsets();
 
   const isEditingParent = useMemo(() => {
-    return editingPost != null && editingPost.id === focusedPost?.id;
-  }, [editingPost, focusedPost]);
+    return editingPost != null && editingPost.id === parentPost?.id;
+  }, [editingPost, parentPost]);
 
   const onPressGroupRef = useCallback((group: db.Group) => {
     setGroupPreview(group);
@@ -342,9 +347,9 @@ function PostScreenViewContent({
   // This uses a different key to prevent edit drafts from leaking to
   // BareChatInput, which uses the thread key for reply drafts.
   const parentEditDraftCallbacks = store.usePostDraftCallbacks(
-    focusedPost == null
+    parentPost == null
       ? null
-      : { draftKey: store.draftKeyFor.postEdit({ postId: focusedPost.id }) }
+      : { draftKey: store.draftKeyFor.postEdit({ postId: parentPost.id }) }
   );
 
   const { attachAssets } = useAttachmentContext();
@@ -415,10 +420,10 @@ function PostScreenViewContent({
           <FocusedPostContext.Provider
             value={useMemo(
               () => ({
-                focusedPost,
+                focusedPost: parentPost,
                 setFocusedPost,
               }),
-              [focusedPost]
+              [parentPost]
             )}
           >
             <FileDrop
@@ -427,9 +432,14 @@ function PostScreenViewContent({
               dropEnabled={!!isEditingParent && channel.type === 'gallery'}
               onAssetsDropped={attachAssets}
             >
-              <View flex={1}>
+              <View
+                flex={1}
+                paddingLeft={threadReader ? 0 : left}
+                paddingRight={threadReader ? 0 : right}
+              >
                 <YStack flex={1} backgroundColor={'$background'}>
                   <ConnectedHeader
+                    threadAction={threadReader?.threadAction}
                     channel={channel}
                     group={group}
                     goBack={handleGoBack}
@@ -437,7 +447,7 @@ function PostScreenViewContent({
                     goToEdit={handleEditPress}
                     onToggleContextLens={
                       contextLensAvailable
-                        ? isWindowNarrow && goToContextLensRuns
+                        ? !inlineContextLens && goToContextLensRuns
                           ? goToContextLensRuns
                           : toggleContextLens
                         : undefined
@@ -489,11 +499,11 @@ function PostScreenViewContent({
                                   ? inspectContextLensPost
                                   : undefined,
                               openContextLensForPost:
-                                contextLensAvailable && !isWindowNarrow
+                                contextLensAvailable && inlineContextLens
                                   ? openContextLensForPost
                                   : undefined,
                               onGoToBotRun:
-                                contextLensAvailable && isWindowNarrow
+                                contextLensAvailable && !inlineContextLens
                                   ? goToContextLensRun
                                   : undefined,
                               negotiationMatch,
@@ -525,7 +535,7 @@ function PostScreenViewContent({
                     </YStack>
                     {contextLensAvailable &&
                       contextLensOpen &&
-                      !isWindowNarrow && (
+                      inlineContextLens && (
                         <ContextLensPanel
                           events={contextLensStream.events}
                           streamStatus={contextLensStream.status}
@@ -1002,6 +1012,7 @@ function SinglePostView({
 
   const canRenderReplyInput =
     negotiationMatch &&
+    !channel.isDmInvite &&
     canWrite &&
     !(
       isEditingParent &&
@@ -1176,7 +1187,7 @@ function SinglePostView({
 
 function CarouselPostScreenContent({
   channelId,
-  initialPostId,
+  initialPostId: postAtEntry,
   ...passedProps
 }: ForwardingProps<
   typeof PresentationalCarouselPostScreenContent,
@@ -1186,6 +1197,9 @@ function CarouselPostScreenContent({
   },
   'posts' | 'channel' | 'initialPostIndex' | 'fetchNewerPage' | 'fetchOlderPage'
 >) {
+  // Reopen at the last visible post. Subsequent swipes must not replace
+  // the query cursor and rebuild the page around each new selection.
+  const [initialPostId] = useState(postAtEntry);
   const {
     posts,
     query: { fetchNextPage, fetchPreviousPage },
@@ -1210,6 +1224,8 @@ function CarouselPostScreenContent({
     }
     return index;
   }, [posts, initialPostId]);
+
+  if (!channel || !posts?.length) return null;
 
   return (
     <PresentationalCarouselPostScreenContent

@@ -15,6 +15,8 @@ import {
   SectionListHeader,
   useChatOptions,
 } from '../../ui';
+import { PinnedShortcuts } from '../passport/PinnedShortcuts';
+import { ChatShortcut } from '../passport/ChatShortcut';
 import {
   ChatListItemData,
   PINNED_SECTION_TITLE,
@@ -37,6 +39,7 @@ export const ChatList = React.memo(function ChatListComponent({
   disableScrollAnchoring,
   scrollerTestID,
   scrollRef,
+  pinnedLayout,
 }: {
   data: SectionedChatData;
   // Full unfiltered pinned set (for filtered-tab full-order reconstruction). If
@@ -47,8 +50,14 @@ export const ChatList = React.memo(function ChatListComponent({
   disableScrollAnchoring?: boolean;
   scrollerTestID?: string;
   scrollRef?: React.RefObject<FlashListRef<ChatListItemData> | null>;
+  pinnedLayout?: {
+    width: number;
+    selectedChatId?: string;
+  };
 }) {
   const bottomContentInset = useTopLevelTabBarContentInset();
+  const compact = !!pinnedLayout;
+  const selectedChatId = pinnedLayout?.selectedChatId;
   // The pinned section renders as the FlashList ListHeaderComponent (sortable),
   // and only the non-pinned sections feed the virtualized list (TLON-5948 §5.5).
   const { pinned, rest } = useMemo(() => splitPinnedSection(data), [data]);
@@ -89,7 +98,7 @@ export const ChatList = React.memo(function ChatListComponent({
   // peg the CPU and freeze the app on web
   // see: https://github.com/Shopify/flash-list/pull/852
   const contentContainerStyle = {
-    padding: getTokenValue('$l', 'size'),
+    padding: getTokenValue(compact ? '$s' : '$l', 'size'),
     paddingBottom: bottomContentInset,
   };
 
@@ -108,6 +117,17 @@ export const ChatList = React.memo(function ChatListComponent({
   // rendered title and with `GroupListItem`.
   const renderChat = useCallback(
     (item: db.Chat) => {
+      if (compact && onPressItem) {
+        return (
+          <ChatShortcut
+            chat={item}
+            variant="row"
+            selected={item.id === selectedChatId}
+            onPress={onPressItem}
+            onLongPress={handleLongPress}
+          />
+        );
+      }
       if (item.type === 'channel' && !item.isPending) {
         return (
           <InteractableChatListItem
@@ -140,7 +160,7 @@ export const ChatList = React.memo(function ChatListComponent({
         );
       }
     },
-    [onPressItem, handleLongPress, listItemHoverStyle]
+    [onPressItem, handleLongPress, listItemHoverStyle, compact, selectedChatId]
   );
 
   const renderItem: ListRenderItem<ChatListItemData> = useCallback(
@@ -157,7 +177,8 @@ export const ChatList = React.memo(function ChatListComponent({
     [renderChat]
   );
 
-  // The pinned section header + rows, rendered above the virtualized list.
+  const toggleSort = useCallback(() => setIsSortMode((v) => !v), []);
+
   const pinnedHeader = useMemo(() => {
     if (pinned.length === 0) {
       return null;
@@ -173,7 +194,9 @@ export const ChatList = React.memo(function ChatListComponent({
             {PINNED_SECTION_TITLE}
           </SectionListHeader.Text>
           <Pressable
-            onPress={() => setIsSortMode((v) => !v)}
+            onPress={toggleSort}
+            accessibilityRole="button"
+            hitSlop={10}
             testID="PinnedSortToggle"
           >
             <Text size="$label/s" color="$positiveActionText">
@@ -186,6 +209,14 @@ export const ChatList = React.memo(function ChatListComponent({
             items={sortableItems}
             onReorder={handleReorder}
           />
+        ) : pinnedLayout && onPressItem ? (
+          <PinnedShortcuts
+            selectedChatId={pinnedLayout.selectedChatId}
+            width={pinnedLayout.width}
+            pinned={pinned}
+            onPress={onPressItem}
+            onLongPress={handleLongPress}
+          />
         ) : (
           pinned.map((chat) => (
             <React.Fragment key={getChatKey(chat)}>
@@ -195,7 +226,17 @@ export const ChatList = React.memo(function ChatListComponent({
         )}
       </>
     );
-  }, [pinned, isSortMode, sortableItems, handleReorder, renderChat]);
+  }, [
+    pinned,
+    toggleSort,
+    isSortMode,
+    sortableItems,
+    handleReorder,
+    pinnedLayout,
+    onPressItem,
+    handleLongPress,
+    renderChat,
+  ]);
 
   useRenderCount('ChatList');
 

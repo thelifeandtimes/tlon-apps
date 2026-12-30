@@ -34,8 +34,11 @@ import {
   useRef,
   useState,
 } from 'react';
-import { TouchableOpacity } from 'react-native';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { TouchableOpacity, type LayoutChangeEvent } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  useKeyboardState,
+} from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Input, XStack, getTokenValue, useTheme } from 'tamagui';
 
@@ -184,6 +187,24 @@ export function BigInput({
   setShowBigInput?: (show: boolean) => void;
 }) {
   const isWindowNarrow = useIsWindowNarrow();
+  const insets = useSafeAreaInsets();
+  // Measure the part of the editor the keyboard leaves us. A landscape
+  // phone can have tablet width and barely two lines of typing height.
+  const keyboardVisible = useKeyboardState((state) => state.isVisible);
+  const [titleFocused, setTitleFocused] = useState(false);
+  const [room, setRoom] = useState({ short: false, tight: false, width: 0 });
+  const measureEditor = useCallback(({ nativeEvent }: LayoutChangeEvent) => {
+    const { width, height } = nativeEvent.layout;
+    const short = height < 240;
+    const tight = height < 120;
+    setRoom((prev) =>
+      prev.width === width && prev.short === short && prev.tight === tight
+        ? prev
+        : { width, short, tight }
+    );
+  }, []);
+  const floatingTools = isWindowNarrow || room.short;
+  const toolsBottom = keyboardVisible ? 6 : insets.bottom + 16;
   const [title, setTitle] = useState(editingPost?.title || '');
   const [imageUri, setImageUri] = useState<string | null>(
     editingPost?.image || null
@@ -205,7 +226,7 @@ export function BigInput({
   const [hasContentChanges, setHasContentChanges] = useState(false);
   const [hasTitleChanges, setHasTitleChanges] = useState(false);
   const [hasImageChanges, setHasImageChanges] = useState(false);
-  const [showFormatMenu, setShowFormatMenu] = useState(!isWindowNarrow);
+  const [showFormatMenu, setShowFormatMenu] = useState(false);
   const [isButtonEnabled, setIsButtonEnabled] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const editorRef = useRef<{ editor: TlonEditorBridge | null }>(null);
@@ -213,7 +234,6 @@ export function BigInput({
     null
   );
   const isMountedRef = useRef(true);
-  const insets = useSafeAreaInsets();
   const theme = useTheme();
   const showToast = useToast();
   const [isEmpty, setIsEmpty] = useState(true);
@@ -620,6 +640,18 @@ export function BigInput({
     setShouldBlur,
   ]);
 
+  // When the keyboard leaves only one line, give the scrolling toolbar
+  // the end of that line. Keep the editor and its selection mounted.
+  const singleLine =
+    channelType === 'notebook' &&
+    keyboardVisible &&
+    room.tight &&
+    !titleFocused;
+  const menuWidth = Math.min(
+    isMarkdownMode ? 180 : 310,
+    singleLine ? Math.floor(room.width * 0.4) : Math.max(0, room.width - 80)
+  );
+
   return (
     <KeyboardAvoidingView
       behavior="padding"
@@ -629,64 +661,75 @@ export function BigInput({
         width: '100%',
       }}
     >
-      <View flex={1} flexDirection="column">
+      <View
+        flex={1}
+        flexDirection="column"
+        onLayout={measureEditor}
+        testID="DraftEditorArea"
+      >
         {channelType === 'notebook' && (
-          <>
-            <View padding="$m" paddingBottom="$s">
-              <Input
-                size="$xl"
-                height={'$4xl'}
-                width="100%"
-                borderColor="transparent"
-                placeholder="New Title"
-                testID="NotebookTitleInput"
-                placeholderTextColor={'$tertiaryText'}
-                onChangeText={setTitle}
-                value={title}
-              />
+          <View
+            paddingHorizontal="$m"
+            paddingTop={room.short ? 0 : '$m'}
+            paddingBottom={room.short ? 0 : '$s'}
+            flexDirection={room.short ? 'row' : 'column'}
+            display={
+              room.tight && keyboardVisible && !titleFocused ? 'none' : 'flex'
+            }
+          >
+            <Input
+              size="$xl"
+              height="$4xl"
+              flex={room.short ? 1 : undefined}
+              minWidth={0}
+              borderColor="transparent"
+              placeholder="New Title"
+              testID="NotebookTitleInput"
+              placeholderTextColor="$tertiaryText"
+              onFocus={() => setTitleFocused(true)}
+              onBlur={() => setTitleFocused(false)}
+              onChangeText={setTitle}
+              value={title}
+            />
+            <TouchableOpacity
+              onPress={() => setShowAttachmentSheet(true)}
+              accessibilityRole="button"
+              accessibilityLabel={
+                imageUri ? 'Edit header image' : 'Add header image'
+              }
+            >
               <XStack
-                height={'$4xl'}
+                minWidth={44}
+                height="$4xl"
                 alignItems="center"
-                paddingHorizontal="$l"
+                paddingHorizontal={room.short ? '$s' : '$l'}
+                justifyContent={room.short ? 'center' : 'flex-start'}
+                gap="$s"
               >
-                {imageUri ? (
-                  <XStack height="100%" alignItems="center" gap="$s">
-                    <Image
-                      source={{ uri: imageUri }}
-                      width="$3xl"
-                      height="$3xl"
-                      borderRadius="$m"
-                    />
-                    <TouchableOpacity
-                      onPress={() => setShowAttachmentSheet(true)}
-                    >
-                      <XStack alignItems="center" gap="$xs">
-                        <Icon type="Attachment" size="$m" />
-                        <View>
-                          <Text>Edit header image</Text>
-                        </View>
-                      </XStack>
-                    </TouchableOpacity>
-                  </XStack>
-                ) : (
-                  <TouchableOpacity
-                    onPress={() => setShowAttachmentSheet(true)}
-                  >
-                    <XStack alignItems="center" gap="$xs">
-                      <Icon type="Attachment" size="$m" />
-                      <View>
-                        <Text>Add header image</Text>
-                      </View>
-                    </XStack>
-                  </TouchableOpacity>
+                {imageUri && (
+                  <Image
+                    source={{ uri: imageUri }}
+                    width="$3xl"
+                    height="$3xl"
+                    borderRadius="$m"
+                  />
+                )}
+                <Icon type="Attachment" size="$m" />
+                {!room.short && (
+                  <Text>
+                    {imageUri ? 'Edit header image' : 'Add header image'}
+                  </Text>
                 )}
               </XStack>
-            </View>
-          </>
+            </TouchableOpacity>
+          </View>
         )}
 
-        <View flex={1}>
-          {!isWindowNarrow && channelType === 'notebook' && (
+        <View
+          flex={1}
+          paddingRight={singleLine ? (showFormatMenu ? 72 + menuWidth : 64) : 0}
+        >
+          {!floatingTools && channelType === 'notebook' && (
             <>
               {isMarkdownMode && markdownNotebooksEnabled ? (
                 <XStack
@@ -765,84 +808,93 @@ export function BigInput({
             />
           )}
         </View>
+        {channelType === 'notebook' &&
+          floatingTools &&
+          !(room.short && titleFocused) && (
+            <>
+              {showFormatMenu && (
+                <View
+                  position="absolute"
+                  bottom={toolsBottom}
+                  right={72}
+                  zIndex={1000}
+                  width={menuWidth}
+                  shadowColor={theme.primaryText.val}
+                  shadowOffset={{ width: 0, height: 2 }}
+                  shadowOpacity={0.1}
+                  shadowRadius={4}
+                  backgroundColor={theme.background.val}
+                  borderColor={theme.border.val}
+                  borderWidth={1}
+                  borderRadius={getTokenValue('$l', 'radius')}
+                >
+                  {isMarkdownMode && markdownNotebooksEnabled ? (
+                    <TouchableOpacity onPress={handleMarkdownToggle}>
+                      <XStack
+                        alignItems="center"
+                        gap="$s"
+                        padding="$m"
+                        justifyContent="center"
+                      >
+                        <Icon
+                          type="Markdown"
+                          size="$m"
+                          color="$positiveActionText"
+                        />
+                        <Text size="$label/s" color="$secondaryText">
+                          Switch to Rich Text
+                        </Text>
+                      </XStack>
+                    </TouchableOpacity>
+                  ) : (
+                    editorRef.current?.editor && (
+                      <InputToolbar
+                        editor={editorRef.current.editor}
+                        hidden={false}
+                        items={toolbarItems}
+                        style={{
+                          borderWidth: 0,
+                          borderTopWidth: 0,
+                          borderBottomWidth: 0,
+                          borderRadius: getTokenValue('$l', 'radius'),
+                          backgroundColor: theme.background.val,
+                        }}
+                      />
+                    )
+                  )}
+                </View>
+              )}
+              {(editorRef.current?.editor || isMarkdownMode) && (
+                <Button.Frame
+                  position="absolute"
+                  bottom={toolsBottom}
+                  right={16}
+                  testID="NotebookFormatting"
+                  width={48}
+                  height={48}
+                  padding={0}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    showFormatMenu ? 'Hide formatting' : 'Show formatting'
+                  }
+                  zIndex={200}
+                  backgroundColor={'$background'}
+                  shadowColor={'$primaryText'}
+                  shadowOffset={{ width: 0, height: 2 }}
+                  shadowOpacity={0.1}
+                  shadowRadius={4}
+                  onPress={() => setShowFormatMenu(!showFormatMenu)}
+                >
+                  {showFormatMenu ? (
+                    <Icon type="Close" size="$l" color="$primaryText" />
+                  ) : (
+                    <Icon type="Italic" size="$l" color="$primaryText" />
+                  )}
+                </Button.Frame>
+              )}
+            </>
+          )}
       </View>
-
-      {channelType === 'notebook' && (
-        <>
-          {isWindowNarrow && showFormatMenu && (
-            <View
-              position="absolute"
-              bottom={insets.bottom + 16}
-              right={64}
-              zIndex={1000}
-              width={isMarkdownMode ? 180 : 310}
-              shadowColor={theme.primaryText.val}
-              shadowOffset={{ width: 0, height: 2 }}
-              shadowOpacity={0.1}
-              shadowRadius={4}
-              backgroundColor={theme.background.val}
-              borderColor={theme.border.val}
-              borderWidth={1}
-              borderRadius={getTokenValue('$l', 'radius')}
-            >
-              {isMarkdownMode && markdownNotebooksEnabled ? (
-                <TouchableOpacity onPress={handleMarkdownToggle}>
-                  <XStack
-                    alignItems="center"
-                    gap="$s"
-                    padding="$m"
-                    justifyContent="center"
-                  >
-                    <Icon
-                      type="Markdown"
-                      size="$m"
-                      color="$positiveActionText"
-                    />
-                    <Text size="$label/s" color="$secondaryText">
-                      Switch to Rich Text
-                    </Text>
-                  </XStack>
-                </TouchableOpacity>
-              ) : (
-                editorRef.current?.editor && (
-                  <InputToolbar
-                    editor={editorRef.current.editor}
-                    hidden={false}
-                    items={toolbarItems}
-                    style={{
-                      borderWidth: 0,
-                      borderTopWidth: 0,
-                      borderBottomWidth: 0,
-                      borderRadius: getTokenValue('$l', 'radius'),
-                      backgroundColor: theme.background.val,
-                    }}
-                  />
-                )
-              )}
-            </View>
-          )}
-          {isWindowNarrow && (editorRef.current?.editor || isMarkdownMode) && (
-            <Button.Frame
-              position="absolute"
-              bottom={insets.bottom + 16}
-              right={16}
-              zIndex={200}
-              backgroundColor={'$background'}
-              shadowColor={'$primaryText'}
-              shadowOffset={{ width: 0, height: 2 }}
-              shadowOpacity={0.1}
-              shadowRadius={4}
-              onPress={() => setShowFormatMenu(!showFormatMenu)}
-            >
-              {showFormatMenu ? (
-                <Icon type="Close" size="$l" color="$primaryText" />
-              ) : (
-                <Icon type="Italic" size="$l" color="$primaryText" />
-              )}
-            </Button.Frame>
-          )}
-        </>
-      )}
 
       {/* Mount lazily, then retain through native dismissal and picker handoff. */}
       {channelType === 'notebook' && hasOpenedAttachmentSheet && (

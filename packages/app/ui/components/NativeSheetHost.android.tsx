@@ -38,6 +38,11 @@ import type { NativeSheetHostProps } from './NativeSheetHost.types';
 // The keyboard grows it on every frame as it opens; only where it ends matters.
 const COVER_SETTLE_MS = 120;
 
+// Expo uses Material3's BottomSheetDefaults.SheetMaxWidth. A fitted
+// RNHostView measures itself, so it must respect the same cap or the
+// centered surface will clip both edges on an unfolded phone.
+const SHEET_MAX_WIDTH = 640;
+
 function extractBackgroundColor(
   backgroundStyle: NativeSheetHostProps['backgroundStyle']
 ): ColorValue | undefined {
@@ -331,7 +336,11 @@ export function NativeSheetHost(props: NativeSheetHostProps) {
                 inheriting the scrollable child's content height, which would
                 block scrolling to the end. */}
             <View
-              style={fitToContents ? { width } : { flexGrow: 1, height: 0 }}
+              style={
+                fitToContents
+                  ? { width: Math.min(width, SHEET_MAX_WIDTH) }
+                  : { flexGrow: 1, height: 0 }
+              }
             >
               <SheetScrollContextReset>{children}</SheetScrollContextReset>
             </View>

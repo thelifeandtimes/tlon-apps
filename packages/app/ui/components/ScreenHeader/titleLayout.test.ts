@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ScreenHeaderAction } from './actions';
-import { getNativeTitleMaxWidth } from './titleLayout';
+import { bookTitleSlot, getNativeTitleMaxWidth } from './titleLayout';
 
 const back: ScreenHeaderAction = {
   id: 'back',
@@ -26,6 +26,141 @@ const clock: ScreenHeaderAction = {
 };
 
 describe('native header title space', () => {
+  it('fits an avatar and name between the iOS panel shortcut and menu', () => {
+    const options = {
+      width: 390,
+      platform: 'ios',
+      fontScale: 1,
+      left: [
+        back,
+        { id: 'passport', icon: 'Pin', label: 'Show Dock' } as const,
+      ],
+      right: [menu],
+      allowTitleShift: true,
+    };
+    // 100pt button group on the left, 44pt on the right, plus both gaps.
+    expect(getNativeTitleMaxWidth(options)).toBe(390 - 128 - 72);
+    expect(getNativeTitleMaxWidth({ ...options, requireCentered: true })).toBe(
+      134
+    );
+    expect(getNativeTitleMaxWidth({ ...options, allowTitleShift: false })).toBe(
+      134
+    );
+    expect(getNativeTitleMaxWidth({ ...options, platform: 'android' })).toBe(
+      226
+    );
+  });
+
+  it('makes room for the chat title with Threads next to the menu on the right', () => {
+    const split = {
+      width: 390,
+      platform: 'ios',
+      fontScale: 1,
+      left: [back],
+      right: [
+        { id: 'split-threads', icon: 'Reply', label: 'Threads' } as const,
+        menu,
+      ],
+      allowTitleShift: true,
+    };
+    expect(getNativeTitleMaxWidth(split)).toBe(190);
+    expect(getNativeTitleMaxWidth({ ...split, requireCentered: true })).toBe(
+      134
+    );
+    expect(getNativeTitleMaxWidth({ ...split, width: 360 })).toBe(160);
+    expect(getNativeTitleMaxWidth({ ...split, platform: 'android' })).toBe(226);
+  });
+
+  it('allows the Split title to shift beside Search, Threads and Channels on a cover', () => {
+    const controls = {
+      width: 444,
+      fontScale: 1,
+      platform: 'android',
+      left: [back],
+      right: [
+        search,
+        { id: 'threads', icon: 'Reply', label: 'Threads' } as const,
+        menu,
+      ],
+    };
+    expect(getNativeTitleMaxWidth(controls)).toBe(148);
+    expect(getNativeTitleMaxWidth({ ...controls, allowTitleShift: true })).toBe(
+      236
+    );
+    expect(
+      getNativeTitleMaxWidth({
+        ...controls,
+        allowTitleShift: true,
+        requireCentered: true,
+      })
+    ).toBe(148);
+    expect(
+      getNativeTitleMaxWidth({
+        ...controls,
+        platform: 'ios',
+        width: 390,
+        allowTitleShift: true,
+      })
+    ).toBe(134);
+  });
+
+  it('preserves the Android toolbar inset in pixels when changing displays', () => {
+    const cover = {
+      platform: 'android',
+      width: 320,
+      fontScale: 1,
+      left: [back],
+      right: [search, clock, menu],
+      allowTitleShift: true,
+    };
+    const space = (toolbarDensityRatio: number) =>
+      getNativeTitleMaxWidth({ ...cover, toolbarDensityRatio });
+    expect(space(1)).toBe(112);
+    expect(space(385 / 320)).toBe(104);
+    expect(space(450 / 320)).toBe(98);
+    expect(space(320 / 450)).toBe(space(1));
+  });
+
+  it('fits a title and its tap target beside an off-center hinge', () => {
+    const fold = { left: 410, right: 430, width: 872 };
+    const center = 426;
+    const available = getNativeTitleMaxWidth({
+      width: 820,
+      platform: 'android',
+      fontScale: 1,
+      left: [],
+      right: [menu, search],
+      requireCentered: true,
+    });
+    const start = center - available / 2;
+    const end = center + available / 2;
+    const reader = bookTitleSlot(fold, 'left', available, center)!;
+    const chat = bookTitleSlot(fold, 'right', available, center)!;
+    expect(start + reader.width).toBe(fold.left - 12);
+    expect(end - reader.paddingRight).toBe(fold.left - 12);
+    expect(end - chat.width).toBe(fold.right + 12);
+    expect(start + chat.paddingLeft).toBe(fold.right + 12);
+    expect(end).toBeLessThanOrEqual(836 - 104);
+    expect(bookTitleSlot(fold, 'right', 100, center)).toBeNull();
+  });
+
+  it.each([466, 678])(
+    'clears the vertical iOS bar just once at %i points',
+    (width) => {
+      const safeWidth = width - 84;
+      expect(
+        getNativeTitleMaxWidth({
+          width: safeWidth,
+          fontScale: 1,
+          platform: 'ios',
+          verticalBar: true,
+          left: [back, clock],
+          right: [search, menu],
+        })
+      ).toBe(safeWidth - 32);
+    }
+  );
+
   it.each([320, 375, 393, 402, 430])(
     'keeps the whole title clear of two right actions at %i points',
     (width) => {

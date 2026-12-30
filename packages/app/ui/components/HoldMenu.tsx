@@ -1,4 +1,10 @@
-import { Icon, Pressable, Text, triggerHaptic } from '@tloncorp/ui';
+import {
+  Icon,
+  MODAL_ORIENTATIONS,
+  Pressable,
+  Text,
+  triggerHaptic,
+} from '@tloncorp/ui';
 import {
   type ComponentRef,
   Fragment,
@@ -144,6 +150,7 @@ export function HoldMenu({
         {children(hasItems ? open : undefined)}
       </RNView>
       <Modal
+        supportedOrientations={MODAL_ORIENTATIONS}
         visible={!!anchor}
         transparent
         statusBarTranslucent

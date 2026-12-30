@@ -6,6 +6,13 @@ import create from 'zustand';
 
 // Add new feature flags here:
 export const featureMeta = {
+  passportSplit: {
+    default: false,
+    label: 'Split view',
+    description:
+      'Show the inbox beside your chat on wide screens. Use one pane on the cover.',
+    onlyTlon: false,
+  },
   markdownNotebooks: {
     default: false,
     label: 'Markdown notebooks',
@@ -71,7 +78,16 @@ async function loadInitialState() {
     // ignore
   }
   if (state) {
-    Object.entries(state).forEach(([name, enabled]) => {
+    // Earlier previews saved one flag per layout. Keep the experiment on
+    // for people who opted in and drop obsolete flags on the next save.
+    const { passportInbox, passportDock, passportThreads, ...current } =
+      state as FeatureState &
+        Partial<
+          Record<'passportInbox' | 'passportDock' | 'passportThreads', boolean>
+        >;
+    if (passportInbox || passportDock || passportThreads)
+      current.passportSplit = true;
+    Object.entries(current).forEach(([name, enabled]) => {
       if (name in featureMeta) {
         useFeatureFlagStore.getState().setEnabled(name as FeatureName, enabled);
       } else if (

@@ -7,6 +7,7 @@ import { BrowserViewerModal } from './BrowserViewerModal.native';
 
 vi.mock('expo-clipboard', () => ({ getStringAsync: vi.fn() }));
 vi.mock('@tloncorp/ui', () => ({
+  MODAL_ORIENTATIONS: ['portrait', 'landscape'],
   Button: 'Button',
   Text: 'Text',
   Icon: 'Icon',

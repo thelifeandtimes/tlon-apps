@@ -64,6 +64,7 @@ import {
   usesProjectPanelDrawer,
 } from '../../ui/components/ProjectPanelDrawer';
 import { ProjectPanelContent } from './ProjectPanelContent';
+import { useSplitView } from '../passport/usePassportLayout';
 import { postCursorFor } from './channelCursor';
 import { shouldAutoLoadOlderPosts } from './channelPagination';
 import {
@@ -836,9 +837,11 @@ export default function ChannelScreen(props: Props) {
       },
     });
   }, [groupId, onPressManageChannels, usesRootStack]);
+  const split = useSplitView();
   const project = useChannelProject({
     channel,
     group,
+    split,
     onPressAddChannel: handleAddProjectChannel,
     // Wide web lists a workspace's channels in its sidebar.
     onPressPanel: usesRootStack ? openProjectPanel : undefined,
@@ -899,7 +902,7 @@ export default function ChannelScreen(props: Props) {
 
   const handlePressInvite = useCallback(
     (groupId: string) => {
-      if (isWindowNarrow) {
+      if (usesRootStack) {
         // Mobile: Use navigation to screen
         navigation.navigate('InviteUsers', { groupId });
       } else {
@@ -907,7 +910,7 @@ export default function ChannelScreen(props: Props) {
         setInviteSheetGroup(groupId);
       }
     },
-    [isWindowNarrow, navigation]
+    [usesRootStack, navigation]
   );
 
   const handleGoToUserProfile = useCallback(
@@ -1001,6 +1004,25 @@ export default function ChannelScreen(props: Props) {
     },
     [closeProjectPanel, currentChannelId, isTabRoot, navigation]
   );
+  // A tap in the inbox can retarget this very route while its channel
+  // menu is open. Only an internal selection should wait for the reveal.
+  useEffect(() => {
+    if (
+      projectPanelOpen &&
+      currentChannelId !== channelId &&
+      panelPick?.to !== channelId
+    ) {
+      closeProjectPanel();
+      setPanelPick(null);
+    }
+  }, [
+    channelId,
+    currentChannelId,
+    projectPanelOpen,
+    panelPick,
+    closeProjectPanel,
+  ]);
+
   // Drawing a channel holds up the slide that would reveal it, so the panel
   // waits for it, though not forever.
   const isPickReady = isChannelReady && currentChannelId === panelPick?.to;
@@ -1022,9 +1044,10 @@ export default function ChannelScreen(props: Props) {
   // another channel is picked.
   const panelGroupId = groupId ?? (isTabRoot ? undefined : routeGroupId);
   const panelBottomInset = useTopLevelTabBarClearance();
+  const panelHeader = nativeHeaderMode === 'hidden' ? 'inline' : 'native';
   const renderProjectPanel = () =>
     panelGroupId ? (
-      <InlineScreenHeaderProvider value={nativeHeaderMode === 'hidden'}>
+      <InlineScreenHeaderProvider value={panelHeader === 'inline'}>
         <ProjectPanelContent
           groupId={panelGroupId}
           channelId={panelPick?.from ?? currentChannelId}
@@ -1032,6 +1055,7 @@ export default function ChannelScreen(props: Props) {
           navigation={navigation}
           onBack={closeProjectPanel}
           onSelectChannel={handleSelectPanelChannel}
+          sidebar={split ? panelHeader : undefined}
           ownsHeader={projectPanelOpen}
           topInset={panelTopInset}
           bottomInset={panelBottomInset}
@@ -1043,6 +1067,7 @@ export default function ChannelScreen(props: Props) {
     <NativeHeaderHostProvider value={nativeHeaderHost}>
       {usesProjectPanelDrawer && usesRootStack ? (
         <ProjectPanelDrawer
+          sidebar={split}
           enabled={!!project?.panel}
           open={projectPanelOpen}
           onOpenChange={handlePanelOpenChange}
@@ -1066,7 +1091,7 @@ export default function ChannelScreen(props: Props) {
             channel={channel}
             group={group}
             goBack={
-              isWindowNarrow && !isTabRoot
+              usesRootStack && !isTabRoot
                 ? navigationRef.current.goBack
                 : undefined
             }
@@ -1185,7 +1210,7 @@ export default function ChannelScreen(props: Props) {
           />
         </EditingAttachmentProvider>
       </ScopedAttachmentProvider>
-      {!isWindowNarrow && (
+      {!usesRootStack && (
         <InviteUsersSheet
           open={inviteSheetGroup !== null}
           onOpenChange={(open) => {

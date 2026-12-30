@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 import { act, create } from 'react-test-renderer';
 import type { ReactTestRenderer } from 'react-test-renderer';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { setupReactTestEnvironment } from '../../../test/sheetTestUtils';
@@ -102,6 +103,11 @@ it('leaves the single-ship composer alone', () => {
   const props = mount({ ship: '~bud', multiple: false, open: vi.fn() });
   expect(props.placeholder).toBeUndefined();
   expect(props.beforeSend).toBeNull();
+});
+
+it('uses the full native conversation width inside the safe area', () => {
+  mount();
+  expect(renderer?.root.findByType(SafeAreaView).props.edges).toEqual([]);
 });
 
 it('gives the composer the model trigger in the owner’s DM with their bot', () => {

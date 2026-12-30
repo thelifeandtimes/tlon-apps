@@ -58,6 +58,7 @@ import {
   sanitizeNavigationStateForPersistence,
 } from './lib/navigationStatePersistence';
 import { setActiveNotificationRoute } from './lib/notificationPresentation';
+import { FoldableWindow } from './components/FoldableWindow';
 import { SignupProvider } from './lib/signupContext';
 
 const splashscreenLogger = createDevLogger('splashscreen', false);
@@ -413,13 +414,15 @@ function ConnectedNavigationContent({
       <ErrorBoundary>
         <BranchProvider>
           <GestureHandlerRootView style={{ flex: 1 }}>
-            <SignupProvider>
-              {splashIsHidden ? <App /> : <AppLoadingScreen />}
+            <FoldableWindow>
+              <SignupProvider>
+                {splashIsHidden ? <App /> : <AppLoadingScreen />}
 
-              {__DEV__ && (
-                <DevTools navigationContainerRef={navigationContainerRef} />
-              )}
-            </SignupProvider>
+                {__DEV__ && (
+                  <DevTools navigationContainerRef={navigationContainerRef} />
+                )}
+              </SignupProvider>
+            </FoldableWindow>
           </GestureHandlerRootView>
         </BranchProvider>
       </ErrorBoundary>

@@ -248,6 +248,10 @@ function Item({
 
   return ctxValue == null ? null : (
     <View
+      // Keep adjacent pages mounted for swipe and input continuity, while
+      // exposing only the current caption and reply field to screen readers.
+      accessibilityElementsHidden={!isVisible}
+      importantForAccessibility={isVisible ? 'auto' : 'no-hide-descendants'}
       {...(ctxValue?.direction === 'horizontal'
         ? { width: ctxValue.rect?.width }
         : { height: ctxValue.rect?.height })}

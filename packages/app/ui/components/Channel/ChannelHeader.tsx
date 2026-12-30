@@ -5,7 +5,7 @@ import {
 } from '@tloncorp/shared';
 import { NavigationContext } from '@react-navigation/native';
 import * as db from '@tloncorp/shared/db';
-import { useContact } from '@tloncorp/shared/store';
+import { useContact, useChannelThreadStatus } from '@tloncorp/shared/store';
 import { useIsWindowNarrow } from '@tloncorp/ui';
 import {
   Fragment,
@@ -18,6 +18,7 @@ import {
   useMemo,
   useState,
 } from 'react';
+import { Platform } from 'react-native';
 import { View } from 'tamagui';
 
 import { useShipConnectionStatus } from '../../../features/top/useShipConnectionStatus';
@@ -49,6 +50,7 @@ import {
   getChannelHeaderLoadingSubtitle,
   isHostedChannelType,
 } from './ChannelHeader.helpers';
+import type { ChannelProject } from './ProjectPinsBar';
 
 type ChannelHeaderItem = ReactElement | ScreenHeaderAction[];
 
@@ -177,6 +179,7 @@ export function channelHeaderMode(channel: db.Channel): NativeHeaderMode {
 const hiddenHeaderOptions = { headerShown: false };
 
 export function ChannelHeader({
+  threadAction,
   title,
   titleIcon,
   description,
@@ -202,6 +205,7 @@ export function ChannelHeader({
   preferProvidedTitle = false,
   post,
 }: {
+  threadAction?: ScreenHeaderAction;
   title: string;
   titleIcon?: React.ReactNode;
   description: string;
@@ -220,10 +224,7 @@ export function ChannelHeader({
   /** A project's main chat is headed by the workspace, not the channel. */
   isProjectMainChat?: boolean;
   /** Opens a project's side panel; its badge marks unread channels. */
-  projectPanel?: {
-    onPress: () => void;
-    unreads: 'notify' | 'quiet' | null;
-  };
+  projectPanel?: ChannelProject['panel'];
   botRestarting?: boolean;
   showSpinner?: boolean;
   loadingSubtitle?: string | null;
@@ -476,13 +477,22 @@ export function ChannelHeader({
     onTitlePress: hideIdentity ? undefined : handleTitlePress,
     useHorizontalTitleLayout: !isWindowNarrow,
   };
+  const { data: threadStatus } = useChannelThreadStatus(
+    threadAction ? channel.id : undefined
+  );
+  // Notes and Buckets register their own local search. Keep workspace
+  // search in their Channels sidebar so the two scopes don't look alike.
+  const workspaceSearch = isChatChannel(channel)
+    ? projectPanel?.onSearch
+    : undefined;
   const rightActions: ScreenHeaderAction[] = [
     {
       id: 'channel-search',
       icon: 'Search',
-      label: 'Search',
-      onPress: goToSearch,
-      visible: showSearchButton,
+      label: workspaceSearch ? 'Search workspace' : 'Search',
+      testID: workspaceSearch ? 'WorkspaceSearchButton' : undefined,
+      onPress: workspaceSearch ?? goToSearch,
+      visible: !!workspaceSearch || showSearchButton,
     },
     {
       id: 'scheduled-tasks',
@@ -510,6 +520,16 @@ export function ChannelHeader({
       backgroundTint: contextLensOpen ? '$secondaryBackground' : undefined,
       visible: !!onToggleContextLens,
     },
+    ...(threadAction
+      ? [
+          {
+            ...threadAction,
+            badge: threadStatus?.hasUnread ? ' ' : undefined,
+            badgeTint: '$positiveActionText',
+            badgeRing: '$background',
+          },
+        ]
+      : []),
     {
       id: 'project-panel',
       icon: 'RightSidebar',
@@ -562,10 +582,16 @@ export function ChannelHeader({
   if (usesNavigationHeader) {
     // Native navigation headers accept declarative actions only. Element-style
     // registrations are reserved for inline bulletin and gallery headers.
+    // The iOS scroll-edge fade can follow the shortcuts instead of the
+    // messages. Protect the title with panel controls on either side.
+    const panelHeader =
+      Platform.OS === 'ios' && !!(threadAction || workspaceSearch);
     return (
       <ScreenHeader
         {...headerProps}
         placement="navigation"
+        backgroundColor={panelHeader ? '$background' : undefined}
+        allowTitleShift={panelHeader || !!workspaceSearch}
         backAction={goBack}
         rightActions={rightActions}
       />
@@ -613,7 +639,7 @@ export function ChannelLoadingHeader({
   goToSearch?: () => void;
   goToScheduledTasks?: () => void;
   isProjectMainChat: boolean;
-  projectPanel?: { onPress: () => void; unreads: 'notify' | 'quiet' | null };
+  projectPanel?: ChannelProject['panel'];
 }) {
   const title = useChannelTitle(channel);
   return (

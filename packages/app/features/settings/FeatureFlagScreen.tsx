@@ -1,11 +1,11 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as db from '@tloncorp/shared/db';
 import { useCallback, useMemo } from 'react';
+import { Platform } from 'react-native';
 
 import * as featureFlags from '../../lib/featureFlags';
 import type { RootStackParamList } from '../../navigation/types';
 import { FeatureFlagScreenView } from '../../ui';
-
 type Props = NativeStackScreenProps<RootStackParamList, 'FeatureFlags'>;
 
 export function FeatureFlagScreen({ navigation }: Props) {
@@ -50,7 +50,8 @@ export function FeatureFlagScreen({ navigation }: Props) {
   const features = useMemo(
     () => [
       ...Object.entries(featureFlags.featureMeta)
-        .filter(([_name, meta]) => {
+        .filter(([name, meta]) => {
+          if (name === 'passportSplit') return Platform.OS !== 'web';
           if (meta.onlyTlon) {
             return isTlonEmployee;
           }

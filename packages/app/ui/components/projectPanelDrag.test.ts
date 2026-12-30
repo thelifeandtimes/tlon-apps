@@ -1,6 +1,32 @@
 import { describe, expect, it } from 'vitest';
 
-import { settleSpring, shouldSettleOpen } from './projectPanelDrag';
+import {
+  channelSidebarWidth,
+  settleSpring,
+  shouldSettleOpen,
+} from './projectPanelDrag';
+
+describe('Split channel sidebar', () => {
+  it.each([
+    [320, 1, 248],
+    [360, 1.7, 304],
+    [540, 1, 281],
+    [540, 1.7, 306],
+    [885, 1, 336],
+  ])(
+    'reveals the conversation at %i points and %f font scale',
+    (width, scale, expected) => {
+      expect(channelSidebarWidth(width, { left: 0, right: 0 }, scale)).toBe(
+        expected
+      );
+    }
+  );
+  it('fills the outside inset without counting either inset toward the dismiss target', () => {
+    const insets = { left: 30, right: 22 };
+    expect(channelSidebarWidth(372, insets, 2)).toBe(372 - 30 - 56);
+    expect(channelSidebarWidth(720, insets, 1)).toBe(336 + 22);
+  });
+});
 
 describe('shouldSettleOpen', () => {
   it.each([

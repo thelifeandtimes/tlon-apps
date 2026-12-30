@@ -63,6 +63,7 @@ import { HighlightedCode } from '../HighlightedCodeLoader';
 import { VideoPreview } from '../VideoPreview';
 import { A2UIBlock } from './A2UIBlock';
 import { BrowserCardBlock } from '../../../features/browser/BrowserCard';
+import { useAndroidTextKey } from '../../../features/passport/windowLayout';
 import { BlockquoteSideBorder } from './BlockquoteSideBorder';
 import { InlineRenderer } from './InlineRenderer';
 import {
@@ -214,13 +215,19 @@ export const LineRenderer = memo(function LineRendererComponent({
 
 function TextContent(props: ComponentProps<typeof LineText>) {
   const context = useContentContext();
+  const textKey = useAndroidTextKey();
   const TextComponent =
     useContext(BlockRendererContext)?.renderers?.lineText ?? LineText;
   const defaultProps =
     useContext(BlockRendererContext)?.settings?.lineText ?? {};
 
   return (
-    <TextComponent {...defaultProps} {...props} isNotice={context.isNotice} />
+    <TextComponent
+      key={textKey}
+      {...defaultProps}
+      {...props}
+      isNotice={context.isNotice}
+    />
   );
 }
 

@@ -34,19 +34,14 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Keyboard } from 'react-native';
+import { Keyboard, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { WebViewMessageEvent } from 'react-native-webview';
-import {
-  XStack,
-  YStack,
-  getTokenValue,
-  useTheme,
-  useWindowDimensions,
-} from 'tamagui';
+import { XStack, YStack, useTheme } from 'tamagui';
 
 import { useBranchDomain, useBranchKey } from '../../contexts/appDataContext';
 import { useAttachmentContext } from '../../contexts/attachment';
+import { useKeyboardHeight } from '../../hooks/useKeyboardHeight';
 import { AttachmentPreviewList } from './AttachmentPreviewList';
 import {
   DEFAULT_MESSAGE_INPUT_HEIGHT,
@@ -156,21 +151,15 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
     const [isSending, setIsSending] = useState(false);
     const { bottom, top } = useSafeAreaInsets();
     const { height } = useWindowDimensions();
-    const titleInputHeight = 48;
-    const imageInputButtonHeight = 50;
-    const maxInputHeightBasic = useMemo(
-      () => height - HEADER_HEIGHT - bottom - top,
-      [height, bottom, top]
-    );
-    const bigInputHeightBasic = useMemo(() => {
-      const extraHeaderSpace =
-        channelType === 'notebook'
-          ? titleInputHeight + imageInputButtonHeight + 150
-          : 0;
-      return height - top - HEADER_HEIGHT - extraHeaderSpace;
-    }, [height, top, titleInputHeight, imageInputButtonHeight, channelType]);
-    const [bigInputHeight, setBigInputHeight] = useState(bigInputHeightBasic);
-    const [maxInputHeight, setMaxInputHeight] = useState(maxInputHeightBasic);
+    const keyboardHeight = useKeyboardHeight();
+    // Full-screen drafts fill the space left by BigInput's KeyboardAvoidingView.
+    // Only the inline editor needs a limit, which can change mid-draft.
+    const maxInputHeight = bigInput
+      ? undefined
+      : Math.max(
+          DEFAULT_MESSAGE_INPUT_HEIGHT,
+          height - top - bottom - HEADER_HEIGHT - keyboardHeight
+        );
 
     const { attachments, addAttachment, clearAttachments, resetAttachments } =
       useAttachmentContext();
@@ -631,9 +620,6 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
           if (payload === containerHeight) {
             return;
           }
-          if (containerHeight > maxInputHeightBasic) {
-            return;
-          }
           setContainerHeight(payload);
           setHeight?.(payload);
           return;
@@ -686,7 +672,6 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
         editorCrashed,
         setEditorCrashed,
         containerHeight,
-        maxInputHeightBasic,
       ]
     );
 
@@ -694,77 +679,6 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
       () => getInjectedJS(editor.bridgeExtensions || []),
       [editor.bridgeExtensions]
     );
-
-    useEffect(() => {
-      messageInputLogger.log('Setting up keyboard listeners');
-      if (bigInput) {
-        messageInputLogger.log('Setting up keyboard listeners for big input');
-        const keyboardShowListener = Keyboard.addListener(
-          'keyboardDidShow',
-          (event) => {
-            // Use the keyboard height from the event
-            const keyboardHeight = event.endCoordinates.height;
-
-            // Calculate extra space needed based on channel type
-            const extraHeaderSpace =
-              channelType === 'notebook'
-                ? titleInputHeight +
-                  imageInputButtonHeight +
-                  getTokenValue('$l', 'space')
-                : 0;
-
-            // Calculate available height for editor - more precise with keyboard
-            const availableHeight =
-              height - keyboardHeight - top - HEADER_HEIGHT - extraHeaderSpace;
-
-            setBigInputHeight(availableHeight);
-          }
-        );
-
-        const keyboardHideListener = Keyboard.addListener(
-          'keyboardDidHide',
-          () => {
-            setBigInputHeight(bigInputHeightBasic);
-          }
-        );
-
-        return () => {
-          keyboardShowListener.remove();
-          keyboardHideListener.remove();
-        };
-      }
-
-      if (!bigInput) {
-        messageInputLogger.log('Setting up keyboard listeners for basic input');
-        const keyboardShowListener = Keyboard.addListener(
-          'keyboardDidShow',
-          (event) => {
-            const keyboardHeight = event.endCoordinates.height;
-            setMaxInputHeight(maxInputHeightBasic - keyboardHeight);
-          }
-        );
-
-        const keyboardHideListener = Keyboard.addListener(
-          'keyboardDidHide',
-          () => {
-            setMaxInputHeight(maxInputHeightBasic);
-          }
-        );
-
-        return () => {
-          keyboardShowListener.remove();
-          keyboardHideListener.remove();
-        };
-      }
-    }, [
-      bigInput,
-      bigInputHeightBasic,
-      maxInputHeightBasic,
-      height,
-      top,
-      bottom,
-      channelType,
-    ]);
 
     // we need to check if the app within the webview actually loaded
     useEffect(() => {
@@ -816,18 +730,20 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
         <YStack
           flex={1}
           paddingHorizontal={paddingHorizontal}
-          maxHeight={bigInput ? undefined : maxInputHeight}
+          maxHeight={maxInputHeight}
           paddingTop={bigInput && frameless ? '$s' : undefined}
         >
           {showInlineAttachments && <AttachmentPreviewList />}
           <XStack
-            height={bigInput ? bigInputHeight : containerHeight}
+            flex={bigInput ? 1 : undefined}
+            height={bigInput ? undefined : containerHeight}
+            maxHeight={maxInputHeight}
             style={{ width: '100%' }}
           >
             <RichText
               testID={editorState.isReady ? testID : undefined}
               style={{
-                maxHeight: bigInput ? bigInputHeight : maxInputHeight,
+                maxHeight: maxInputHeight,
                 width: '100%',
                 flex: 1,
               }}

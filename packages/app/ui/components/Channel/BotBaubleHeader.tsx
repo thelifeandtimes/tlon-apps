@@ -43,6 +43,11 @@ import { GlassSurface, supportsLiquidGlass } from '../GlassSurface';
 import { ScrollEdgeElementContainer } from '../ScrollEdgeElementContainer';
 import { BotRestartAvatar } from './BotRestartAvatar';
 import {
+  BOT_CONTROL_SIZE as CONTROL_SIZE,
+  BOT_TILE_SIZE as AVATAR_SIZE,
+  botHeaderLayout,
+} from './botBaubleLayout';
+import {
   type BotBaubleState,
   getBotBaubleBeat,
   getBotBaubleState,
@@ -64,9 +69,6 @@ import { useThinkingIndicator } from './useThinkingIndicator';
 // The avatar tile is top-aligned with the controls on either side and hangs
 // below them; the name sits in a capsule tucked under it, overlapping its edge.
 const TOP_GAP = 8;
-const CONTROL_SIZE = 44;
-const ACTION_WIDTH = 40;
-const AVATAR_SIZE = 64;
 // The avatar fills the tile edge to edge; only a soft shadow sets it off.
 const TILE_SIZE = AVATAR_SIZE;
 const TILE_RADIUS = 16;
@@ -121,7 +123,7 @@ export function useBotBaubleHeaderHeight() {
   return top + RESERVED_HEIGHT;
 }
 
-/** A header action, drawn as an icon in the capsule on the right. */
+/** A header action drawn as an icon alongside the bot. */
 export interface BotBaubleAction {
   id: string;
   icon: IconType;
@@ -138,6 +140,7 @@ export interface BotBaubleAction {
  * while the bot works.
  */
 export function BotBaubleHeader({
+  width,
   channel,
   botId,
   restarting,
@@ -148,6 +151,7 @@ export function BotBaubleHeader({
   latestPostAuthorId,
   forcedThinkingLabel,
 }: {
+  width: number;
   channel: db.Channel;
   botId: string;
   restarting: boolean;
@@ -201,6 +205,10 @@ export function BotBaubleHeader({
   // name float over the conversation, as in the original bauble.
   const controlsHeight = insets.top + TOP_GAP + CONTROL_SIZE;
   const fadeHeight = controlsHeight + FADE_TAIL;
+  const { edge, actionWidth, tileOffset } = botHeaderLayout(
+    width,
+    actions.length
+  );
 
   return (
     <View
@@ -237,7 +245,7 @@ export function BotBaubleHeader({
         <ChromeButton
           label="Back"
           onPress={goBack}
-          style={[styles.control, { top: insets.top + TOP_GAP, left: 16 }]}
+          style={[styles.control, { top: insets.top + TOP_GAP, left: edge }]}
           testID="BotBaubleBack"
         >
           <Icon type="ChevronLeft" color="$primaryText" />
@@ -245,7 +253,7 @@ export function BotBaubleHeader({
       ) : null}
       {actions.length > 0 ? (
         <ChromeSurface
-          style={[styles.actions, { top: insets.top + TOP_GAP, right: 16 }]}
+          style={[styles.actions, { top: insets.top + TOP_GAP, right: edge }]}
         >
           {actions.map((action) => (
             <Pressable
@@ -257,7 +265,7 @@ export function BotBaubleHeader({
               }
               hitSlop={4}
               onPress={action.onPress}
-              style={styles.action}
+              style={[styles.action, { width: actionWidth }]}
               testID={action.testID ?? action.id}
             >
               <Icon
@@ -270,7 +278,13 @@ export function BotBaubleHeader({
       ) : null}
 
       <View
-        style={[styles.tileRow, { top: insets.top + TOP_GAP }]}
+        style={[
+          styles.tileRow,
+          {
+            top: insets.top + TOP_GAP,
+            transform: [{ translateX: tileOffset }],
+          },
+        ]}
         pointerEvents="box-none"
       >
         {/* The tile and the name are separate targets, each only as big as
@@ -698,7 +712,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
   },
   action: {
-    width: ACTION_WIDTH,
     alignItems: 'center',
     justifyContent: 'center',
   },

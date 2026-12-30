@@ -16,6 +16,8 @@ import type { RootStackParamList } from '../../navigation/types';
 import { useRootNavigation } from '../../navigation/utils';
 import { ScreenHeader, Tabs, View, YStack, useIsWindowNarrow } from '../../ui';
 import { WorkspaceActivityListItem } from '../../ui/components/Activity/WorkspaceActivityListItem';
+import { useGroupTitle } from '../../ui/utils/channelUtils';
+import { useSplitView } from '../passport/usePassportLayout';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'WorkspaceActivity'>;
 type Tab = 'all' | 'mentions';
@@ -24,6 +26,8 @@ type Tab = 'all' | 'mentions';
 export function WorkspaceActivityScreen({ route, navigation }: Props) {
   const { groupId } = route.params;
   const { data: group } = store.useGroup({ id: groupId });
+  const workspace = useGroupTitle(group);
+  const split = useSplitView();
   const rows = store.useWorkspaceActivity(groupId);
   const unreads = store.useWorkspaceUnreads(groupId);
   const currentUserId = useCurrentUserId();
@@ -74,7 +78,7 @@ export function WorkspaceActivityScreen({ route, navigation }: Props) {
   return (
     <YStack flex={1} backgroundColor="$background">
       <ScreenHeader
-        title="Activity"
+        title={split && workspace ? `Activity · ${workspace}` : 'Activity'}
         useHorizontalTitleLayout={!isWindowNarrow}
         backAction={navigation.goBack}
       />

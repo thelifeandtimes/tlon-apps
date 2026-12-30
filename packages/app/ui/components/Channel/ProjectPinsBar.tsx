@@ -2,9 +2,11 @@ import type * as db from '@tloncorp/shared/db';
 import { Icon, Pressable, Text } from '@tloncorp/ui';
 import { type ReactNode, useMemo } from 'react';
 import { Platform, ScrollView, StyleSheet } from 'react-native';
+import { ScrollView as GestureScrollView } from 'react-native-gesture-handler';
 import { useKeyboardState } from 'react-native-keyboard-controller';
 import { View, XStack, getTokenValue, useTheme } from 'tamagui';
 
+import { useSplitShortcut } from '../../../features/passport/useSplitShortcut';
 import { useProjectChannelMenu } from '../../../hooks/useProjectChannelMenu';
 import { useConversationScrollToBottomControl } from '../../contexts/scroll';
 import { getChannelTypeIcon, useChannelTitle } from '../../utils';
@@ -23,9 +25,12 @@ export interface ChannelProject {
   isMainChat: boolean;
   /** The main chat's bar: pins, then channels picked when it opened. */
   barChannels: db.Channel[];
+  headerChannels?: db.Channel[];
   /** Absent where there is no side panel, as on desktop. */
   panel?: {
     onPress: () => void;
+    /** In Split view the chat toolbar can search the whole workspace. */
+    onSearch?: () => void;
     /** Unreads beyond the pins, which show their own. */
     unreads: 'notify' | 'quiet' | null;
   };
@@ -33,19 +38,39 @@ export interface ChannelProject {
   onPressAddChannel?: () => void;
 }
 
-/**
- * A few of the workspace's channels, on the main chat's composer. It steps
- * aside while the keyboard is up, and on iOS while the scroll-to-bottom
- * button shows: the composer makes room for that button above the input,
- * which would leave a gap between the pins and the input.
- *
- * The row scrolls sideways, and gives under a drag even when every pin fits.
- * UIKit's own scroll view claims a sideways drag before the panel's swipe
- * does, and cancels the press under the finger, so a drag along the row
- * neither opens a pin nor pulls in the panel.
- */
-export function ProjectPinsBar({ project }: { project: ChannelProject }) {
+export const HEADER_CHANNELS_HEIGHT = 48;
+
+export function HeaderChannels({
+  project,
+  current,
+}: {
+  project: ChannelProject;
+  current: string;
+}) {
+  const select = useSplitShortcut(current);
+  return (
+    <ProjectPinsBar
+      header
+      project={{
+        ...project,
+        onPressPin: (channel) =>
+          select({ type: 'channel', id: channel.id, channel }),
+      }}
+    />
+  );
+}
+
+/** Split view puts the channels in the header. The regular composer
+ * yields to the keyboard and, on iOS, the scroll-to-bottom button. */
+export function ProjectPinsBar({
+  project,
+  header = false,
+}: {
+  project: ChannelProject;
+  header?: boolean;
+}) {
   const { group, barChannels, onPressPin } = project;
+  const channels = header ? (project.headerChannels ?? []) : barChannels;
   const barChannelIds = useMemo(
     () => barChannels.map((channel) => channel.id),
     [barChannels]
@@ -54,25 +79,32 @@ export function ProjectPinsBar({ project }: { project: ChannelProject }) {
   const scrollControlVisible =
     useConversationScrollToBottomControl()?.visible ?? false;
   if (
-    barChannels.length === 0 ||
-    keyboardVisible ||
-    (supportsLiquidGlass() && scrollControlVisible)
+    channels.length === 0 ||
+    (!header &&
+      (keyboardVisible || (supportsLiquidGlass() && scrollControlVisible)))
   ) {
     return null;
   }
 
+  // UIKit already gives the scroll view priority. On Android the strip
+  // and ProjectPanelDrawer can both move on the same swipe unless the
+  // strip participates in the drawer's gesture arbitration.
+  const Scroller =
+    header && Platform.OS === 'android' ? GestureScrollView : ScrollView;
   return (
-    <ScrollView
+    <Scroller
       horizontal
       alwaysBounceHorizontal
       showsHorizontalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
-      style={styles.scroller}
-      contentContainerStyle={styles.scrollContent}
+      style={header ? styles.headerScroller : styles.scroller}
+      contentContainerStyle={
+        header ? styles.headerContent : styles.scrollContent
+      }
       testID="ProjectPins"
     >
       <GlassSurfaceGroup spacing={metrics.rowGap} style={styles.row}>
-        {barChannels.map((channel) => (
+        {channels.map((channel) => (
           <ProjectPin
             key={channel.id}
             channel={channel}
@@ -82,7 +114,7 @@ export function ProjectPinsBar({ project }: { project: ChannelProject }) {
           />
         ))}
       </GlassSurfaceGroup>
-    </ScrollView>
+    </Scroller>
   );
 }
 
@@ -204,6 +236,15 @@ const PIN_HEIGHT = 36;
 const PIN_MAX_WIDTH = 220;
 
 const styles = StyleSheet.create({
+  headerScroller: {
+    flexGrow: 0,
+    height: HEADER_CHANNELS_HEIGHT,
+    overflow: 'hidden',
+  },
+  headerContent: {
+    paddingHorizontal: metrics.rowPaddingHorizontal,
+    alignItems: 'center',
+  },
   scroller: {
     flexGrow: 0,
     // A scroll view clips by default, and iOS then fades the conversation

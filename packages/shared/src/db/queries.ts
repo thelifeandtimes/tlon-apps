@@ -7792,6 +7792,96 @@ export const getThreadUnreadsByChannel = createReadQuery(
   ['threadUnreads']
 );
 
+function visibleThreadParent(channelId: string) {
+  return and(
+    eq($posts.channelId, channelId),
+    eq($posts.type, 'chat'),
+    isNull($posts.parentId),
+    or(isNull($posts.isDeleted), eq($posts.isDeleted, false)),
+    or(isNull($posts.hidden), eq($posts.hidden, false)),
+    or(isNull($posts.isSequenceStub), eq($posts.isSequenceStub, false)),
+    or(isNull($posts.deliveryStatus), eq($posts.deliveryStatus, 'sent')),
+    not(authorIsBlocked($posts.authorId))
+  );
+}
+
+// Start at the unread index. Missing parents are different from a post
+// the viewer hid or blocked. Never offer to fetch the latter again.
+export const getChannelThreadStatus = createReadQuery(
+  'getChannelThreadStatus',
+  async ({ channelId }: { channelId: string }, ctx: QueryCtx) => {
+    const rows = await ctx.db
+      .select({ threadId: $threadUnreads.threadId, parentId: $posts.id })
+      .from($threadUnreads)
+      .leftJoin($posts, eq($posts.id, $threadUnreads.threadId))
+      .where(
+        and(
+          eq($threadUnreads.channelId, channelId),
+          threadUnreadActivityPredicate(),
+          isNotNull($threadUnreads.threadId),
+          or(isNull($posts.id), visibleThreadParent(channelId))
+        )
+      )
+      .orderBy(desc($threadUnreads.updatedAt));
+    return {
+      hasUnread: rows.length > 0,
+      missing: rows.flatMap(({ parentId, threadId }) =>
+        !parentId && threadId ? [threadId] : []
+      ),
+    };
+  },
+  ['posts', 'threadUnreads', 'contacts']
+);
+
+// Use the same composite key as the unread overlay. A recently active
+// discussion can have a parent far outside the loaded conversation page.
+// Keep this index small: the rows themselves use per-post invalidation.
+export const getChannelThreadPage = createReadQuery(
+  'getChannelThreadPage',
+  async (
+    {
+      channelId,
+      offset,
+      limit,
+    }: { channelId: string; offset: number; limit: number },
+    ctx: QueryCtx
+  ) => {
+    const unread = threadUnreadActivityPredicate();
+    const rows = await ctx.db
+      .select({
+        id: $posts.id,
+        // Null means read. A notification (e.g. a reaction) can be new
+        // without adding a reply, in which case the count is zero.
+        unreadCount: sql<
+          number | null
+        >`CASE WHEN ${unread} THEN coalesce(${$threadUnreads.count}, 0) END`,
+      })
+      .from($posts)
+      .leftJoin(
+        $threadUnreads,
+        and(
+          eq($threadUnreads.channelId, $posts.channelId),
+          eq($threadUnreads.threadId, $posts.id)
+        )
+      )
+      .where(
+        and(
+          visibleThreadParent(channelId),
+          or(gt($posts.replyCount, 0), unread)
+        )
+      )
+      .orderBy(
+        desc(sql`CASE WHEN ${unread} THEN 1 ELSE 0 END`),
+        desc(sql`coalesce(${$posts.replyTime}, ${$posts.sentAt})`),
+        desc($posts.id)
+      )
+      .limit(limit + 1)
+      .offset(offset);
+    return { threads: rows.slice(0, limit), hasMore: rows.length > limit };
+  },
+  ['posts', 'threadUnreads', 'contacts']
+);
+
 /** The preview an activity row shows is two lines; this is plenty for that. */
 const WORKSPACE_ACTIVITY_PREVIEW_CHARS = 200;
 const workspaceActivityPreviewText = sql<

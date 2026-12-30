@@ -8,7 +8,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Dimensions, Platform } from 'react-native';
+import { useWindowDimensions } from 'react-native';
 import {
   Easing,
   type SharedValue,
@@ -122,7 +122,8 @@ export const useScrollDirectionTracker = ({
   const previousScrollValue = useSharedValue(0);
   const previousAtBottom = useSharedValue(true);
   const [isAtBottom, setIsAtBottom] = useState(true);
-  const viewportHeight = useViewportHeight();
+  // The same list survives moving between the cover and the inner display.
+  const { height: viewportHeight } = useWindowDimensions();
 
   const AT_BOTTOM_THRESHOLD = useMemo(
     () => viewportHeight * atBottomThreshold,
@@ -184,22 +185,6 @@ export const useScrollDirectionTracker = ({
     [scrollHandler, isAtBottom]
   );
 };
-
-function useViewportHeight() {
-  const [height, setHeight] = useState(
-    Platform.OS === 'web' ? window.innerHeight : Dimensions.get('window').height
-  );
-
-  useEffect(() => {
-    if (Platform.OS === 'web') {
-      const handleResize = () => setHeight(window.innerHeight);
-      window.addEventListener('resize', handleResize);
-      return () => window.removeEventListener('resize', handleResize);
-    }
-  }, []);
-
-  return height;
-}
 
 export const ScrollContextProvider: React.FC<React.PropsWithChildren> = ({
   children,

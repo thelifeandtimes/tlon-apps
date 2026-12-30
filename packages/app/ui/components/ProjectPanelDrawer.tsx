@@ -14,7 +14,9 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
+import { Pressable } from '@tloncorp/ui';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   cancelAnimation,
   interpolate,
@@ -26,8 +28,13 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useTheme } from 'tamagui';
 
+import { useSplitWidth } from '../../features/passport/splitContext';
 import { ScreenHeaderPausedProvider } from './ScreenHeader';
-import { settleSpring, shouldSettleOpen } from './projectPanelDrag';
+import {
+  channelSidebarWidth,
+  settleSpring,
+  shouldSettleOpen,
+} from './projectPanelDrag';
 
 /** How far the chat moves aside, as a share of the screen. */
 const CHAT_SHIFT = 0.3;
@@ -39,12 +46,14 @@ const WARM_AFTER_MS = 600;
  * panel's once the panel is on its way in.
  */
 export function ProjectPanelDrawer({
+  sidebar = false,
   enabled,
   open,
   onOpenChange,
   renderPanel,
   children,
 }: {
+  sidebar?: boolean;
   /** Whether the chat has a panel to pull in. */
   enabled: boolean;
   open: boolean;
@@ -52,7 +61,13 @@ export function ProjectPanelDrawer({
   renderPanel: () => ReactNode;
   children: ReactNode;
 }) {
-  const { width } = useWindowDimensions();
+  const { width: windowWidth, fontScale } = useWindowDimensions();
+  const paneWidth = useSplitWidth() ?? windowWidth;
+  const insets = useSafeAreaInsets();
+  const width = Math.max(
+    1,
+    sidebar ? channelSidebarWidth(paneWidth, insets, fontScale) : paneWidth
+  );
   const background = useTheme().background?.val;
   const reduceMotion = useReducedMotion();
   // 0 is closed and 1 is open.
@@ -172,10 +187,12 @@ export function ProjectPanelDrawer({
   ]);
 
   const chatStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: -progress.value * width * CHAT_SHIFT }],
+    transform: [
+      { translateX: sidebar ? 0 : -progress.value * width * CHAT_SHIFT },
+    ],
   }));
   const dimStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.value, [0, 1], [0, 0.1]),
+    opacity: interpolate(progress.value, [0, 1], [0, sidebar ? 0.26 : 0.1]),
   }));
   const panelStyle = useAnimatedStyle(() => ({
     // Closed, it waits just off screen, where its shadow would still show.
@@ -202,13 +219,27 @@ export function ProjectPanelDrawer({
               pointerEvents="none"
               style={[StyleSheet.absoluteFill, styles.dim, dimStyle]}
             />
+            {sidebar && open && (
+              <Pressable
+                testID="DismissChannelSidebar"
+                accessibilityRole="button"
+                accessibilityLabel="Dismiss channels"
+                position="absolute"
+                left={0}
+                right={width}
+                top={0}
+                bottom={0}
+                onPress={() => onOpenChange(false)}
+              />
+            )}
             <Animated.View
               testID="ProjectPanelDrawer"
               pointerEvents={open ? 'auto' : 'none'}
               accessibilityElementsHidden={!open}
               importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
+              onAccessibilityEscape={() => onOpenChange(false)}
               style={[
-                StyleSheet.absoluteFill,
+                sidebar ? [styles.sidebar, { width }] : StyleSheet.absoluteFill,
                 styles.panel,
                 { backgroundColor: background },
                 panelStyle,
@@ -228,6 +259,7 @@ export const usesProjectPanelDrawer = Platform.OS !== 'web';
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  sidebar: { position: 'absolute', top: 0, bottom: 0, right: 0 },
   dim: { backgroundColor: '#000' },
   panel: { boxShadow: '0 0 24px rgba(0, 0, 0, 0.12)' },
 });

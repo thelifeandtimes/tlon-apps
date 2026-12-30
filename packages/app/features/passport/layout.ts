@@ -1,0 +1,71 @@
+/** Full-window coordinates in points, before safe-area padding. */
+export type BookFold = { left: number; right: number; width: number };
+
+type Region = {
+  kind: string;
+  frame: { x: number; width: number; height: number };
+};
+
+export function verticalDivision(
+  regions: readonly Region[],
+  windowWidth: number
+): BookFold | null {
+  // A crease can have zero width. Cutouts and tabletop folds do not
+  // separate the left and right pages of a conversation.
+  for (const { kind, frame } of regions) {
+    const { x, width, height } = frame;
+    if (
+      kind === 'division' &&
+      height > width &&
+      width >= 0 &&
+      x > 0 &&
+      x + width < windowWidth
+    ) {
+      return { left: x, right: x + width, width: windowWidth };
+    }
+  }
+  return null;
+}
+
+/**
+ * Widths are logical units inside the window's side insets. Reserve a phone's
+ * worth of space for the conversation. Height is deliberately absent: an IME
+ * resize must not tear down the pane or turn it into a modal.
+ */
+export function paneWidth(split: boolean, width: number, fontScale: number) {
+  if (!split || width < 600) return 0;
+  const scale = Math.max(1, fontScale);
+  const minimumChat = Math.max(360, Math.round(300 * scale));
+  const minimumList = Math.max(240, Math.round(200 * scale));
+  if (width < minimumChat + minimumList) return 0;
+  return Math.min(
+    width - minimumChat,
+    Math.max(minimumList, Math.min(340, Math.round(width * 0.35)))
+  );
+}
+
+export function paneGeometry(
+  split: boolean,
+  windowWidth: number,
+  fontScale: number,
+  { left, right }: { left: number; right: number },
+  fold: BookFold | null
+) {
+  const width = Math.max(0, windowWidth - left - right);
+  const pane = paneWidth(split, width, fontScale);
+  // Posture and dimensions arrive independently during a display handoff.
+  if (!pane || !fold || Math.abs(fold.width - windowWidth) > 1) {
+    return { width, pane, gap: 0 };
+  }
+  const list = Math.floor(fold.left - left - 8);
+  const chat = Math.floor(windowWidth - right - fold.right - 8);
+  // Keep both lists clear of the bend even on zero-width creases. Use
+  // the compact controls if one page cannot fit its own content.
+  if (
+    chat < Math.max(320, 300 * fontScale) ||
+    list < Math.max(240, 200 * fontScale)
+  ) {
+    return { width, pane: 0, gap: 0 };
+  }
+  return { width, pane: list, gap: width - chat - list };
+}

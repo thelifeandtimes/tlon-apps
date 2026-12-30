@@ -6,6 +6,7 @@ import { AppLoadingScreen } from '../ui/components/AppLoadingScreen';
 import { getTokenValue, useTheme, useThemeName } from 'tamagui';
 
 import SettingsScreen from '../features/settings/SettingsScreen';
+import { useSplitWidth } from '../features/passport/splitContext';
 import { ActivityScreen } from '../features/top/ActivityScreen';
 import ChannelScreen from '../features/top/ChannelScreen';
 import { PinnedTabScreen } from '../features/top/PinnedTabScreen';
@@ -192,6 +193,7 @@ function pinnedTabTitle(
 }
 
 export function TopLevelTabNavigator() {
+  const split = useSplitWidth() !== null;
   const theme = useTheme();
   const botDm = useBotDmTab();
   // Tab screens mount lazily and BotChat is the initial tab, so a consumer
@@ -263,6 +265,9 @@ export function TopLevelTabNavigator() {
   // once the tab appears. Claim it the first time it becomes available, unless
   // the user has already chosen a tab themselves.
   useEffect(() => {
+    // Folding the phone is not another cold start. A later bot sync must
+    // not replace the feed that was deliberately chosen on the inner screen.
+    if (split && !didRestoreNavigation()) focusedBotTab.current = true;
     if (!botDm.enabled || focusedBotTab.current || changedTabs.current) {
       return;
     }
@@ -296,7 +301,7 @@ export function TopLevelTabNavigator() {
       route.name,
       route.params
     );
-  }, [botDm.enabled, navigation]);
+  }, [botDm.enabled, navigation, split]);
 
   // Rehydration drops a saved route whose screen is not registered, so a
   // restored position that named the bot tab loses it while the hosted-bot
@@ -314,7 +319,7 @@ export function TopLevelTabNavigator() {
 
   return (
     <Tabs.Navigator
-      initialRouteName={botDm.enabled ? 'BotChat' : 'ChatList'}
+      initialRouteName={botDm.enabled && !split ? 'BotChat' : 'ChatList'}
       backBehavior="history"
       screenListeners={({ navigation, route }) => ({
         tabPress: () => {
@@ -329,6 +334,7 @@ export function TopLevelTabNavigator() {
       })}
       screenOptions={{
         headerShown: false,
+        tabBarStyle: split ? { display: 'none' } : undefined,
         // Native tabs mount every tab by default; hidden ones then re-render
         // on each db invalidation during the first sync and hold up the
         // visible tab for seconds after login.

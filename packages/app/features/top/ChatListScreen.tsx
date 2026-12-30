@@ -1,11 +1,23 @@
-import { RouteProp, useIsFocused, useRoute } from '@react-navigation/native';
+import {
+  CommonActions,
+  RouteProp,
+  useIsFocused,
+  useRoute,
+} from '@react-navigation/native';
 import { FlashListRef } from '@shopify/flash-list';
 import { markInvitesRead, reportBackgroundFailure } from '@tloncorp/api';
 import { AnalyticsEvent, createDevLogger, trackEvent } from '@tloncorp/shared';
 import * as db from '@tloncorp/shared/db';
 import * as logic from '@tloncorp/shared/logic';
 import * as store from '@tloncorp/shared/store';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { getTokenValue } from 'tamagui';
 
 import { useShipSwitcher } from '../../contexts/shipSwitcher';
@@ -44,6 +56,13 @@ import WayfindingNotice from '../../ui/components/Wayfinding/Notices';
 import { identifyTlonEmployee } from '../../utils/posthog';
 import { ChatList, ChatListItemData } from '../chat-list/ChatList';
 import { ChatListFilterTabs } from '../chat-list/ChatListFilterTabs';
+import { InboxHeader } from '../passport/InboxHeader';
+import { SplitHome } from '../passport/SplitHome';
+import {
+  SplitCreateChatContext,
+  useSplitWidth,
+} from '../passport/splitContext';
+import { usePassportLayout } from '../passport/usePassportLayout';
 import { CreateChatSheet, CreateChatSheetMethods } from './CreateChatSheet';
 import {
   getGroupInviteSheetState,
@@ -61,6 +80,10 @@ export default function ChatListScreen() {
   const previewGroupId = route.params?.previewGroupId;
   const previewGroupFromInviteNotification =
     route.params?.previewGroupFromInviteNotification;
+  // The same list, including group invite handling, now lives in the
+  // navigator layout. Use its old slot for the no-selection view.
+  const splitWidth = useSplitWidth();
+  if (splitWidth !== null) return <SplitHome />;
   return (
     <ChatListScreenView
       previewGroupId={previewGroupId}
@@ -73,10 +96,17 @@ export function ChatListScreenView({
   previewGroupId,
   previewGroupFromInviteNotification,
   focusedChannelId,
+  sidebar,
 }: {
   previewGroupId?: string;
   previewGroupFromInviteNotification?: boolean;
   focusedChannelId?: string;
+  sidebar?: {
+    width: number;
+    groupId?: string;
+    onCollapse?: () => void;
+    select: (item: db.Chat) => void;
+  };
 }) {
   const { navigation, navigateToGroup, navigateToChannel } =
     useRootNavigation();
@@ -167,6 +197,37 @@ export function ChatListScreenView({
     waitElapsedForGroupId,
   });
 
+  const clearPreview = useCallback(() => {
+    setSelectedGroupId(null);
+    setInviteNotificationGroupId(null);
+    setWaitElapsedForGroupId(null);
+    if (!previewGroupId) return;
+    // The same ChatList can move between the tab and the sidebar. Consume
+    // the invite on its actual tab, or Back and folds would replay it.
+    const state = navigation.getState();
+    const tabs =
+      state.type === 'tab'
+        ? state
+        : state.routes.find((r) => r.name === 'MainTabs')?.state;
+    const target = tabs?.routes.find((r) => r.name === 'ChatList');
+    if (
+      tabs?.key &&
+      target?.key &&
+      target.params &&
+      'previewGroupId' in target.params &&
+      target.params.previewGroupId === previewGroupId
+    ) {
+      navigation.dispatch({
+        ...CommonActions.setParams({
+          previewGroupId: undefined,
+          previewGroupFromInviteNotification: undefined,
+        }),
+        target: tabs.key,
+        source: target.key,
+      });
+    }
+  }, [navigation, previewGroupId]);
+
   // Terminal: the bounded window elapsed for a notification invite and it never resolved to a real
   // invite. Close + log rather than degrade into generic group-preview actions.
   useEffect(() => {
@@ -174,11 +235,9 @@ export function ChatListScreenView({
       logger.trackEvent(AnalyticsEvent.ErrorPushNotifNavigate, {
         context: 'group invite preview never resolved',
       });
-      setSelectedGroupId(null);
-      setInviteNotificationGroupId(null);
-      setWaitElapsedForGroupId(null);
+      clearPreview();
     }
-  }, [groupInviteUnresolved]);
+  }, [groupInviteUnresolved, clearPreview]);
 
   const { subtitle: syncSubtitle, loadingSubtitle: syncLoadingSubtitle } =
     useSyncStatus();
@@ -238,7 +297,10 @@ export function ChatListScreenView({
     };
   }, [chats]);
 
-  const createChatSheetRef = useRef<CreateChatSheetMethods | null>(null);
+  const sharedSheet = useContext(SplitCreateChatContext);
+  const localSheet = useRef<CreateChatSheetMethods | null>(null);
+  const createChatSheetRef = sharedSheet ?? localSheet;
+  const selectInSidebar = sidebar?.select;
   const onPressChat = useCallback(
     async (item: db.Chat) => {
       if (item.type === 'group') {
@@ -249,17 +311,19 @@ export function ChatListScreenView({
             ...logic.getModelAnalytics({ group: item.group }),
             source: 'chat_list',
           });
-          navigateToGroup(item.group.id);
+          if (selectInSidebar) selectInSidebar(item);
+          else navigateToGroup(item.group.id);
         }
       } else {
         logger.trackEvent(AnalyticsEvent.ActionTappedChat, {
           ...logic.getModelAnalytics({ channel: item.channel }),
           source: 'chat_list',
         });
-        navigateToChannel(item.channel);
+        if (selectInSidebar) selectInSidebar(item);
+        else navigateToChannel(item.channel);
       }
     },
-    [navigateToGroup, navigateToChannel]
+    [navigateToGroup, navigateToChannel, selectInSidebar]
   );
 
   const handlePressAddChat = useCallback(() => {
@@ -268,15 +332,16 @@ export function ChatListScreenView({
       tappedHomeAdd: true,
     }));
     createChatSheetRef.current?.open();
-  }, []);
+  }, [createChatSheetRef]);
 
-  const handleGroupPreviewSheetOpenChange = useCallback((open: boolean) => {
-    if (!open) {
-      setSelectedGroupId(null);
-      setInviteNotificationGroupId(null);
-      setWaitElapsedForGroupId(null);
-    }
-  }, []);
+  const handleGroupPreviewSheetOpenChange = useCallback(
+    (open: boolean) => {
+      if (!open) {
+        clearPreview();
+      }
+    },
+    [clearPreview]
+  );
 
   const isTlonEmployee = useMemo(() => {
     const allChats = [...resolvedChats.pinned, ...resolvedChats.unpinned];
@@ -320,11 +385,9 @@ export function ChatListScreenView({
   const handleGroupAction = useCallback(
     (action: GroupPreviewAction, group: db.Group) => {
       performGroupAction(action, group);
-      setSelectedGroupId(null);
-      setInviteNotificationGroupId(null);
-      setWaitElapsedForGroupId(null);
+      clearPreview();
     },
-    [performGroupAction]
+    [performGroupAction, clearPreview]
   );
 
   const visibleFilters = useVisibleChatListFilters(resolvedChats);
@@ -336,12 +399,12 @@ export function ChatListScreenView({
   // screen installs the scroll-edge options. Install them here rather than
   // inheriting whichever tab was focused last: the clearance below is only
   // the right offset once the header actually floats.
-  useScreenScrollProps();
+  useScreenScrollProps({ enabled: !sidebar });
   // The native header floats over the screen on iOS 26, and this screen's
   // content starts at the top of that area. The filter tabs sit above the
   // list, so the clearance has to be layout on the column rather than a
   // scroll inset on the list — nothing here scrolls under the header.
-  const headerClearance = useFloatingHeaderHeight();
+  const headerClearance = useFloatingHeaderHeight(!sidebar);
   const handlePressFilter = useCallback(
     (filter: ChatListFilter) => {
       if (filter === listFilter) return;
@@ -357,6 +420,13 @@ export function ChatListScreenView({
     listFilter,
   });
   const switcher = useShipSwitcher();
+  const layout = usePassportLayout();
+  const selectedChatId =
+    sidebar && focusedChannelId
+      ? resolvedChats.pinned.some((chat) => chat.id === focusedChannelId)
+        ? focusedChannelId
+        : (sidebar.groupId ?? focusedChannelId)
+      : sidebar?.groupId;
   const handleChatListLoad = useCallback(() => {
     if (chats) {
       reportChatListFirstPaint();
@@ -371,49 +441,78 @@ export function ChatListScreenView({
       >
         <NavigationProvider focusedChannelId={focusedChannelId}>
           <View userSelect="none" flex={1} paddingTop={headerClearance}>
-            <ScreenHeader
-              title={
-                switcher?.multiple && switcher.ship
-                  ? switcher.ship
-                  : 'Workspaces'
-              }
-              onTitlePress={switcher?.open}
-              subtitle={syncSubtitle || switcher?.ship}
-              loadingSubtitle={loadingSubtitle}
-              showSubtitle={true}
-              rightActions={[
-                {
-                  id: 'search',
-                  testID: 'HomeSearchTrigger',
-                  icon: 'Search',
-                  label: 'Search',
-                  onPress: handleSearch,
-                },
-                {
-                  id: 'add-chat',
-                  icon: 'Add',
-                  label: 'Add a chat',
-                  onPress: handlePressAddChat,
-                  testID: 'CreateChatSheetTrigger',
-                  tint: showHomeAddTooltip ? '$positiveActionText' : undefined,
-                  backgroundTint: showHomeAddTooltip
-                    ? '$positiveBackground'
-                    : undefined,
-                },
-              ]}
-              placement="navigation"
-            />
+            {sidebar ? (
+              <InboxHeader
+                onCollapse={sidebar.onCollapse}
+                onSearch={handleSearch}
+                onAdd={handlePressAddChat}
+                status={loadingSubtitle || syncSubtitle}
+              />
+            ) : (
+              <ScreenHeader
+                title={
+                  switcher?.multiple && switcher.ship
+                    ? switcher.ship
+                    : 'Workspaces'
+                }
+                onTitlePress={switcher?.open}
+                subtitle={syncSubtitle || switcher?.ship}
+                loadingSubtitle={loadingSubtitle}
+                showSubtitle={true}
+                rightActions={[
+                  {
+                    id: 'search',
+                    testID: 'HomeSearchTrigger',
+                    icon: 'Search',
+                    label: 'Search',
+                    onPress: handleSearch,
+                  },
+                  {
+                    id: 'add-chat',
+                    icon: 'Add',
+                    label: 'Add a chat',
+                    onPress: handlePressAddChat,
+                    testID: 'CreateChatSheetTrigger',
+                    tint: showHomeAddTooltip
+                      ? '$positiveActionText'
+                      : undefined,
+                    backgroundTint: showHomeAddTooltip
+                      ? '$positiveBackground'
+                      : undefined,
+                  },
+                ]}
+                placement="navigation"
+              />
+            )}
             {/* Starts below the header on every platform, floating or not, so
                 the tooltip pinned to its top follows the header's height. */}
-            <View flex={1}>
+            <View
+              flex={1}
+              paddingLeft={sidebar ? 0 : layout.left}
+              paddingRight={sidebar ? 0 : layout.right}
+            >
               {hasChats ? (
                 <>
                   <ChatListFilterTabs
+                    adaptive={layout.split}
+                    compact={!!sidebar}
                     filters={visibleFilters}
                     activeFilter={listFilter}
                     onPressFilter={handlePressFilter}
                   />
                   <ChatList
+                    // Pins wrap to a different number of rows when a display
+                    // changes. Anchoring the first unpinned item can scroll
+                    // the whole grid out of view during that resize.
+                    disableScrollAnchoring={layout.split}
+                    pinnedLayout={
+                      layout.split
+                        ? {
+                            width: sidebar?.width ?? layout.width,
+                            selectedChatId,
+                          }
+                        : undefined
+                    }
                     data={displayData}
                     allPinnedChats={resolvedChats.pinned}
                     onPressItem={onPressChat}
@@ -458,7 +557,7 @@ export function ChatListScreenView({
         {displayData && <SystemNotices.NotificationsPrompt />}
       </ChatOptionsProvider>
 
-      <CreateChatSheet ref={createChatSheetRef} />
+      {!sharedSheet && <CreateChatSheet ref={localSheet} />}
     </>
   );
 }

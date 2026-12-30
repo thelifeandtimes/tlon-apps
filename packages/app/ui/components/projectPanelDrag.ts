@@ -1,3 +1,17 @@
+/** The sidebar slides only its own width. Keep some chat available to
+ * tap even on the cover and let the panel background reach the edge. */
+export function channelSidebarWidth(
+  width: number,
+  insets: { left: number; right: number },
+  fontScale: number
+) {
+  const usable = Math.max(0, width - insets.left - insets.right);
+  const target = Math.max(248, 180 * fontScale, usable * 0.52);
+  return (
+    Math.round(Math.min(336, target, Math.max(0, usable - 56))) + insets.right
+  );
+}
+
 /** How far ahead a release looks, in seconds, so a flick carries through. */
 const LOOKAHEAD = 0.15;
 

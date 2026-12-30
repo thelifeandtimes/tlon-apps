@@ -7,11 +7,13 @@ import { setupReactTestEnvironment } from '../../test/sheetTestUtils';
 import type { ActionGroup } from './ActionSheet';
 import AttachmentSheet from './AttachmentSheet';
 import { BigInput } from './BigInput';
+import { MessageInput } from './MessageInput';
 import { InputToolbar } from './MessageInput/InputToolbar';
 
 const mocks = vi.hoisted(() => ({
   platform: { OS: 'ios' },
   narrow: true,
+  keyboard: false,
   camera: vi.fn(async () => ({ canceled: true })),
   library: vi.fn(async () => ({ canceled: true })),
   file: vi.fn(async () => ({ uploadIntents: [] })),
@@ -53,6 +55,7 @@ vi.mock('./MessageInput/InputToolbar', () => ({ InputToolbar: () => null }));
 vi.mock('./MessageInput/toolbarActions', () => ({ DEFAULT_TOOLBAR_ITEMS: [] }));
 vi.mock('react-native-keyboard-controller', () => ({
   KeyboardAvoidingView: 'View',
+  useKeyboardState: () => mocks.keyboard,
 }));
 vi.mock('expo-image-picker', () => ({
   useCameraPermissions: () => [null, mocks.requestCamera],
@@ -126,6 +129,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   mocks.platform.OS = 'ios';
   mocks.narrow = true;
+  mocks.keyboard = false;
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -254,6 +258,68 @@ describe('AttachmentSheet modal handoffs', () => {
     expect(mocks.library).toHaveBeenCalledTimes(1);
     await act(async () => {});
     sheet.unmount();
+  });
+
+  it('leaves typing space in a short notebook, keeps a focused title and fits formatting above the keyboard', () => {
+    mocks.narrow = false;
+    let tree!: ReturnType<typeof create>;
+    act(() => {
+      tree = create(
+        <BigInput
+          channelId="notebook"
+          channelType="notebook"
+          sendPostFromDraft={vi.fn()}
+          setShouldBlur={vi.fn()}
+          shouldBlur={false}
+          groupMembers={[]}
+          groupRoles={[]}
+          storeDraft={vi.fn(async () => {})}
+          clearDraft={vi.fn(async () => {})}
+          getDraft={vi.fn(async () => null)}
+        />
+      );
+    });
+    const resize = (width: number, height: number) =>
+      act(() =>
+        tree.root.findByProps({ testID: 'DraftEditorArea' }).props.onLayout({
+          nativeEvent: { layout: { width, height } },
+        })
+      );
+    const title = () => tree.root.findByProps({ testID: 'NotebookTitleInput' });
+    const editor = tree.root.findByType(MessageInput);
+    resize(872, 544);
+    act(() => {
+      title().props.onFocus();
+      title().props.onChangeText('My draft');
+    });
+    mocks.keyboard = true;
+    resize(804, 94);
+    expect(title().parent?.props.display).toBe('flex');
+    expect(title().parent?.props.flexDirection).toBe('row');
+    act(() => title().props.onBlur());
+    expect(title().parent?.props.display).toBe('none');
+    resize(320, 162);
+    const tools = tree.root.findByProps({ testID: 'NotebookFormatting' });
+    expect(tools.props.bottom).toBe(6);
+    act(() => tools.props.onPress());
+    const menu = tree.root.findByType(InputToolbar).parent!.props;
+    expect(menu.width + menu.right).toBe(320 - 8);
+    expect(menu.right).toBe(tools.props.width + tools.props.right + 8);
+    resize(355, 58);
+    const compactMenu = tree.root.findByType(InputToolbar).parent!.props;
+    expect(editor.parent?.props.paddingRight).toBe(
+      compactMenu.width + compactMenu.right
+    );
+    expect(355 - editor.parent?.props.paddingRight).toBeGreaterThan(128);
+    act(() => tools.props.onPress());
+    expect(editor.parent?.props.paddingRight).toBe(64);
+    mocks.keyboard = false;
+    resize(872, 544);
+    expect(editor.parent?.props.paddingRight).toBe(0);
+    expect(title().props.value).toBe('My draft');
+    expect(title().parent?.props.flexDirection).toBe('column');
+    expect(tree.root.findByType(MessageInput)).toBe(editor);
+    act(() => tree.unmount());
   });
 
   it.each([0, 1])(

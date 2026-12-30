@@ -12,13 +12,24 @@ import {
   getDesktopWorkspaceActivityRoute,
   focusedTabPin,
   getProjectChannelStack,
+  tabForChannel,
   tabShowsWorkspace,
   withFadeInTop,
   isActivityBackTarget,
   isWorkspaceActivityBackTarget,
-  isPinnedTabHost,
+  isThreadTabHost,
   withFocusedTabParams,
 } from './routeHelpers';
+
+test('all Split selectors agree about pinned main and sibling channels', () => {
+  const pins = ['~zod/group', 'chat/~zod/plans'];
+  const tab = (id: string) =>
+    tabForChannel(pins, id, '~zod/group', 'chat/~zod/main');
+  expect(tab('chat/~zod/main')).toBe('PinnedTab1');
+  expect(tab('chat/~zod/plans')).toBe('PinnedTab2');
+  expect(tab('chat/~zod/other')).toBeUndefined();
+  expect(tabForChannel(['~nec'], '~nec')).toBe('PinnedTab1');
+});
 
 describe('getDesktopGroupEntryRoute', () => {
   const groupId = '~zod/project';
@@ -317,6 +328,22 @@ describe('getDesktopPostRoute', () => {
 });
 
 describe('isActivityBackTarget', () => {
+  test('keeps Home separate from Activity when returning from a thread', () => {
+    expect(
+      isActivityBackTarget({ name: 'MainTabs', params: { screen: 'ChatList' } })
+    ).toBe(false);
+    expect(
+      isActivityBackTarget({
+        name: 'MainTabs',
+        params: { screen: 'Activity' },
+        state: {
+          index: 0,
+          routes: [{ name: 'ChatList' }, { name: 'Activity' }],
+        },
+      })
+    ).toBe(false);
+  });
+
   test('recognizes the legacy direct Activity route', () => {
     expect(isActivityBackTarget({ name: 'Activity' })).toBe(true);
   });
@@ -557,10 +584,19 @@ describe('pinned tabs under the stack', () => {
   });
 
   test('knows a pinned tab underneath a thread', () => {
-    expect(isPinnedTabHost(withTab('PinnedTab2')[0])).toBe(true);
-    expect(isPinnedTabHost(withTab('Settings')[0])).toBe(false);
-    expect(isPinnedTabHost({ name: 'Channel' })).toBe(false);
-    expect(isPinnedTabHost(undefined)).toBe(false);
+    expect(isThreadTabHost(withTab('PinnedTab2')[0], '~nec')).toBe(true);
+    expect(isThreadTabHost(withTab('Settings')[0], '~nec')).toBe(false);
+    expect(isThreadTabHost({ name: 'Channel' }, '~nec')).toBe(false);
+    expect(isThreadTabHost(undefined, '~nec')).toBe(false);
+  });
+
+  test('returns to the focused bot tab only for its own threads', () => {
+    const tabs = withFocusedTabParams(withTab('BotChat')[0], {
+      channelId: '~nec',
+    });
+    expect(isThreadTabHost(tabs, '~nec')).toBe(true);
+    expect(isThreadTabHost(tabs, '~bud')).toBe(false);
+    expect(isThreadTabHost(withTab('BotChat')[0], '~nec')).toBe(false);
   });
 
   test('hands a selected post to the focused tab only', () => {

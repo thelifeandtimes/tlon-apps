@@ -1,6 +1,8 @@
+import { useIsFocused } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   AnalyticsEvent,
+  isChatChannel,
   configurationFromChannel,
   trackEvent,
 } from '@tloncorp/shared';
@@ -20,6 +22,10 @@ import {
   PostScreenView,
   useCurrentUserId,
 } from '../../ui';
+import { ThreadReader } from '../passport/ThreadReader';
+import { useSplitView } from '../passport/usePassportLayout';
+import { useSplitEditor } from '../passport/splitContext';
+import { ThreadAttachments } from '../passport/ThreadAttachments';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Post'>;
 
@@ -47,35 +53,49 @@ export default function PostScreen(props: Props) {
     }
   }, [post, isLoading, postId, authorId, channelId]);
 
+  // A push or Activity event can enter a thread without going through
+  // a conversation page. Split reads its siblings by channel.
+  const split = useSplitView();
+  const threadReader = split && post?.type === 'chat';
+  const content = post && (
+    <PostScreenContent
+      post={post}
+      threadReader={threadReader}
+      channelId={channelId}
+      authorId={authorId}
+      selectedPostId={selectedPostId}
+    />
+  );
   return (
     <ChatOptionsProvider
       initialChat={{ type: 'channel', id: channelId }}
       {...chatOptionsNavProps}
     >
-      <AttachmentProvider
-        key={postId}
-        canUpload={canUpload}
-        uploadAsset={store.uploadAsset}
-      >
-        {post && (
-          <PostScreenContent
-            post={post}
-            channelId={channelId}
-            authorId={authorId}
-            selectedPostId={selectedPostId}
-          />
-        )}
-      </AttachmentProvider>
+      {threadReader ? (
+        <ThreadAttachments channelId={channelId} postId={postId}>
+          {content}
+        </ThreadAttachments>
+      ) : (
+        <AttachmentProvider
+          key={postId}
+          canUpload={canUpload}
+          uploadAsset={store.uploadAsset}
+        >
+          {content}
+        </AttachmentProvider>
+      )}
     </ChatOptionsProvider>
   );
 }
 
 function PostScreenContent({
   post,
+  threadReader,
   channelId,
   selectedPostId,
 }: {
   post: db.Post;
+  threadReader: boolean;
   authorId: string;
   channelId: string;
   selectedPostId?: string | null;
@@ -89,6 +109,8 @@ function PostScreenContent({
         parentPostId: postId,
       }),
     });
+  const focused = useIsFocused();
+  useSplitEditor(focused && !!editingPost);
 
   const {
     navigateToImage,
@@ -175,26 +197,30 @@ function PostScreenContent({
     navigateBackFromPost(channel!, postId);
   }, [channel, postId, navigation, navigateBackFromPost]);
 
-  return currentUserId && channel && post && !shouldHideDeletedPost ? (
-    <PostScreenView
-      handleGoToUserProfile={handleGoToUserProfile}
-      parentPost={post}
-      channel={channel}
-      goBack={handleGoBack}
-      group={group}
-      handleGoToImage={navigateToImage}
-      onPressDelete={handleDeletePost}
-      onPressRetry={handleRetrySend}
-      onGroupAction={performGroupAction}
-      goToDm={handleGoToDm}
-      goToContextLensRuns={navigateToContextLensRuns}
-      goToContextLensRun={navigateToContextLensRun}
-      negotiationMatch={negotiationStatus.matchedOrPending}
-      selectedPostId={selectedPostId}
-      // NB: If we're showing posts in a carousel, all carousel items share the
-      // same editingPost.
-      editingPost={editingPost}
-      setEditingPost={setEditingPost}
-    />
-  ) : null;
+  if (!currentUserId || !channel || !post || shouldHideDeletedPost) return null;
+
+  const viewProps = {
+    handleGoToUserProfile,
+    parentPost: post,
+    channel,
+    goBack: handleGoBack,
+    group,
+    handleGoToImage: navigateToImage,
+    onPressDelete: handleDeletePost,
+    onPressRetry: handleRetrySend,
+    onGroupAction: performGroupAction,
+    goToDm: handleGoToDm,
+    goToContextLensRuns: navigateToContextLensRuns,
+    goToContextLensRun: navigateToContextLensRun,
+    negotiationMatch: negotiationStatus.matchedOrPending,
+    selectedPostId,
+    // All posts in a carousel share the same edit.
+    editingPost,
+    setEditingPost,
+  };
+  return threadReader && isChatChannel(channel) ? (
+    <ThreadReader {...viewProps} />
+  ) : (
+    <PostScreenView {...viewProps} />
+  );
 }

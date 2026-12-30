@@ -64,7 +64,7 @@ export function SettingsList({ sections, surface }: SettingsListProps) {
   // navigation bar, so its last rows must stop above that bar. The tab bar's
   // clearance already allows for it.
   const onTabScreen = useTopLevelTabBarClearance() > 0;
-  const { bottom: systemBarInset } = useSafeAreaInsets();
+  const { bottom: systemBarInset, left, right } = useSafeAreaInsets();
   // A hosted section is otherwise only as wide as its own content. It gets the
   // list's full width, as on iOS, and Compose centers anything wider than
   // the padded column, so the section runs edge to edge and lays out its own
@@ -73,14 +73,20 @@ export function SettingsList({ sections, surface }: SettingsListProps) {
   // layout), and a change remounts the section rather than leaving text laid
   // out for no width or an old one.
   const { width: windowWidth } = useWindowDimensions();
-  const [width, setWidth] = useState(windowWidth);
+  // Sheets supply their own margins. A standalone form can have a camera
+  // cutout at either edge after rotating the cover screen.
+  const margins =
+    surface === 'sheet' ? undefined : { marginLeft: left, marginRight: right };
+  const [width, setWidth] = useState(
+    surface === 'sheet' ? windowWidth : windowWidth - left - right
+  );
   const handleLayout = useCallback(
     (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width),
     []
   );
 
   return (
-    <View style={{ flex: 1 }} onLayout={handleLayout}>
+    <View style={[{ flex: 1 }, margins]} onLayout={handleLayout}>
       <Host style={{ flex: 1 }} colorScheme={colors.colorScheme}>
         <LazyColumn
           verticalArrangement={{ spacedBy: 24 }}

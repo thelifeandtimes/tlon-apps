@@ -20,7 +20,7 @@ import { openExternalBotSettings } from '../utils/botSettings';
 import {
   TOP_LEVEL_DRAWER_ROUTES,
   focusedTabPin,
-  isPinnedTabHost,
+  isThreadTabHost,
   getActiveTopLevelDrawerRouteName,
   getActivityBackTargetName,
   getDesktopBotChannelRoute,
@@ -497,9 +497,9 @@ export function useNavigateBackFromPost() {
           (previousRoute?.name === 'Channel' &&
             !!channel.groupId &&
             previousRouteParams?.groupId === channel.groupId) ||
-          // A pinned tab hosts its channel inside the tab bar, not as a
-          // Channel route, so popping to one would stack a copy over the tabs.
-          isPinnedTabHost(previousRoute)
+          // The tab already hosts this chat. Popping to a Channel or DM
+          // route here would put a second copy above the tab bar.
+          isThreadTabHost(previousRoute, channel.id)
         ) {
           // The channel underneath still shows what the reader left.
           // Returning with the thread's post selected reopened it around that

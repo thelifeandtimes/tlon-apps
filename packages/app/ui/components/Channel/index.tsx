@@ -35,6 +35,9 @@ import {
   useTheme,
 } from 'tamagui';
 
+import { ConversationFrame } from '../../../features/passport/ConversationFrame';
+import { usePassportPanel } from '../../../features/passport/usePassportPanel';
+import { useSplitEditor } from '../../../features/passport/splitContext';
 import { useBotSettingsDraftStore } from '../../../features/settings/bot/botSettingsDraftStore';
 import { useIsUserActive } from '../../../hooks/useUserActivity';
 import { useTopLevelTabBarClearance } from '../../../navigation/useTopLevelTabBarContentInset';
@@ -84,7 +87,12 @@ import { ConversationSkeleton } from './ConversationSkeleton';
 import { PinnedPostBanner } from './PinnedPostBanner';
 import { PostView } from './PostView';
 import { ProjectEmptyChat } from './ProjectEmptyChat';
-import { type ChannelProject, ProjectPinsBar } from './ProjectPinsBar';
+import {
+  type ChannelProject,
+  HEADER_CHANNELS_HEIGHT,
+  HeaderChannels,
+  ProjectPinsBar,
+} from './ProjectPinsBar';
 import { ReadOnlyNotice } from './ReadOnlyNotice';
 import {
   findAgentOnboardingOrientationCompletePostId,
@@ -419,9 +427,12 @@ export function Channel({
   const groupAgentId = groupId ? groupAgents[groupId] : undefined;
   const canWrite = utils.useCanWrite(channel, currentUserId);
   const canRead = utils.useCanRead(channel, currentUserId);
-  const isNarrow = useIsWindowNarrow();
+  // Native keeps the stack (including its back button and full-screen lens)
+  // even when an inner display is wider than the desktop breakpoint.
+  const isNarrow = useIsWindowNarrow() || Platform.OS !== 'web';
   const tabBarClearance = useTopLevelTabBarClearance();
-  const inView = useIsFocused() && !isCovered;
+  const focused = useIsFocused();
+  const inView = focused && !isCovered;
   const collectionRef = useRef<PostCollectionHandle>(null);
   const orientationCompletePostId = useMemo(
     () => findAgentOnboardingOrientationCompletePostId(posts, groupAgentId),
@@ -964,7 +975,7 @@ export function Channel({
   const shouldRenderPinnedPostBanner =
     shouldShowPinnedPostBanner && !!pinnedPost && !isPinnedPostBannerDismissed;
   const usesFloatingPinnedPostBanner = isChatChannel && supportsLiquidGlass();
-  const floatingBannersHeight =
+  const pinnedClearance =
     usesFloatingPinnedPostBanner && shouldRenderPinnedPostBanner
       ? floatingPinnedPostBannerClearance
       : 0;
@@ -974,9 +985,38 @@ export function Channel({
     Platform.OS !== 'web' &&
     draftInputPresentationMode !== 'fullscreen';
   const botBaubleHeight = useBotBaubleHeaderHeight();
+  useSplitEditor(
+    focused && (!!editingPost || draftInputPresentationMode === 'fullscreen')
+  );
+  const panel = usePassportPanel({
+    enabled: isChatChannel && draftInputPresentationMode !== 'fullscreen',
+    editing: !!editingPost,
+    inView,
+    threads:
+      canRenderDraftInput ||
+      (!channel.isDmInvite && readOnlyNoticeType === 'read-only'),
+  });
+  const channelsFloat = usesBotBauble || usesFloatingPinnedPostBanner;
+  const headerProject =
+    project?.headerChannels?.length &&
+    !panel.keyboardVisible &&
+    !editingPost &&
+    draftInputPresentationMode !== 'fullscreen'
+      ? project
+      : undefined;
+  const composerPins =
+    project?.isMainChat &&
+    !project.headerChannels &&
+    (Platform.OS !== 'web' || isNarrow) ? (
+      <ProjectPinsBar project={project} />
+    ) : undefined;
+  const floatingBannersHeight =
+    pinnedClearance +
+    (channelsFloat && headerProject ? HEADER_CHANNELS_HEIGHT : 0);
   // The same actions the navigation header shows for this conversation.
   const botBaubleActions = useMemo<BotBaubleAction[]>(
     () => [
+      ...(panel.threadAction ? [panel.threadAction] : []),
       {
         id: 'channel-search',
         icon: 'Search',
@@ -1008,6 +1048,7 @@ export function Channel({
         : []),
     ],
     [
+      panel.threadAction,
       contextLensActive,
       contextLensAvailable,
       goToContextLensRuns,
@@ -1062,7 +1103,7 @@ export function Channel({
     [contentInsets, sharedTopInset, shouldRenderJoinRequestNotice]
   );
 
-  return (
+  const conversation = (
     <ScrollContextProvider>
       <GroupsProvider groups={groups}>
         <ChannelProvider value={channelProviderValue}>
@@ -1092,6 +1133,7 @@ export function Channel({
                       <>
                         {usesBotBauble && dmRecipientId ? (
                           <BotBaubleHeader
+                            width={panel.chatWidth}
                             channel={channel}
                             botId={dmRecipientId}
                             restarting={botRestarting}
@@ -1104,6 +1146,7 @@ export function Channel({
                           />
                         ) : (
                           <ChannelHeader
+                            threadAction={panel.threadAction}
                             channel={channel}
                             botRestarting={botRestarting}
                             group={group}
@@ -1136,7 +1179,7 @@ export function Channel({
                             showSpinner={
                               showHeaderLoading && !showConversationSkeleton
                             }
-                            // A workspace's panel has the search row.
+                            // A workspace supplies its own scoped search.
                             showSearchButton={isChatChannel && !project?.panel}
                           />
                         )}
@@ -1168,6 +1211,26 @@ export function Channel({
                               }
                             }}
                           />
+                        )}
+                        {headerProject && (
+                          <View
+                            backgroundColor="$background"
+                            height={HEADER_CHANNELS_HEIGHT}
+                            {...(channelsFloat
+                              ? ({
+                                  position: 'absolute',
+                                  left: 0,
+                                  right: 0,
+                                  top: floatingHeaderHeight + pinnedClearance,
+                                  zIndex: 2,
+                                } as const)
+                              : {})}
+                          >
+                            <HeaderChannels
+                              project={headerProject}
+                              current={channel.id}
+                            />
+                          </View>
                         )}
                         <View flex={1}>
                           <XStack
@@ -1275,7 +1338,10 @@ export function Channel({
                               </AnimatePresence>
 
                               {readOnlyNoticeType ? (
-                                <ReadOnlyNotice type={readOnlyNoticeType} />
+                                <ReadOnlyNotice
+                                  type={readOnlyNoticeType}
+                                  insetSides={Platform.OS === 'web'}
+                                />
                               ) : draftInputType && !preparingEdit ? (
                                 contentMaxWidth ? (
                                   <View
@@ -1286,12 +1352,7 @@ export function Channel({
                                     <DraftInputView
                                       draftInputContext={draftInputContext}
                                       type={draftInputType}
-                                      accessory={
-                                        project?.isMainChat &&
-                                        (Platform.OS !== 'web' || isNarrow) ? (
-                                          <ProjectPinsBar project={project} />
-                                        ) : undefined
-                                      }
+                                      accessory={composerPins}
                                       bottomChromeClearance={
                                         isTopLevelTab ? tabBarClearance : 0
                                       }
@@ -1301,12 +1362,7 @@ export function Channel({
                                   <DraftInputView
                                     draftInputContext={draftInputContext}
                                     type={draftInputType}
-                                    accessory={
-                                      project?.isMainChat &&
-                                      (Platform.OS !== 'web' || isNarrow) ? (
-                                        <ProjectPinsBar project={project} />
-                                      ) : undefined
-                                    }
+                                    accessory={composerPins}
                                     bottomChromeClearance={
                                       isTopLevelTab ? tabBarClearance : 0
                                     }
@@ -1353,5 +1409,15 @@ export function Channel({
         </ChannelProvider>
       </GroupsProvider>
     </ScrollContextProvider>
+  );
+  return (
+    <ConversationFrame
+      panel={panel}
+      channel={channel}
+      hostUserId={group?.hostUserId}
+      onOpenPost={goToPost}
+    >
+      {conversation}
+    </ConversationFrame>
   );
 }

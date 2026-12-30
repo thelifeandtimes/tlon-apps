@@ -406,6 +406,20 @@ export function withFadeInTop<R extends StackRouteLike>(
 /** The tab bar's pinned tabs, in order. */
 export const PINNED_TABS = ['PinnedTab1', 'PinnedTab2', 'PinnedTab3'] as const;
 
+/** A workspace pin owns only its entry channel. Its siblings may have
+ * tabs of their own, and each tab keeps its own draft mounted. */
+export function tabForChannel(
+  pins: readonly string[],
+  channelId: string,
+  groupId?: string | null,
+  entryChannelId?: string
+) {
+  const slot = pins.findIndex(
+    (id) => id === channelId || (id === groupId && entryChannelId === channelId)
+  );
+  return slot < 0 ? undefined : PINNED_TABS[slot];
+}
+
 type TabRouteLike = {
   name: string;
   state?: {
@@ -442,15 +456,22 @@ export function withFocusedTabParams<T extends TabRouteLike>(
 }
 
 /**
- * Whether .route is the tab bar with a pinned tab focused: a screen opened
- * from that tab, such as a thread, returns to it by going back.
+ * A thread opened over a pinned tab or the bot's own tab returns there.
+ * A reference to another chat from the bot tab still opens its destination.
  */
-export function isPinnedTabHost(route: TabRouteLike | undefined): boolean {
+export function isThreadTabHost(
+  route: TabRouteLike | undefined,
+  channelId: string
+): boolean {
   if (route?.name !== 'MainTabs') {
     return false;
   }
-  const focused = route.state?.routes?.[route.state.index ?? 0]?.name;
-  return (PINNED_TABS as readonly string[]).includes(focused ?? '');
+  const focused = route.state?.routes?.[route.state.index ?? 0];
+  if (focused?.name === 'BotChat') {
+    const params = focused.params;
+    return !!params && 'channelId' in params && params.channelId === channelId;
+  }
+  return (PINNED_TABS as readonly string[]).includes(focused?.name ?? '');
 }
 
 /** The pin the focused tab under the stack shows, if a pinned tab is focused. */

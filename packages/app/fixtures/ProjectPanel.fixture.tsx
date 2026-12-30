@@ -32,12 +32,19 @@ const reading = channel('notes/~zod/reading', 'Now reading', 'notes');
 const photos = channel('heap/~zod/photos', 'Photos', 'gallery');
 const noop = () => {};
 
-function PanelFixture({ isAdmin }: { isAdmin: boolean }) {
+function PanelFixture({
+  isAdmin,
+  sidebar,
+}: {
+  isAdmin: boolean;
+  sidebar?: boolean;
+}) {
   return (
     <AppDataContextProvider currentUserId="~nibset-napwyn">
       <FixtureWrapper fillWidth fillHeight backgroundColor="$background">
         <ProjectPanel
           onPressBack={() => {}}
+          sidebar={sidebar ? 'inline' : undefined}
           group={fakeGroup}
           mainChat={main}
           sections={[
@@ -55,6 +62,7 @@ function PanelFixture({ isAdmin }: { isAdmin: boolean }) {
           currentChannelId={main.id}
           canEditChannels={isAdmin}
           onPressSearch={noop}
+          onPressActivity={noop}
           onPressInfo={noop}
           onPressChannel={noop}
           onPressJoin={noop}
@@ -88,6 +96,7 @@ function PinsFixture({ count }: { count: number }) {
 export default {
   'Panel (admin)': <PanelFixture isAdmin />,
   'Panel (member)': <PanelFixture isAdmin={false} />,
+  'Split sidebar': <PanelFixture isAdmin sidebar />,
   'Pins (one)': <PinsFixture count={1} />,
   'Pins (three)': <PinsFixture count={3} />,
   'Pins (more than fit)': <PinsFixture count={4} />,

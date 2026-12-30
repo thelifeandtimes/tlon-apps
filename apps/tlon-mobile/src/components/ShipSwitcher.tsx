@@ -9,7 +9,7 @@ import {
   shipProfiles,
   type ShipDirectory,
 } from '@tloncorp/app/lib/shipProfiles';
-import { UrbitSigil } from '@tloncorp/ui';
+import { MODAL_ORIENTATIONS, UrbitSigil } from '@tloncorp/ui';
 import {
   addNotificationResponseReceivedListener,
   clearLastNotificationResponseAsync,
@@ -259,13 +259,24 @@ function ShipPicker({
 
   return (
     <Modal
+      supportedOrientations={MODAL_ORIENTATIONS}
       transparent
       animationType="fade"
       visible
       onRequestClose={onClose}
       statusBarTranslucent
     >
-      <View style={[styles.scrim, { backgroundColor: theme.mediaScrim.val }]}>
+      <View
+        style={[
+          styles.scrim,
+          {
+            backgroundColor: theme.mediaScrim.val,
+            paddingTop: insets.top,
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
+          },
+        ]}
+      >
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={onClose}
@@ -273,13 +284,8 @@ function ShipPicker({
         />
         <View
           testID="ShipPicker"
-          style={[
-            styles.sheet,
-            {
-              backgroundColor: theme.background.val,
-              paddingBottom: insets.bottom + 14,
-            },
-          ]}
+          accessibilityViewIsModal
+          style={[styles.sheet, { backgroundColor: theme.background.val }]}
         >
           <View style={styles.heading}>
             <Text accessibilityRole="header" style={[styles.title, foreground]}>
@@ -293,7 +299,12 @@ function ShipPicker({
               <Text style={[styles.action, accent]}>Done</Text>
             </Pressable>
           </View>
-          <ScrollView style={styles.ships} keyboardShouldPersistTaps="handled">
+          <ScrollView
+            style={styles.ships}
+            testID="ShipPickerScroll"
+            contentContainerStyle={{ paddingBottom: insets.bottom + 14 }}
+            keyboardShouldPersistTaps="handled"
+          >
             {directory.profiles.map(({ id, ship, authType, hasActivity }) => {
               const active = id === directory.active;
               const name = `~${ship}`;
@@ -368,67 +379,67 @@ function ShipPicker({
                 </Pressable>
               );
             })}
-          </ScrollView>
-          {directory.profiles.length > 1 && (
-            <Text style={[styles.caption, secondary]}>
-              {!directory.pushRegistered && 'Push isn’t registered yet. '}
-              {directory.pushRegistered ? 'Other' : 'Self-hosted'} ships are
-              checked periodically when{' '}
-              {Platform.OS === 'ios' ? 'iOS' : 'Android'} allows.
-            </Text>
-          )}
-          <View style={[styles.actions, divider]}>
-            {directory.adding ? (
-              <Pressable
-                style={styles.add}
-                onPress={() => select({ remove: true })}
-                accessibilityRole="button"
-              >
-                <Text style={[styles.action, accent]}>Cancel sign-in</Text>
-              </Pressable>
-            ) : (
-              <>
+            {directory.profiles.length > 1 && (
+              <Text style={[styles.caption, secondary]}>
+                {!directory.pushRegistered && 'Push isn’t registered yet. '}
+                {directory.pushRegistered ? 'Other' : 'Self-hosted'} ships are
+                checked periodically when{' '}
+                {Platform.OS === 'ios' ? 'iOS' : 'Android'} allows.
+              </Text>
+            )}
+            <View style={[styles.actions, divider]}>
+              {directory.adding ? (
                 <Pressable
-                  testID="AddSelfHostedShip"
                   style={styles.add}
-                  onPress={() => select({ adding: 'self' })}
+                  onPress={() => select({ remove: true })}
                   accessibilityRole="button"
                 >
-                  <Text style={[styles.action, accent]}>
-                    ＋ Add self-hosted ship
-                  </Text>
+                  <Text style={[styles.action, accent]}>Cancel sign-in</Text>
                 </Pressable>
-                {!hasHosted && (
+              ) : (
+                <>
                   <Pressable
-                    testID="AddHostedShip"
+                    testID="AddSelfHostedShip"
                     style={styles.add}
-                    onPress={() => select({ adding: 'hosted' })}
+                    onPress={() => select({ adding: 'self' })}
                     accessibilityRole="button"
                   >
                     <Text style={[styles.action, accent]}>
-                      ＋ Sign in with Tlon Hosting
+                      ＋ Add self-hosted ship
                     </Text>
                   </Pressable>
-                )}
-                {unavailable && (
-                  <Pressable
-                    style={styles.add}
-                    onPress={() => confirmLogout(unavailable.ship)}
-                    accessibilityRole="button"
-                  >
-                    <Text
-                      style={[
-                        styles.action,
-                        { color: theme.negativeActionText.val },
-                      ]}
+                  {!hasHosted && (
+                    <Pressable
+                      testID="AddHostedShip"
+                      style={styles.add}
+                      onPress={() => select({ adding: 'hosted' })}
+                      accessibilityRole="button"
                     >
-                      Log out of ~{unavailable.ship}
-                    </Text>
-                  </Pressable>
-                )}
-              </>
-            )}
-          </View>
+                      <Text style={[styles.action, accent]}>
+                        ＋ Sign in with Tlon Hosting
+                      </Text>
+                    </Pressable>
+                  )}
+                  {unavailable && (
+                    <Pressable
+                      style={styles.add}
+                      onPress={() => confirmLogout(unavailable.ship)}
+                      accessibilityRole="button"
+                    >
+                      <Text
+                        style={[
+                          styles.action,
+                          { color: theme.negativeActionText.val },
+                        ]}
+                      >
+                        Log out of ~{unavailable.ship}
+                      </Text>
+                    </Pressable>
+                  )}
+                </>
+              )}
+            </View>
+          </ScrollView>
         </View>
       </View>
     </Modal>
@@ -442,7 +453,10 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheet: {
-    maxHeight: '85%',
+    width: '100%',
+    maxWidth: 520,
+    alignSelf: 'center',
+    maxHeight: '90%',
     borderTopLeftRadius: 26,
     borderTopRightRadius: 26,
     paddingHorizontal: 24,
@@ -454,7 +468,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 10,
   },
-  title: { fontSize: 23, fontWeight: '600', letterSpacing: -0.6 },
+  title: {
+    flexShrink: 1,
+    fontSize: 23,
+    fontWeight: '600',
+    letterSpacing: -0.6,
+  },
   ships: { flexShrink: 1 },
   row: {
     paddingVertical: 12,

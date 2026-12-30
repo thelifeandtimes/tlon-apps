@@ -1,5 +1,11 @@
 import { beforeEach, expect, it, jest } from '@jest/globals';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react-native';
 import { changeShip } from '@tloncorp/app/lib/changeShip.native';
 import { getShipDirectory } from '@tloncorp/app/lib/shipProfiles';
 import { appLoading } from '@tloncorp/app/ui/components/appLoading';
@@ -214,7 +220,13 @@ it.each(['gruvbox', 'dracula', 'light'] as const)(
       StyleSheet.flatten(screen.getByTestId('ShipPicker').props.style)
     ).toMatchObject({
       backgroundColor: theme.background,
+      maxWidth: 520,
+      alignSelf: 'center',
     });
+    const scroll = within(screen.getByTestId('ShipPickerScroll'));
+    expect(scroll.getByTestId('SwitchShip-~nec')).toBeTruthy();
+    expect(scroll.getByTestId('AddSelfHostedShip')).toBeTruthy();
+    expect(scroll.queryByText('Done')).toBeNull();
     expect(textColor('~zod')).toBe(theme.primaryText);
     expect(screen.queryByText('Log out of ~zod')).toBeNull();
     expect(textColor('Self-hosted')).toBe(theme.secondaryText);

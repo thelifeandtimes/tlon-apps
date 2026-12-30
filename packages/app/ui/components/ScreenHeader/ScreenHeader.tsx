@@ -39,6 +39,10 @@ import {
   withStaticProperties,
 } from 'tamagui';
 
+import {
+  useAndroidTextKey,
+  useWindowLayout,
+} from '../../../features/passport/windowLayout';
 import { LongPressDisclosure } from '../LongPressDisclosure';
 import type { ScreenHeaderAction } from './actions';
 import {
@@ -50,12 +54,14 @@ import {
   ScreenHeaderItemElements,
 } from './primitives';
 import { useNativeHeader } from './useNativeHeader';
-import { getNativeTitleMaxWidth } from './titleLayout';
+import { bookTitleSlot, getNativeTitleMaxWidth } from './titleLayout';
 
 interface SharedScreenHeaderProps {
   title?: string | ReactNode;
   animateTitleChanges?: boolean;
   titleIcon?: ReactNode;
+  /** Let the native toolbar use the room between asymmetric action groups. */
+  allowTitleShift?: boolean;
   /** Shown right after the title, before the chevron (e.g. a status badge). */
   titleBadge?: ReactNode;
   subtitle?: string | ReactNode;
@@ -101,6 +107,7 @@ export const ScreenHeaderComponent = ({
   title,
   animateTitleChanges = false,
   titleIcon,
+  allowTitleShift,
   titleBadge,
   subtitle,
   showSubtitle = false,
@@ -123,6 +130,9 @@ export const ScreenHeaderComponent = ({
   const navigation = useContext(NavigationContext);
   const { top, left: leftInset, right: rightInset } = useSafeAreaInsets();
   const { width: screenWidth } = useSafeAreaFrame();
+  const { verticalBar, fold } = useWindowLayout();
+  const textKey = useAndroidTextKey();
+  const [initialDensity] = useState(textKey);
   const { fontScale } = useWindowDimensions();
   const isNativeNavigationHeader =
     placement === 'navigation' &&
@@ -217,9 +227,18 @@ export const ScreenHeaderComponent = ({
       : []),
     ...(leftActions ?? []),
   ];
-  const titleMaxWidth = isNativeNavigationHeader
+  const division =
+    isNativeNavigationHeader && fold && Math.abs(fold.width - screenWidth) <= 1
+      ? fold
+      : null;
+  const availableWidth = isNativeNavigationHeader
     ? getNativeTitleMaxWidth({
         width: screenWidth - leftInset - rightInset,
+        toolbarDensityRatio:
+          initialDensity && textKey ? initialDensity / textKey : 1,
+        verticalBar,
+        allowTitleShift,
+        requireCentered: !!division,
         fontScale,
         platform: Platform.OS,
         left: navigationLeftActions,
@@ -228,7 +247,29 @@ export const ScreenHeaderComponent = ({
     : useHorizontalTitleLayout
       ? horizontalTitleMaxWidth
       : centeredTitleMaxWidth;
-  const loadingTextMaxWidth = useHorizontalTitleLayout ? 360 : 240;
+  const slot =
+    division && availableWidth
+      ? bookTitleSlot(
+          division,
+          'right',
+          availableWidth,
+          (screenWidth + leftInset - rightInset) / 2
+        )
+      : null;
+  const titleMaxWidth = slot?.width ?? availableWidth;
+  // On a small cover, the face pile can leave just a few letters of the
+  // channel name between Back and the workspace actions.
+  const hidePanelAvatar =
+    allowTitleShift &&
+    isNativeNavigationHeader &&
+    !!title &&
+    titleMaxWidth != null &&
+    titleMaxWidth < 160;
+  const loadingTextMaxWidth = slot
+    ? Math.min(240, slot.width)
+    : useHorizontalTitleLayout
+      ? 360
+      : 240;
 
   // Fallback for non-string titles: swap to loading subtitle while loading.
   const displayTitle =
@@ -286,9 +327,10 @@ export const ScreenHeaderComponent = ({
       minWidth={0}
       flexShrink={1}
     >
-      {titleIcon}
+      {hidePanelAvatar ? null : titleIcon}
       {shouldUseAnimatedTitleLayout ? (
         <HeaderAnimatedTitle
+          key={textKey}
           title={title}
           animateTitleChanges={animateTitleChanges}
           isLoading={isLoadingActive}
@@ -359,6 +401,7 @@ export const ScreenHeaderComponent = ({
   // Ordinary subtitles belong to the content/desktop layout. Native custom
   // titles are reserved for elements the native string title cannot express.
   const usesCustomNativeTitle =
+    slot != null ||
     typeof title !== 'string' ||
     animateTitleChanges ||
     titleIcon != null ||
@@ -368,7 +411,19 @@ export const ScreenHeaderComponent = ({
   const shouldUseNativeHeader = useNativeHeader({
     enabled: placement === 'navigation' && !forceInline,
     title: typeof title === 'string' ? title : '',
-    titleElement: interactiveTitleContent,
+    titleElement: slot ? (
+      <View
+        width={availableWidth}
+        paddingLeft={slot.paddingLeft}
+        paddingRight={slot.paddingRight}
+        alignItems="center"
+        pointerEvents="box-none"
+      >
+        {interactiveTitleContent}
+      </View>
+    ) : (
+      interactiveTitleContent
+    ),
     usesCustomTitle: usesCustomNativeTitle,
     backgroundColor,
     left: navigationLeftActions,

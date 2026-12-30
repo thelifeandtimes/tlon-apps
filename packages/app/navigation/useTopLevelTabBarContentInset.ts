@@ -4,6 +4,8 @@ import { Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getTokenValue } from 'tamagui';
 
+import { useWindowLayout } from '../features/passport/windowLayout';
+import { useSplitWidth } from '../features/passport/splitContext';
 import { supportsLiquidGlass } from '../ui/components/GlassSurface';
 import { supportsNativeScrollEdgeChrome } from './nativeHeaderOptions';
 import { getTopLevelTabBarClearance } from './topLevelTabBarClearance';
@@ -18,14 +20,18 @@ import { getTopLevelTabBarClearance } from './topLevelTabBarClearance';
  */
 export function useTopLevelTabBarClearance() {
   const { bottom } = useSafeAreaInsets();
+  const { verticalBar } = useWindowLayout();
   const navigation = useContext(NavigationContext);
+  const splitWidth = useSplitWidth();
 
   if (navigation?.getState().type !== 'tab') {
     return 0;
   }
+  if (splitWidth !== null) return bottom;
 
   return getTopLevelTabBarClearance({
     platform: Platform.OS,
+    verticalBar,
     floatingTabBar: supportsNativeScrollEdgeChrome(
       Platform.OS,
       Platform.Version,

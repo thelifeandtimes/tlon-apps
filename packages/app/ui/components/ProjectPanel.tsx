@@ -10,7 +10,7 @@ import {
 import { Fragment, type ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ScrollView, View, YStack } from 'tamagui';
+import { ScrollView, View, XStack, YStack } from 'tamagui';
 
 import { useProjectChannelMenu } from '../../hooks/useProjectChannelMenu';
 import { getChannelTypeIcon, useChannelTitle, useGroupTitle } from '../utils';
@@ -18,6 +18,7 @@ import { Badge } from './Badge';
 import { GroupAvatar } from './GroupAvatar';
 import { HoldMenu } from './HoldMenu';
 import { ListItem } from './ListItem';
+import { PanelIconButton } from './PanelIconButton';
 import { ScreenHeader, ScreenHeaderPausedProvider } from './ScreenHeader';
 import SystemNotices from './SystemNotices';
 
@@ -26,6 +27,9 @@ const ROW_EDGE = 10;
 
 export interface ProjectPanelProps {
   onPressBack: () => void;
+  /** A Split sidebar borrows the chat toolbar. Galleries and notebooks
+   * draw the header inside the narrower sidebar instead. */
+  sidebar?: 'native' | 'inline';
   /**
    * Whether the panel has the screen's native header now. A panel over a chat
    * takes it only while it is open.
@@ -54,6 +58,7 @@ export interface ProjectPanelProps {
 
 export function ProjectPanel({
   onPressBack,
+  sidebar,
   ownsHeader = true,
   topInset = 0,
   bottomInset = 0,
@@ -74,13 +79,16 @@ export function ProjectPanel({
 }: ProjectPanelProps) {
   const insets = useSafeAreaInsets();
   const title = useGroupTitle(group);
+  const inline = sidebar === 'inline';
 
   const renderChannel = (channel: db.Channel) => (
     <PanelChannelRow
       key={channel.id}
       channel={channel}
       group={group}
-      isMainChat={channel.id === mainChat?.id}
+      showAsHome={
+        channel.id === mainChat?.id && (!sidebar || !channel.title?.trim())
+      }
       selected={channel.id === currentChannelId}
       onPress={onPressChannel}
     />
@@ -93,23 +101,81 @@ export function ProjectPanel({
       <ScreenHeaderPausedProvider value={!ownsHeader}>
         <ScreenHeader
           title={title ?? undefined}
-          titleIcon={<GroupAvatar model={group} size="$2xl" />}
+          titleIcon={
+            inline ? undefined : <GroupAvatar model={group} size="$2xl" />
+          }
           testID="ProjectPanelInfo"
           onTitlePress={onPressInfo}
-          backAction={onPressBack}
-          rightActions={[
-            {
-              id: 'edit-channels',
-              icon: 'EditList',
-              label: 'Edit channels',
-              onPress: onPressEditChannels,
-              testID: 'ProjectPanelEditChannels',
-              visible: canEditChannels,
-            },
-          ]}
+          backAction={inline ? undefined : onPressBack}
+          useHorizontalTitleLayout={inline}
+          allowTitleShift={!!sidebar}
+          backgroundColor={sidebar ? '$background' : undefined}
+          rightActions={
+            sidebar
+              ? [
+                  {
+                    id: 'workspace-search',
+                    icon: 'Search',
+                    label: 'Search workspace',
+                    onPress: onPressSearch,
+                    testID: 'ProjectPanelSearch',
+                    visible: !!onPressSearch,
+                  },
+                  {
+                    id: 'workspace-activity',
+                    icon: 'Notifications',
+                    label: 'Workspace activity',
+                    onPress: onPressActivity,
+                    testID: 'ProjectPanelActivity',
+                    visible: !!onPressActivity,
+                  },
+                ]
+              : [
+                  {
+                    id: 'edit-channels',
+                    icon: 'EditList',
+                    label: 'Edit channels',
+                    onPress: onPressEditChannels,
+                    testID: 'ProjectPanelEditChannels',
+                    visible: canEditChannels,
+                  },
+                ]
+          }
           placement="navigation"
         />
       </ScreenHeaderPausedProvider>
+      {sidebar && (
+        <XStack
+          alignItems="center"
+          paddingLeft={PANEL_EDGE}
+          paddingRight={insets.right + 4}
+          borderBottomWidth={StyleSheet.hairlineWidth}
+          borderColor="$border"
+        >
+          <Text
+            accessibilityRole="header"
+            flex={1}
+            size="$label/l"
+            fontWeight="600"
+          >
+            Channels
+          </Text>
+          {canEditChannels && (
+            <PanelIconButton
+              label="Edit channels"
+              icon="EditList"
+              testID="ProjectPanelEditChannels"
+              onPress={onPressEditChannels}
+            />
+          )}
+          <PanelIconButton
+            label="Close channels"
+            icon="Close"
+            testID="CloseChannelSidebar"
+            onPress={onPressBack}
+          />
+        </XStack>
+      )}
       {group.joinStatus === 'joining' ? (
         <YStack flex={1} justifyContent="center" alignItems="center">
           <LoadingSpinner />
@@ -120,6 +186,8 @@ export function ProjectPanel({
           contentContainerStyle={{
             flexGrow: 1,
             paddingTop: 8,
+            paddingLeft: sidebar ? 0 : insets.left,
+            paddingRight: insets.right,
             paddingBottom: Math.max(insets.bottom, bottomInset) + 8,
           }}
         >
@@ -127,8 +195,10 @@ export function ProjectPanel({
             group={group}
             onViewRequests={onPressJoinRequests}
           />
-          {onPressSearch ? <PanelSearchRow onPress={onPressSearch} /> : null}
-          {onPressActivity ? (
+          {!sidebar && onPressSearch ? (
+            <PanelSearchRow onPress={onPressSearch} />
+          ) : null}
+          {!sidebar && onPressActivity ? (
             <View marginHorizontal={ROW_EDGE}>
               <PanelRow
                 icon="Notifications"
@@ -257,19 +327,19 @@ function PanelSearchRow({ onPress }: { onPress: () => void }) {
 function PanelChannelRow({
   channel,
   group,
-  isMainChat,
+  showAsHome,
   selected,
   onPress,
 }: {
   channel: db.Channel;
   group: db.Group;
-  isMainChat: boolean;
+  showAsHome: boolean;
   selected: boolean;
   onPress: (channel: db.Channel) => void;
 }) {
   const menuItems = useProjectChannelMenu({ channel, group, from: 'panel' });
   const channelTitle = useChannelTitle(channel) ?? '';
-  const title = isMainChat ? 'Home' : channelTitle;
+  const title = showAsHome ? 'Home' : channelTitle;
   const unreadCount = channel.unread?.count ?? 0;
   const row = {
     icon:
