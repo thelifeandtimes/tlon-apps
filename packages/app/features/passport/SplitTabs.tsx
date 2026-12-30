@@ -51,14 +51,20 @@ function Tab({
       alignItems="center"
       justifyContent="center"
     >
-      <View
-        width={44}
-        height={36}
-        borderRadius={18}
-        alignItems="center"
-        justifyContent="center"
-        backgroundColor={selected ? '$secondaryBackground' : 'transparent'}
-      >
+      {/* Android Fabric can drop the radius when a transparent background
+          becomes opaque. Mount just the pill so the icon stays in place. */}
+      {selected && (
+        <View
+          pointerEvents="none"
+          position="absolute"
+          width={64}
+          maxWidth="90%"
+          height={32}
+          borderRadius={16}
+          backgroundColor="$secondaryBackground"
+        />
+      )}
+      <View width={44} height={36} alignItems="center" justifyContent="center">
         {children}
         {unread && <UnreadDot position="absolute" top={3} right={5} />}
       </View>
