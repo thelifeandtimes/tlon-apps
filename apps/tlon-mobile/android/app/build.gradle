@@ -272,8 +272,8 @@ android {
             if (standaloneShipPreview) {
                 manifestPlaceholders["expoUpdatesEnabled"] = "false"
                 // Keep existing profiles on upgrade from the multi-ship APK.
-                versionCode defaultConfig.versionCode + 7
-                versionNameSuffix "-passport.5"
+                versionCode defaultConfig.versionCode + 8
+                versionNameSuffix "-passport.6"
             }
         }
     }
