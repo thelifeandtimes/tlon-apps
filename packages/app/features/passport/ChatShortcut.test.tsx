@@ -39,6 +39,33 @@ vi.mock('../../ui/utils/channelUtils', () => ({
 
 setupReactTestEnvironment();
 
+it.each(['tile', 'row'] as const)(
+  'uses the same rounded fill without an outline for a selected %s',
+  (variant) => {
+    const chat = { type: 'group', id: '~zod/studio', group: {} } as db.Chat;
+    const view = (selected: boolean) => (
+      <ChatShortcut
+        chat={chat}
+        variant={variant}
+        selected={selected}
+        onPress={vi.fn()}
+      />
+    );
+    let renderer!: ReactTestRenderer;
+    act(() => {
+      renderer = create(view(true));
+    });
+    const fill = { backgroundColor: '$positiveBackground', borderRadius: '$l' };
+    expect(
+      renderer.root.findByType('Pressable' as never).props.borderWidth
+    ).toBeUndefined();
+    expect(renderer.root.findByProps(fill).props.pointerEvents).toBe('none');
+    act(() => renderer.update(view(false)));
+    expect(renderer.root.findAllByProps(fill)).toHaveLength(0);
+    act(() => renderer.unmount());
+  }
+);
+
 it('summarizes another channel as a workspace activity line and keeps the count in sync', () => {
   const chat = {
     type: 'group',

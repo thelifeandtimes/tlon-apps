@@ -86,17 +86,20 @@ function Shortcut({
       paddingVertical={variant === 'icon' ? 0 : card ? '$l' : '$m'}
       paddingHorizontal={dock ? 0 : '$m'}
       borderRadius="$l"
-      borderWidth={dock ? 1 : 0}
-      borderColor={selected ? '$positiveActionText' : 'transparent'}
-      backgroundColor={
-        selected
-          ? '$positiveBackground'
-          : card || compact
-            ? '$secondaryBackground'
-            : 'transparent'
-      }
+      backgroundColor={card || compact ? '$secondaryBackground' : 'transparent'}
       pressStyle={{ opacity: 0.65 }}
     >
+      {/* Mount the fill with its radius so Fabric preserves the corners
+          when selection moves between pins and recycled rows. */}
+      {selected && (
+        <View
+          pointerEvents="none"
+          position="absolute"
+          inset={0}
+          borderRadius="$l"
+          backgroundColor="$positiveBackground"
+        />
+      )}
       <View flexShrink={0}>
         {group ? (
           <ListItem.GroupIcon
