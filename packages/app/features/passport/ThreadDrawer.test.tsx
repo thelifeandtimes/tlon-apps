@@ -9,6 +9,7 @@ import { THREAD_PAGE_LIMIT } from './destinations';
 const state = vi.hoisted(() => ({
   missing: [] as string[],
   page: vi.fn(),
+  fetch: vi.fn(),
   sync: vi.fn(),
 }));
 
@@ -17,7 +18,7 @@ vi.mock('@tloncorp/api/client', () => ({
 }));
 vi.mock('@tloncorp/shared/store', () => ({
   useChannelThreadStatus: () => ({ data: { missing: state.missing } }),
-  useChannelThreadPage: state.page,
+  useChannelThreadPages: state.page,
   syncThreadPosts: state.sync,
 }));
 vi.mock('react-native', () => ({
@@ -65,48 +66,43 @@ function mount(channelId = group) {
           b.props.children?.props?.children === label ||
           b.props.accessibilityLabel === label
       );
-  return { renderer, button };
+  const pane = () => renderer.root.findByType('ThreadPane' as never).props;
+  return { renderer, button, pane };
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
   state.missing = [];
-  state.page.mockImplementation((_: string, offset: number) => ({
+  state.page.mockReturnValue({
     data: {
-      hasMore: offset === 0,
-      threads: offset
-        ? [{ id: 'old', unreadCount: null }]
-        : [
+      pages: [
+        {
+          threads: [
             { id: 'new', unreadCount: 3 },
-            { id: 'reaction', unreadCount: 0 },
             { id: 'seen', unreadCount: null },
           ],
+        },
+      ],
     },
-  }));
+    hasNextPage: true,
+    fetchNextPage: state.fetch,
+  });
 });
 
-it('pages the same channel and keeps both dismissal paths available', () => {
-  const { renderer, button } = mount();
-  const list = () => renderer.root.findByType('ThreadPane' as never).props;
-  expect(list().unreadCounts).toEqual(
-    new Map([
-      ['new', 3],
-      ['reaction', 0],
-    ])
-  );
+it('loads the next page near the end and preserves both dismissal paths', () => {
+  const { renderer, button, pane } = mount();
+  expect(state.page).toHaveBeenCalledWith(group, THREAD_PAGE_LIMIT);
+  expect(pane().sections.map((s: { title: string }) => s.title)).toEqual([
+    'Unread threads',
+    'Past threads',
+  ]);
   expect(renderer.root.findByType('Slide' as never).props.style.width).toBe(
     342
   );
-  act(() => button('Next')!.props.onPress());
-  expect(state.page).toHaveBeenLastCalledWith(
-    group,
-    THREAD_PAGE_LIMIT,
-    THREAD_PAGE_LIMIT
-  );
-  expect(list().postIds).toEqual(['old']);
+  expect(state.fetch).not.toHaveBeenCalled();
+  act(() => pane().onEndReached());
+  expect(state.fetch).toHaveBeenCalledWith({ cancelRefetch: false });
   expect(button('Next')).toBeUndefined();
-  act(() => button('Previous')!.props.onPress());
-  expect(list().postIds).toEqual(['new', 'reaction', 'seen']);
   act(() => button('Dismiss threads')!.props.onPress());
   act(() => button('Done')!.props.onPress());
   act(() => renderer.root.findByType('Modal' as never).props.onRequestClose());
@@ -114,12 +110,27 @@ it('pages the same channel and keeps both dismissal paths available', () => {
   act(() => renderer.unmount());
 });
 
-it('only fetches missing parents on request, in small batches, with retry', async () => {
+it.each([
+  { isFetchingNextPage: true },
+  { hasNextPage: false },
+  { isError: true },
+])('ignores redundant end events with %o', (flags) => {
+  state.page.mockReturnValue({
+    hasNextPage: true,
+    fetchNextPage: state.fetch,
+    ...flags,
+  });
+  const { renderer, pane } = mount();
+  act(() => pane().onEndReached());
+  expect(state.fetch).not.toHaveBeenCalled();
+  act(() => renderer.unmount());
+});
+
+it('hydrates missing parents in small batches, never repeats a pending request and retries failures', async () => {
   state.missing = ['a', 'b', 'c', 'd', 'e'];
   state.sync.mockRejectedValueOnce(new Error('Offline'));
-  const { renderer, button } = mount();
-  expect(state.sync).not.toHaveBeenCalled();
-  await act(async () => button('Load older threads')!.props.onPress());
+  const { renderer, pane, button } = mount();
+  expect(button('Load older threads')).toBeUndefined();
   expect(state.sync.mock.calls.map(([p]) => p.postId)).toEqual([
     'a',
     'b',
@@ -129,19 +140,31 @@ it('only fetches missing parents on request, in small batches, with retry', asyn
   expect(state.sync).toHaveBeenCalledWith(
     expect.objectContaining({ channelId: group, trigger: 'missing_parent' })
   );
-  expect(button('Try again')).toBeDefined();
-  await act(async () => button('Try again')!.props.onPress());
-  expect(button('Try again')).toBeUndefined();
+  await act(async () => pane().onScrollBeginDrag());
+  expect(state.sync).toHaveBeenCalledTimes(4);
+  await act(async () => pane().onScrollBeginDrag());
+  expect(state.sync.mock.calls.at(-1)?.[0].postId).toBe('e');
+  expect(pane().footer.props.label).toBe('Retry older threads');
+  await act(async () => pane().footer.props.onPress());
+  expect(state.sync.mock.calls.map(([p]) => p.postId)).toEqual([
+    'a',
+    'b',
+    'c',
+    'd',
+    'e',
+    'a',
+  ]);
+  expect(pane().footer).toBeNull();
   act(() => renderer.unmount());
 });
 
 it('does not attempt a direct message fetch without the original author', () => {
   state.missing = ['unknown'];
-  const { renderer, button } = mount('~nec');
-  expect(button('Load older threads')).toBeUndefined();
+  const { renderer, pane } = mount('~nec');
+  act(() => {
+    void pane().onScrollBeginDrag();
+  });
   expect(state.sync).not.toHaveBeenCalled();
-  expect(renderer.root.findByType('ThreadPane' as never).props.channelId).toBe(
-    '~nec'
-  );
+  expect(pane().channelId).toBe('~nec');
   act(() => renderer.unmount());
 });

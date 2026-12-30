@@ -45,44 +45,42 @@ export function homeSections(chats?: db.GroupedChats | null) {
 
 export const THREAD_PAGE_LIMIT = 32;
 
-export function threadDestinations(
-  posts: db.Post[] | null,
-  channelId: string,
-  currentUserId: string,
-  {
-    contacts,
-    canReply,
-    hostUserId,
-    unreadCounts,
-  }: {
-    contacts: Record<string, db.Contact> | null;
-    canReply: boolean;
-    hostUserId?: string | null;
-    unreadCounts?: ReadonlyMap<string, number>;
-  }
-) {
-  const active: db.Post[] = [];
-  const recent: db.Post[] = [];
-  for (const post of posts ?? []) {
-    if (
-      post.channelId !== channelId ||
-      post.type !== 'chat' ||
-      post.parentId ||
-      post.isDeleted ||
-      post.isSequenceStub ||
-      post.hidden ||
-      contacts?.[post.authorId]?.isBlocked ||
-      (post.deliveryStatus && post.deliveryStatus !== 'sent') ||
-      !isVisibleChannelPost(post, currentUserId, channelId, hostUserId)
-    )
-      continue;
-    if (post.replyCount || unreadCounts?.has(post.id)) {
-      active.push(post);
-    } else if (canReply && recent.length < 8) {
-      // Conversation pages arrive newest first.
-      recent.push(post);
+export type ThreadEntry = { id: string; unreadCount: number | null };
+
+export function threadSections(pages: { threads: ThreadEntry[] }[]) {
+  const unread: ThreadEntry[] = [];
+  const past: ThreadEntry[] = [];
+  const seen = new Set<string>();
+  for (const page of pages) {
+    for (const thread of page.threads) {
+      if (seen.has(thread.id)) continue;
+      seen.add(thread.id);
+      (thread.unreadCount === null ? past : unread).push(thread);
     }
   }
-  active.sort((a, b) => (b.replyTime ?? b.sentAt) - (a.replyTime ?? a.sentAt));
-  return { active, recent };
+  return [
+    { key: 'unread', title: 'Unread threads', data: unread },
+    { key: 'past', title: 'Past threads', data: past },
+  ].filter((section) => section.data.length > 0);
+}
+
+// Recheck the live post because it can change while its index is refreshing.
+export function isThreadVisible(
+  post: db.Post,
+  channelId: string,
+  currentUserId: string,
+  contacts: Record<string, db.Contact> | null,
+  hostUserId?: string | null
+) {
+  return (
+    post.channelId === channelId &&
+    post.type === 'chat' &&
+    !post.parentId &&
+    !post.isDeleted &&
+    !post.isSequenceStub &&
+    !post.hidden &&
+    !contacts?.[post.authorId]?.isBlocked &&
+    (!post.deliveryStatus || post.deliveryStatus === 'sent') &&
+    isVisibleChannelPost(post, currentUserId, channelId, hostUserId)
+  );
 }

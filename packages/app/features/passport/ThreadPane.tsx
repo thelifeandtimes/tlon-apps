@@ -1,9 +1,12 @@
-import { useIsFocused } from '@react-navigation/native';
 import type * as db from '@tloncorp/shared/db';
 import { usePostsByIds } from '@tloncorp/shared/store';
-import { Icon, Pressable, Text } from '@tloncorp/ui';
-import { memo, useMemo } from 'react';
-import { SectionList } from 'react-native';
+import { Icon, Text } from '@tloncorp/ui';
+import { type ReactElement, useRef } from 'react';
+import {
+  type GestureResponderEvent,
+  Pressable,
+  SectionList,
+} from 'react-native';
 import { XStack, YStack } from 'tamagui';
 
 import { ContactAvatar } from '../../ui/components/Avatar';
@@ -13,75 +16,91 @@ import {
   useContactIndex,
   useCurrentUserId,
 } from '../../ui/contexts/appDataContext';
-import { threadDestinations } from './destinations';
+import {
+  type ThreadEntry,
+  isThreadVisible,
+  type threadSections,
+} from './destinations';
 
-type Props = {
-  canReply: boolean;
-  postIds: string[];
+type RowProps = {
   selectedId?: string;
   channelId: string;
   hostUserId?: string | null;
   onPress: (post: db.Post) => void;
-  unreadCounts?: ReadonlyMap<string, number>;
 };
 
-export const ThreadPane = memo(function ThreadPane({
-  canReply,
-  postIds,
-  selectedId,
-  channelId,
-  hostUserId,
-  onPress,
-  unreadCounts,
-}: Props) {
-  const currentUser = useCurrentUserId();
-  const contacts = useContactIndex();
-  const focused = useIsFocused();
-  const {
-    data: currentPosts,
-    isPending,
-    isError,
-  } = usePostsByIds(focused ? postIds : [], { partial: true });
-  const sections = useMemo(() => {
-    const { active, recent } = threadDestinations(
-      currentPosts ?? null,
-      channelId,
-      currentUser,
-      { contacts, canReply, hostUserId, unreadCounts }
-    );
-    if (unreadCounts) {
-      return [
-        {
-          title: 'Unread threads',
-          data: active.filter((p) => unreadCounts.has(p.id)),
-        },
-        {
-          title: 'Past threads',
-          data: active.filter((p) => !unreadCounts.has(p.id)),
-        },
-      ].filter(({ data }) => data.length);
-    }
-    return [
-      { title: 'Active threads', data: active },
-      { title: 'Start a thread', data: recent },
-    ].filter(({ data }) => data.length);
-  }, [
-    canReply,
-    channelId,
-    contacts,
-    currentUser,
-    hostUserId,
-    currentPosts,
-    unreadCounts,
-  ]);
+type Props = RowProps & {
+  sections: ReturnType<typeof threadSections>;
+  onEndReached: () => void;
+  onScrollBeginDrag: () => void;
+  footer: ReactElement | null;
+};
 
+// ScrollView cancels an ordinary press once it owns a drag. A short list,
+// an edge swipe or a drag that returns to its origin may never reach that
+// point. Remember the furthest movement, including the release coordinate.
+function useThreadTap(onDrag: () => void) {
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const dragging = useRef(false);
+  const cancel = () => {
+    start.current = null;
+  };
+  const drag = () => {
+    cancel();
+    if (!dragging.current) onDrag();
+    dragging.current = true;
+  };
+  const check = ({ nativeEvent: { pageX, pageY } }: GestureResponderEvent) => {
+    const origin = start.current;
+    if (!origin) return;
+    if (Math.abs(pageY - origin.y) > 8) drag();
+    else if (Math.abs(pageX - origin.x) > 8) cancel();
+  };
+  return {
+    drag,
+    onTouchStart: ({
+      nativeEvent: { pageX, pageY },
+    }: GestureResponderEvent) => {
+      dragging.current = false;
+      start.current = { x: pageX, y: pageY };
+    },
+    onTouchMove: check,
+    onTouchCancel: cancel,
+    isTap: (event: GestureResponderEvent) => {
+      // Accessibility activation has no touch coordinates.
+      if (event.nativeEvent.pageY == null) return true;
+      check(event);
+      const tapped = start.current !== null;
+      cancel();
+      return tapped;
+    },
+  };
+}
+
+export function ThreadPane({
+  sections,
+  onEndReached,
+  onScrollBeginDrag,
+  footer,
+  ...rowProps
+}: Props) {
+  const gesture = useThreadTap(onScrollBeginDrag);
   return (
     <SectionList
       testID="ThreadPane"
+      style={{ flex: 1 }}
       sections={sections}
+      windowSize={5}
       keyboardShouldPersistTaps="handled"
-      keyExtractor={(post) => post.id}
+      keyExtractor={(thread) => thread.id}
+      onScrollBeginDrag={gesture.drag}
+      onEndReachedThreshold={0.75}
+      onEndReached={onEndReached}
       stickySectionHeadersEnabled={false}
+      maintainVisibleContentPosition={{
+        minIndexForVisible: 0,
+        autoscrollToTopThreshold: 12,
+      }}
       contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: 12 }}
       renderSectionHeader={({ section }) => (
         <Text
@@ -96,77 +115,110 @@ export const ThreadPane = memo(function ThreadPane({
         </Text>
       )}
       renderItem={({ item }) => (
-        <ThreadRow
-          post={item}
-          unread={unreadCounts?.get(item.id)}
-          selected={item.id === selectedId}
-          onPress={onPress}
-        />
+        <ThreadRow {...rowProps} entry={item} gesture={gesture} />
       )}
+      ListFooterComponent={footer ?? undefined}
       ListEmptyComponent={
-        isPending || isError ? (
-          <Text color="$secondaryText" size="$label/m" padding="$l">
-            {isPending
-              ? 'Loading discussions…'
-              : 'Couldn’t load discussions. Reopen Threads to try again.'}
-          </Text>
-        ) : (
+        footer ? undefined : (
           <YStack padding="$l" gap="$m">
             <Text size="$label/l">No discussions yet</Text>
             <Text size="$label/m" color="$secondaryText">
-              {unreadCounts
-                ? 'Replies to messages in this channel will appear here.'
-                : 'Messages and their replies will appear here as you read.'}
+              Replies to messages in this channel will appear here.
             </Text>
           </YStack>
         )
       }
     />
   );
-});
+}
 
 function ThreadRow({
+  entry,
+  selectedId,
+  channelId,
+  hostUserId,
+  ...props
+}: RowProps & {
+  entry: ThreadEntry;
+  gesture: ReturnType<typeof useThreadTap>;
+}) {
+  const contacts = useContactIndex();
+  const currentUser = useCurrentUserId();
+  const { data, isPending, isError } = usePostsByIds([entry.id]);
+  const post = data?.[0];
+  if (isPending) return <YStack minHeight={88} />;
+  if (isError)
+    return (
+      <Text padding="$m" color="$secondaryText" size="$label/m">
+        Couldn’t load thread
+      </Text>
+    );
+  if (
+    !post ||
+    !isThreadVisible(post, channelId, currentUser, contacts, hostUserId)
+  )
+    return null;
+  return (
+    <ThreadPreview
+      {...props}
+      post={post}
+      selected={post.id === selectedId}
+      unread={entry.unreadCount}
+    />
+  );
+}
+
+function ThreadPreview({
   post,
   unread,
   selected,
   onPress,
-}: Pick<Props, 'onPress'> & {
+  gesture,
+}: Pick<RowProps, 'onPress'> & {
   post: db.Post;
   selected: boolean;
-  unread?: number;
+  unread: number | null;
+  gesture: ReturnType<typeof useThreadTap>;
 }) {
   const author = useContactName(post.authorId);
   const count = Math.max(post.replyCount ?? 0, unread ?? 0);
-  const discussion = count > 0 || unread != null;
   return (
     <Pressable
       testID={`ThreadShortcut-${post.id}`}
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      accessibilityHint={discussion ? 'Open thread' : 'Start a thread'}
-      onPress={() => onPress(post)}
-      minHeight={48}
-      borderRadius="$l"
-      padding="$m"
-      gap="$s"
-      backgroundColor={selected ? '$positiveBackground' : 'transparent'}
-      pressStyle={{ backgroundColor: '$secondaryBackground' }}
+      accessibilityHint="Open thread"
+      onTouchStart={gesture.onTouchStart}
+      onTouchMove={gesture.onTouchMove}
+      onTouchCancel={gesture.onTouchCancel}
+      onPress={(event) => {
+        if (gesture.isTap(event)) onPress(post);
+      }}
+      style={({ pressed }) => ({ opacity: pressed ? 0.65 : 1 })}
     >
-      <XStack alignItems="center" gap="$s">
-        <ContactAvatar contactId={post.authorId} size="$2xl" />
-        <Text size="$label/m" fontWeight="600" flex={1} numberOfLines={1}>
-          {author}
+      <YStack
+        pointerEvents="none"
+        minHeight={48}
+        borderRadius="$l"
+        padding="$m"
+        gap="$s"
+        backgroundColor={selected ? '$positiveBackground' : 'transparent'}
+      >
+        <XStack alignItems="center" gap="$s">
+          <ContactAvatar contactId={post.authorId} size="$2xl" />
+          <Text size="$label/m" fontWeight="600" flex={1} numberOfLines={1}>
+            {author}
+          </Text>
+          <ListItem.Time
+            size="$label/s"
+            time={post.replyTime ?? post.sentAt}
+            paddingBottom={0}
+          />
+        </XStack>
+        <Text size="$label/m" numberOfLines={2} color="$secondaryText">
+          {post.textContent?.trim() || (post.hasImage ? 'Image' : 'Message')}
         </Text>
-        <ListItem.Time
-          size="$label/s"
-          time={post.replyTime ?? post.sentAt}
-          paddingBottom={0}
-        />
-      </XStack>
-      <Text size="$label/m" numberOfLines={2} color="$secondaryText">
-        {post.textContent?.trim() || (post.hasImage ? 'Image' : 'Message')}
-      </Text>
-      {discussion && (
+
         <XStack gap="$xs" alignItems="center">
           <Icon type="Reply" size="$s" color="$positiveActionText" />
           <Text size="$label/s" color="$positiveActionText">
@@ -176,7 +228,7 @@ function ThreadRow({
             {unread ? ` · ${unread} unread` : ''}
           </Text>
         </XStack>
-      )}
+      </YStack>
     </Pressable>
   );
 }

@@ -3,6 +3,7 @@ import {
   UseQueryOptions,
   UseQueryResult,
   skipToken,
+  useInfiniteQuery,
   useQueries,
   useQuery,
 } from '@tanstack/react-query';
@@ -534,16 +535,20 @@ export function useChannelThreadStatus(channelId: string | undefined) {
   });
 }
 
-/** Only mounted while the thread drawer is open. */
-export function useChannelThreadPage(
-  channelId: string,
-  offset: number,
-  limit: number
-) {
+// Keep pages in one query so an unread moving into history invalidates
+// the entire ordered index, including page boundaries. Only visible rows
+// subscribe to the corresponding post bodies.
+export function useChannelThreadPages(channelId: string, limit: number) {
   const depsKey = useKeyFromQueryDeps(db.getChannelThreadPage);
-  return useQuery({
-    queryKey: ['channelThreadPage', depsKey, channelId, offset, limit],
-    queryFn: () => db.getChannelThreadPage({ channelId, offset, limit }),
+  return useInfiniteQuery({
+    queryKey: ['channelThreadPages', depsKey, channelId, limit],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) =>
+      db.getChannelThreadPage({ channelId, offset: pageParam, limit }),
+    getNextPageParam: (last, _pages, offset) =>
+      last.hasMore ? offset + last.threads.length : undefined,
+    // Reopening the drawer starts at the newest unread, even after a deep scroll.
+    gcTime: 0,
   });
 }
 

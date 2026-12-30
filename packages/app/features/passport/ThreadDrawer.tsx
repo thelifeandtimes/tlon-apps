@@ -3,16 +3,16 @@ import type * as db from '@tloncorp/shared/db';
 import {
   syncThreadPosts,
   useChannelThreadStatus,
-  useChannelThreadPage,
+  useChannelThreadPages,
 } from '@tloncorp/shared/store';
 import { MODAL_ORIENTATIONS, Pressable, Text } from '@tloncorp/ui';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, StyleSheet, useWindowDimensions } from 'react-native';
 import Animated, { SlideInRight } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { XStack, YStack } from 'tamagui';
 
-import { THREAD_PAGE_LIMIT } from './destinations';
+import { THREAD_PAGE_LIMIT, threadSections } from './destinations';
 import { ThreadPane } from './ThreadPane';
 
 const enter = SlideInRight.duration(210);
@@ -38,22 +38,34 @@ export function ThreadDrawer({
 }: Props) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const [offset, setOffset] = useState(0);
   const { data: status } = useChannelThreadStatus(channelId);
-  const missing = offset === 0 ? status?.missing : undefined;
-  const { data, isError, refetch } = useChannelThreadPage(
-    channelId,
-    offset,
-    THREAD_PAGE_LIMIT
-  );
-  const ids = useMemo(() => data?.threads.map((t) => t.id) ?? [], [data]);
-  const unreadCounts = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const { id, unreadCount } of data?.threads ?? []) {
-      if (unreadCount != null) counts.set(id, unreadCount);
+  const {
+    data,
+    isError,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+    refetch,
+  } = useChannelThreadPages(channelId, THREAD_PAGE_LIMIT);
+  const sections = useMemo(() => threadSections(data?.pages ?? []), [data]);
+  const history = useMissingThreads(channelId, status?.missing);
+  const loadMore = () => {
+    if (hasNextPage && !isFetchingNextPage && !isError) {
+      void fetchNextPage({ cancelRefetch: false });
     }
-    return counts;
-  }, [data]);
+  };
+  const footer = isError ? (
+    <DrawerButton
+      label="Retry loading threads"
+      onPress={() => void (hasNextPage ? fetchNextPage() : refetch())}
+    />
+  ) : !data || isFetchingNextPage || history.loading ? (
+    <Text size="$label/m" padding="$l" color="$secondaryText">
+      Loading threads…
+    </Text>
+  ) : history.failed ? (
+    <DrawerButton label="Retry older threads" onPress={history.retry} />
+  ) : null;
   const drawerWidth = Math.min(380, chatWidth, Math.max(280, width - 48));
   return (
     <Modal
@@ -101,52 +113,16 @@ export function ThreadDrawer({
               </Text>
               <DrawerButton label="Done" onPress={onClose} />
             </XStack>
-            {!!missing?.length && (
-              <MissingThreads channelId={channelId} ids={missing} />
-            )}
-            {data ? (
-              missing?.length && !ids.length ? null : (
-                <ThreadPane
-                  key={offset}
-                  channelId={channelId}
-                  hostUserId={hostUserId}
-                  selectedId={selectedId}
-                  canReply={false}
-                  postIds={ids}
-                  unreadCounts={unreadCounts}
-                  onPress={onPress}
-                />
-              )
-            ) : isError ? (
-              <DrawerButton
-                label="Retry loading threads"
-                onPress={() => void refetch()}
-              />
-            ) : (
-              <Text size="$label/m" padding="$l" color="$secondaryText">
-                Loading threads…
-              </Text>
-            )}
-            {(offset > 0 || data?.hasMore) && (
-              <XStack
-                justifyContent="space-between"
-                borderTopWidth={StyleSheet.hairlineWidth}
-                borderColor="$border"
-              >
-                {offset > 0 && (
-                  <DrawerButton
-                    label="Previous"
-                    onPress={() => setOffset(offset - THREAD_PAGE_LIMIT)}
-                  />
-                )}
-                {data?.hasMore && (
-                  <DrawerButton
-                    label="Next"
-                    onPress={() => setOffset(offset + THREAD_PAGE_LIMIT)}
-                  />
-                )}
-              </XStack>
-            )}
+            <ThreadPane
+              channelId={channelId}
+              hostUserId={hostUserId}
+              selectedId={selectedId}
+              sections={sections}
+              onPress={onPress}
+              onEndReached={loadMore}
+              onScrollBeginDrag={history.load}
+              footer={footer}
+            />
           </YStack>
         </Animated.View>
       </YStack>
@@ -154,57 +130,58 @@ export function ThreadDrawer({
   );
 }
 
-function MissingThreads({
-  channelId,
-  ids,
-}: {
-  channelId: string;
-  ids: string[];
-}) {
-  const [state, setState] = useState<'ready' | 'loading' | 'error'>('ready');
-  const load = async () => {
-    if (state === 'loading') return;
-    setState('loading');
-    // Group lookups use the nest and parent ID. DM lookups require the
-    // author's identity, which the thread unread index does not supply.
-    const results = await Promise.allSettled(
-      ids.slice(0, 4).map((postId) =>
-        syncThreadPosts({
-          channelId,
-          postId,
-          authorId: '',
-          trigger: 'missing_parent',
-        })
-      )
-    );
-    setState(results.some((r) => r.status === 'rejected') ? 'error' : 'ready');
-  };
-  return (
-    <YStack backgroundColor="$secondaryBackground" paddingTop="$m">
-      <Text
-        paddingHorizontal="$l"
-        paddingBottom="$s"
-        size="$label/m"
-        color="$secondaryText"
-      >
-        {state === 'error'
-          ? 'Couldn’t load some older threads. Check your connection and try again.'
-          : 'Some older threads with new activity haven’t synced to this device.'}
-      </Text>
-      {isGroupChannelId(channelId) && (
-        <DrawerButton
-          label={
-            state === 'loading'
-              ? 'Loading…'
-              : state === 'error'
-                ? 'Try again'
-                : 'Load older threads'
-          }
-          onPress={load}
-        />
-      )}
-    </YStack>
+// The unread index can reference a parent older than the local chat history.
+// Hydrate a small batch on open, then another per scroll gesture. A write
+// invalidates both queries, so never let new data start a fetch loop.
+function useMissingThreads(channelId: string, missing?: string[]) {
+  const attempted = useRef(new Set<string>());
+  const inFlight = useRef(false);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState<string[]>([]);
+  const load = useCallback(
+    async (retry = false) => {
+      // DM lookups also require the author's identity, absent from this index.
+      if (!isGroupChannelId(channelId) || inFlight.current || !missing) return;
+      const ids = retry
+        ? failed.filter((id) => missing.includes(id)).slice(0, 4)
+        : missing.filter((id) => !attempted.current.has(id)).slice(0, 4);
+      if (!ids.length) return;
+      inFlight.current = true;
+      ids.forEach((id) => attempted.current.add(id));
+      setLoading(true);
+      const results = await Promise.allSettled(
+        ids.map((postId) =>
+          syncThreadPosts({
+            channelId,
+            postId,
+            authorId: '',
+            trigger: 'missing_parent',
+          })
+        )
+      );
+      const errors = ids.filter((_, i) => results[i].status === 'rejected');
+      if (errors.length || retry) {
+        setFailed((previous) => [
+          ...previous.filter((id) => !ids.includes(id)),
+          ...errors,
+        ]);
+      }
+      inFlight.current = false;
+      setLoading(false);
+    },
+    [channelId, missing, failed]
   );
+
+  useEffect(() => {
+    if (!attempted.current.size) void load();
+  }, [load]);
+
+  return {
+    load: () => load(),
+    loading,
+    failed: failed.some((id) => missing?.includes(id)),
+    retry: () => load(true),
+  };
 }
 
 function DrawerButton({

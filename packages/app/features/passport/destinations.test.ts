@@ -1,7 +1,7 @@
 import type * as db from '@tloncorp/shared/db';
 import { describe, expect, it } from 'vitest';
 
-import { homeSections, threadDestinations } from './destinations';
+import { homeSections, threadSections, isThreadVisible } from './destinations';
 
 const group = { type: 'group', id: '~zod/work', group: {} } as db.Chat;
 const channel = {
@@ -89,47 +89,37 @@ describe('Split Home', () => {
   });
 });
 
-describe('threads alongside the conversation', () => {
-  const post = (overrides: Partial<db.Post> = {}) =>
-    ({
-      type: 'chat',
-      channelId: channel.id,
-      authorId: '~nec',
-      sentAt: 2,
-      ...overrides,
-    }) as db.Post;
-  const index = (posts: db.Post[], canReply = true) =>
-    threadDestinations(posts, channel.id, '~zod', {
-      contacts: { '~bud': { isBlocked: true } as db.Contact },
-      canReply,
-    });
-
-  it('reserves the recent slots for visible authors and only offers existing threads to readers', () => {
-    const active = post({ replyCount: 1 });
-    const recent = post();
-    const posts = [
-      ...Array.from({ length: 9 }, () => post({ authorId: '~bud' })),
-      post({ authorId: '~bud', replyCount: 3 }),
-      recent,
-      active,
-    ];
-    expect(index(posts)).toEqual({ active: [active], recent: [recent] });
-    expect(index(posts, false)).toEqual({ active: [active], recent: [] });
+describe('thread history', () => {
+  it('keeps the live index order across pages and ignores duplicate parents', () => {
+    const unread = { id: 'one', unreadCount: 0 };
+    const past = { id: 'two', unreadCount: null };
+    const older = { id: 'three', unreadCount: null };
+    const sections = threadSections([
+      { threads: [unread, past] },
+      { threads: [past, older] },
+    ]);
+    expect(sections.map((s) => s.data)).toEqual([[unread], [past, older]]);
+    expect(threadSections([{ threads: [past] }]).map((s) => s.key)).toEqual([
+      'past',
+    ]);
+    expect(threadSections([])).toEqual([]);
   });
 
-  it('orders threads by last activity and offers a bounded set of new topics', () => {
-    const older = post({ replyCount: 3, sentAt: 1, replyTime: 4 });
-    const newer = post({ replyCount: 1, replyTime: 3 });
-    const messages = Array.from({ length: 12 }, (_, i) =>
-      post({ id: String(i) })
-    );
-    expect(index([...messages, newer, older])).toEqual({
-      active: [older, newer],
-      recent: messages.slice(0, 8),
-    });
-  });
-
-  it('never offers a stale channel, hidden, deleted, system or unsent post', () => {
+  it('never offers a stale channel, hidden, blocked, system or unsent post', () => {
+    const visible = (overrides: Partial<db.Post>) =>
+      isThreadVisible(
+        {
+          type: 'chat',
+          channelId: channel.id,
+          authorId: '~nec',
+          ...overrides,
+        } as db.Post,
+        channel.id,
+        '~zod',
+        { '~bud': { isBlocked: true } as db.Contact }
+      );
+    expect(visible({})).toBe(true);
+    expect(visible({ authorId: '~bud' })).toBe(false);
     const excluded: Partial<db.Post>[] = [
       { channelId: 'other' },
       { isSequenceStub: true },
@@ -140,6 +130,6 @@ describe('threads alongside the conversation', () => {
       { deliveryStatus: 'failed' },
       { deliveryStatus: 'pending' },
     ];
-    expect(index(excluded.map(post))).toEqual({ active: [], recent: [] });
+    expect(excluded.some(visible)).toBe(false);
   });
 });
