@@ -8,6 +8,13 @@ On a Galaxy Z Fold, check **Settings → Display → Continue apps on cover scre
 
 ## Split view
 
+<details>
+<summary>Find the switch in Experimental features</summary>
+
+<img src="docs/passport/layout-choice.webp" alt="Experimental features with the single Split view switch on" width="220">
+
+</details>
+
 Choose Split view to keep the inbox on the left as you move between workspaces. Home shows individual conversations that need attention, including unpinned channels inside a workspace. The bell takes you to the full notification feed.
 
 1. **Compare Home and Activity.** Unfold with no chat open. Try **With others** and **Messages** in the inbox. These filters affect only the left pane. Tap an unread channel in Home to go straight to its messages. Home also shows up to eight recent conversations below the unread list. The bell opens **All**, **Mentions** and **Replies** and marks the feed as seen.
@@ -20,14 +27,18 @@ Choose Split view to keep the inbox on the left as you move between workspaces. 
 | Home | Bell |
 | --- | --- |
 | <img src="docs/passport/split-home.webp" alt="Unread and recent conversations beside the inbox" width="420"> | <img src="docs/passport/split-activity.webp" alt="Activity with All, Mentions and Replies beside the same inbox" width="420"> |
-| **Workspace chat** | **Channel sidebar** |
-| <img src="docs/passport/split-chat.webp" alt="Search, Threads and Channels at the upper right of the chat" width="420"> | <img src="docs/passport/split-channel-menu.webp" alt="Narrow Channels sidebar at the right edge with the chat still visible" width="420"> |
+| **Selected group in the list** | **Selected pinned group** |
+| <img src="docs/passport/split-row.webp" alt="Garden group selected in the inbox" width="420"> | <img src="docs/passport/split-chat.webp" alt="Field notes selected in the grid with the same rounded fill" width="420"> |
+| **Channel sidebar** | **Collapsed inbox** |
+| <img src="docs/passport/split-channel-menu.webp" alt="Narrow Channels sidebar at the right edge with the chat still visible" width="420"> | <img src="docs/passport/split-rail.webp" alt="Chat with navigation tucked into the lower left" width="420"> |
 | **Workspace search** | **Workspace activity** |
 | <img src="docs/passport/split-search.webp" alt="Results for trail across three channels in Field notes" width="420"> | <img src="docs/passport/split-workspace-activity.webp" alt="Activity for Field notes with the inbox still available" width="420"> |
-| **Unread and past threads** | **Collapsed inbox** |
-| <img src="docs/passport/split-threads.webp" alt="On-demand discussions over the right side of the chat" width="420"> | <img src="docs/passport/split-rail.webp" alt="Chat with navigation tucked into the lower left" width="420"> |
 
 ### Check thread scrolling
+
+| Short list | Unread first | Scrolled past 32 |
+| --- | --- | --- |
+| <img src="docs/passport/split-threads.webp" alt="Four discussions in Field notes" width="300"> | <img src="docs/passport/split-unread.webp" alt="New activity in Studio above the past discussions" width="300"> | <img src="docs/passport/split-history.webp" alt="Proof sets 32 and 33 in one continuous list" width="300"> |
 
 Open a channel that has more than 32 discussions. Drag vertically starting on a thread preview, then flick through **Past threads**. The drawer should stay open and older rows should appear without a page change. Try a short swipe on the first and last row, including in a channel with too few threads to scroll. A tap should still open the correct discussion. Use Back to return to the channel.
 
@@ -40,7 +51,7 @@ Swipe left on the shortcuts until the last channel appears. The conversation sta
 
 | Scrolled to Reading list | Channel sidebar on the cover |
 | --- | --- |
-| <img src="docs/passport/split-scrolled.webp" alt="Last channel visible with the same messages below" width="420"> | <img src="docs/passport/split-cover-menu.webp" alt="Channel sidebar beside a draft on the cover" width="190"> |
+| <img src="docs/passport/split-scrolled.webp" alt="Last channel visible with the same messages below" width="420"> | <img src="docs/passport/split-cover-menu.webp" alt="Channel sidebar over part of the cover chat" width="190"> |
 
 </details>
 
@@ -49,7 +60,7 @@ Swipe left on the shortcuts until the last channel appears. The conversation sta
 
 | Cover inbox | Cover chat |
 | --- | --- |
-| <img src="docs/passport/split-cover.webp" alt="Compact grid of pinned workspaces above recent chats on the cover" width="220"> | <img src="docs/passport/split-cover-chat.webp" alt="Cover chat with the channel strip above the messages and a draft at the bottom" width="220"> |
+| <img src="docs/passport/split-cover.webp" alt="Compact grid of pinned workspaces above recent chats on the cover" width="220"> | <img src="docs/passport/split-cover-chat.webp" alt="Cover chat with the channel strip above the messages and the composer at the bottom" width="220"> |
 
 In **Field notes**, the reply “Save a seat for me.” stays under the same parent message from the first keystroke through closing and reopening the phone.
 
@@ -87,6 +98,10 @@ These frames predate the final header adjustment. In light mode, messages could 
 
 ### Test scope
 
-Android instrumentation uses an isolated app with sample conversations. Check the 1248 × 1972 cover and 2000 × 1510 inner window. Previous runs also exercised the transition from 599 to 600 dp, large text, a simulated separating fold and preserving a draft during a density change.
+Android instrumentation used an isolated app with sample conversations at 1248 × 1972 and 2000 × 1510. A short swipe, a drag back to the starting point and repeated swipes through 38 visible discussions left the drawer open. Tapping “Proof set 37” then opened that thread. The test also preserved a draft across displays. The same workspace showed five activity summaries with Split view off and zero with it on, including on the cover.
+
+The selected pin and list row matched in both Gruvbox and light mode. The offline sample verified the retry state for a missing parent. Recovering that message from a live ship still needs a device test.
+
+Previous runs also exercised the transition from 599 to 600 dp, large text, a simulated separating fold and preserving a draft during a density change.
 
 Physical hardware, Samsung's display handoff policy, signed iPhone installs, live ship logins, network delivery and push notifications still need a device pass. The layout control does not change the [multi-ship notification policy](MULTI_SHIP.md#notification-delivery).

@@ -4,7 +4,7 @@ Tlon mobile app including React Native-based wrapper around Groups
 
 See [multi-ship sign-in](./MULTI_SHIP.md) for Android and iOS setup, session isolation, notification delivery and device checks.
 
-See [foldable layouts](./PASSPORT.md) for Split view, Inbox, Dock and Threads, with screenshots and steps for testing across displays.
+See [Split view for foldable phones](./PASSPORT.md) for screenshots and steps to test channel switching, thread scrolling and moving between displays.
 
 ## Local Development
 
